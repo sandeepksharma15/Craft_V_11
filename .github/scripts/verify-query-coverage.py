@@ -7,7 +7,7 @@ if len(reports) != 1:
     raise SystemExit(f"Expected one query coverage report, found {len(reports)}")
 report = ET.parse(reports[0]).getroot()
 classes = report.findall(".//class")
-expected = {"Craft.QuerySpec.Query`1", "Craft.QuerySpec.QueryPolicy`1", "Craft.Repositories.QueryRepository`3", "Craft.Controllers.QueryEndpoints", "Craft.HttpServices.HttpQueryService`4", "Craft.Testing.Repositories.QueryRepositoryStub`2"}
+expected = {"Craft.QuerySpec.Query`1", "Craft.QuerySpec.QueryPolicy`1", "Craft.Repositories.QueryRepository`3", "Craft.Controllers.QueryEndpoints", "Craft.HttpServices.Services.HttpQueryService`4", "Craft.Testing.Repositories.QueryRepositoryStub`2"}
 reported = {item.attrib["name"] for item in classes}
 if not expected <= reported:
     raise SystemExit(f"Missing coverage: {expected - reported}")

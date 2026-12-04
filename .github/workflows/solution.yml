@@ -43,7 +43,7 @@ jobs:
           dotnet test --project Tests/Core/Craft.QuerySpec.Tests/Craft.QuerySpec.Tests.csproj --configuration Release --no-build \
             --coverlet --results-directory artifacts/query-coverage --coverlet-output-format cobertura \
             --coverlet-include "[Craft.QuerySpec]*" --coverlet-include "[Craft.Repositories]Craft.Repositories.Query*" \
-            --coverlet-include "[Craft.Controllers]Craft.Controllers.Query*" --coverlet-include "[Craft.HttpServices]Craft.HttpServices.HttpQuery*" \
+            --coverlet-include "[Craft.Controllers]Craft.Controllers.Query*" --coverlet-include "[Craft.HttpServices]Craft.HttpServices.Services.HttpQuery*" \
             --coverlet-include "[Craft.Testing.Repositories]Craft.Testing.Repositories.Query*"
           python3 .github/scripts/verify-query-coverage.py artifacts/query-coverage
 
@@ -60,7 +60,7 @@ jobs:
         run: |
           dotnet test --project Tests/Web/Craft.HttpServices.Tests/Craft.HttpServices.Tests.csproj --configuration Release --no-build \
             --coverlet --results-directory artifacts/http-service-coverage --coverlet-output-format cobertura \
-            --coverlet-include "[Craft.HttpServices]*" --coverlet-exclude "[Craft.HttpServices]Craft.HttpServices.HttpQuery*"
+            --coverlet-include "[Craft.HttpServices]*" --coverlet-exclude "[Craft.HttpServices]Craft.HttpServices.Services.HttpQuery*"
           python3 .github/scripts/verify-http-service-coverage.py artifacts/http-service-coverage
 
       - name: Upload HTTP service coverage

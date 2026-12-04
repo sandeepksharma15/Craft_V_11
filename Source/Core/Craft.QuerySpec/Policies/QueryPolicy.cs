@@ -60,6 +60,10 @@ public sealed class QueryPolicy<T> where T : class
                 && Encoding.UTF8.GetByteCount(filter.Value.GetRawText()) > _limits.MaximumValueBytes)
                 throw Invalid("Filter value is too large.");
 
+            if (!QueryFunctions.IsValidEscape(filter.EscapeCharacter)
+                || (filter.EscapeCharacter is not null && filter.Operator is not (FilterOperator.Like or FilterOperator.NotLike)))
+                throw Invalid("Escape characters require LIKE and must be a single non-surrogate character.");
+
             body = Combine(body, field.Filter(filter, _limits.MaximumValues), parameter, group.Logic);
         }
 
@@ -142,10 +146,25 @@ public sealed class QueryPolicy<T> where T : class
     {
         #region Private Methods
 
-        private static Expression StringMatch(Expression member, Expression value, FilterOperator operation)
+        private static Expression StringMatch(Expression member, Expression value, FilterOperator operation, string? escapeCharacter)
         {
             if (typeof(TValue) != typeof(string) || value is ConstantExpression { Value: null })
                 throw Invalid("Text matching requires a string field and non-null value.");
+            if (operation is FilterOperator.Like or FilterOperator.NotLike)
+            {
+                string pattern = (string)((ConstantExpression)value).Value!;
+                if (!QueryFunctions.IsValidPattern(pattern, escapeCharacter))
+                    throw Invalid("The pattern ends with an incomplete escape sequence.");
+
+                Expression<Func<string>> parameter = () => pattern;
+                Expression match = Expression.Call(typeof(QueryFunctions), nameof(QueryFunctions.Like), Type.EmptyTypes,
+                    member, parameter.Body, Expression.Constant(escapeCharacter, typeof(string)));
+                if (operation == FilterOperator.NotLike)
+                    match = Expression.Not(match);
+
+                return Expression.AndAlso(Expression.NotEqual(member, Expression.Constant(null, typeof(string))), match);
+            }
+
             string method = operation switch
             {
                 FilterOperator.Contains => nameof(string.Contains),
@@ -194,7 +213,7 @@ public sealed class QueryPolicy<T> where T : class
                         FilterOperator.GreaterThanOrEqual => Expression.GreaterThanOrEqual(member, constant),
                         FilterOperator.LessThan => Expression.LessThan(member, constant),
                         FilterOperator.LessThanOrEqual => Expression.LessThanOrEqual(member, constant),
-                        _ => StringMatch(member, constant, filter.Operator)
+                        _ => StringMatch(member, constant, filter.Operator, filter.EscapeCharacter)
                     };
                 }
 

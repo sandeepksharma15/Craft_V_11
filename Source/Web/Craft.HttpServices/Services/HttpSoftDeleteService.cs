@@ -4,7 +4,8 @@ namespace Craft.HttpServices;
 
 public class HttpSoftDeleteService<TResponse, TCreate, TUpdate, TKey>(HttpClient client, string endpoint,
     IMapper mapper, HttpServiceOptions? options = null)
-    : HttpCrudService<TResponse, TCreate, TUpdate, TKey>(client, endpoint, mapper, options)
+    : HttpCrudService<TResponse, TCreate, TUpdate, TKey>(client, endpoint, mapper, options),
+    IHttpSoftDeleteService<TResponse, TCreate, TUpdate, TKey>
     where TCreate : class
     where TUpdate : class
     where TKey : notnull
@@ -19,6 +20,7 @@ public class HttpSoftDeleteService<TResponse, TCreate, TUpdate, TKey>(HttpClient
         CancellationToken cancellationToken = default)
     {
         ValidateBatch(references);
+        ValidateReferences(references);
 
         return SendAsync<IReadOnlyList<TResponse>>(HttpMethod.Post, $"{Endpoint}/batch/restore", references, cancellationToken: cancellationToken);
     }
@@ -26,6 +28,7 @@ public class HttpSoftDeleteService<TResponse, TCreate, TUpdate, TKey>(HttpClient
 
 public class HttpSoftDeleteService<TResponse, TCreate, TUpdate>(HttpClient client, string endpoint,
     IMapper mapper, HttpServiceOptions? options = null)
-    : HttpSoftDeleteService<TResponse, TCreate, TUpdate, KeyType>(client, endpoint, mapper, options)
+    : HttpSoftDeleteService<TResponse, TCreate, TUpdate, KeyType>(client, endpoint, mapper, options),
+    IHttpSoftDeleteService<TResponse, TCreate, TUpdate>
     where TCreate : class
     where TUpdate : class;

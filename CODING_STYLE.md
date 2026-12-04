@@ -32,6 +32,8 @@ The existing explicit-type analyzer preferences are defaults. The confirmed allo
 
 ## Class and file organization
 
+- Organize project classes into meaningful responsibility folders (for example Abstractions, Services, Models and Options), rather than accumulating source files at the project root. Apply this across the solution as projects are developed or reviewed; preserve public namespaces where a folder move does not require an API change.
+- Prefer interface contracts for injected services so consumers can substitute implementations and test doubles.
 - Keep a file focused on one principal responsibility. Closely related generic/default-key variants may share a file, following the surrounding project.
 - **Larger classes use standard member regions**, in this order: `Fields`, `Constructors`, `Properties`, `Methods`. Add other meaningful groups only when needed, such as `Events` or `Nested Types`.
 - Omit empty regions. Small classes and interfaces do not need a region around every member. Avoid nested regions and regions inside method bodies.

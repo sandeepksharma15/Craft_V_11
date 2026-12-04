@@ -28,7 +28,10 @@ public sealed class WebTests
         [
             new HttpQueryReadService<Output, int>(api.Client, "api/queryread", mapper),
             new HttpQueryService<Output, Input, Input, int>(api.Client, "api/querycrud", mapper),
-            new HttpQuerySoftDeleteService<Output, Input, Input, int>(api.Client, "api/querysoft", mapper)
+            new HttpQuerySoftDeleteService<Output, Input, Input, int>(api.Client, "api/querysoft", mapper),
+            new HttpQueryReadService<Output>(api.Client, "api/queryread", mapper),
+            new HttpQueryService<Output, Input, Input>(api.Client, "api/querycrud", mapper),
+            new HttpQuerySoftDeleteService<Output, Input, Input>(api.Client, "api/querysoft", mapper)
         ];
         CancellationToken token = TestContext.Current.CancellationToken;
         foreach (IHttpQueryService<Output> client in clients)

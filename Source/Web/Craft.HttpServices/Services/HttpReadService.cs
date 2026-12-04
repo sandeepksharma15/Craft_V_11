@@ -4,7 +4,7 @@ using MapsterMapper;
 
 namespace Craft.HttpServices;
 
-public class HttpReadService<TResponse, TKey> : HttpServiceBase where TKey : notnull
+public class HttpReadService<TResponse, TKey> : HttpServiceBase, IHttpReadService<TResponse, TKey> where TKey : notnull
 {
     #region Constructors
 
@@ -79,4 +79,5 @@ public class HttpReadService<TResponse, TKey> : HttpServiceBase where TKey : not
 }
 
 public class HttpReadService<TResponse>(HttpClient client, string endpoint, IMapper mapper, HttpServiceOptions? options = null)
-    : HttpReadService<TResponse, KeyType>(client, endpoint, mapper, options);
+    : HttpReadService<TResponse, KeyType>(client, endpoint, mapper, options),
+    IHttpReadService<TResponse>;

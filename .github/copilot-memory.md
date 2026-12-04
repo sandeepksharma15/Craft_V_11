@@ -76,3 +76,7 @@
 - Craft.Controllers: authenticated abstract DTO-based read/CRUD/soft-delete bases; original ETag required for IHasConcurrency updates/deletes/restores (428 missing, 400 malformed/wildcard/list, 412 stale/race). Batch tokens are per-item. Explicit mapping; one shared-context save; query-level visibility for collections. Host owns antiforgery, body limits and policies.
 
 - Craft.HttpServices composes Core Result/Result<T> with HTTP metadata; controllers still return typed payloads/ProblemDetails. Caller cancellation propagates; transport failures are sanitized outcomes. No implicit write retry or ETag refresh. Inject MapsterMapper.IMapper with host-owned TypeAdapterConfig in clients/controllers; tracked updates remain explicit allowlisted mappings, and entity repositories have no mapper dependency.
+
+- 2026-12-04: Prefer interface-based injected services and meaningful class folders throughout the solution. HttpServices keeps its public Craft.HttpServices namespace while grouping Abstractions/Services/Models/Options; default-key interfaces inherit their default-key parent contracts.
+
+- 2026-12-04: User authorizes committing and pushing completed work and creating/updating its PR after every task without asking again. Publish all pending task changes, reconcile remote updates first, and distinguish GitHub publication from syncing the user's Windows checkout.

@@ -267,6 +267,75 @@ public sealed class TransportTests
         await Assert.ThrowsAsync<ArgumentNullException>(() => new Probe(client).NullMethod());
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task OversizedErrorBody_PreservesHttpFailureAndDisposesContent(bool knownLength)
+    {
+        TrackedContent content = new("oversized error body", knownLength);
+        using HttpClient client = Client((_, _) => Task.FromResult(new HttpResponseMessage(HttpStatusCode.Unauthorized)
+        {
+            Content = content
+        }));
+        Probe service = new(client, new HttpServiceOptions { MaximumResponseBytes = 5 });
+
+        HttpResult<int> result = await service.Get<int>(TestContext.Current.CancellationToken);
+
+        Assert.Equal("http.401", Assert.Single(result.Outcome.Errors).Code);
+        Assert.Equal(ErrorKind.Unauthorized, result.Outcome.Errors[0].Kind);
+        Assert.Equal(HttpStatusCode.Unauthorized, result.Response.StatusCode);
+        Assert.Null(result.Response.Problem);
+        Assert.True(content.Disposed);
+    }
+
+    [Fact]
+    public async Task Utf8Bom_IsAcceptedForSuccessAndProblemBodies()
+    {
+        using HttpClient success = Client((_, _) => Task.FromResult(Response(200, "\uFEFF42")));
+        using HttpClient failure = Client((_, _) => Task.FromResult(Response(400, "\uFEFF{\"title\":\"Invalid\"}")));
+
+        HttpResult<int> value = await new Probe(success).Get<int>(TestContext.Current.CancellationToken);
+        HttpResult<int> problem = await new Probe(failure).Get<int>(TestContext.Current.CancellationToken);
+
+        Assert.Equal(42, value.Outcome.Value);
+        Assert.Equal("Invalid", problem.Response.Problem?.Title);
+    }
+
+    [Fact]
+    public async Task ExactResponseLimit_AllowsCompletePayload()
+    {
+        using HttpClient client = Client((_, _) => Task.FromResult(Response(200, "12345")));
+        Probe service = new(client, new HttpServiceOptions { MaximumResponseBytes = 5 });
+
+        HttpResult<int> result = await service.Get<int>(TestContext.Current.CancellationToken);
+
+        Assert.Equal(12345, result.Outcome.Value);
+    }
+
+    [Fact]
+    public async Task GeneratedJsonMetadata_SupportsPayloadsAndProblemDetails()
+    {
+        HttpServiceOptions options = new()
+        {
+            JsonOptions = new JsonSerializerOptions(JsonSerializerDefaults.Web)
+            {
+                TypeInfoResolver = HttpTestJsonContext.Default
+            }
+        };
+        using HttpClient client = Client(async (request, token) =>
+        {
+            Assert.Equal("{\"value\":3}", await request.Content!.ReadAsStringAsync(token));
+            return Response(200, "{\"value\":7}");
+        });
+        using HttpClient failure = Client((_, _) => Task.FromResult(Response(400, "{\"title\":\"Invalid\"}")));
+
+        HttpResult<Payload> result = await new Probe(client, options).Post<Payload>(new Payload(3), null);
+        HttpResult<Payload> error = await new Probe(failure, options).Get<Payload>(TestContext.Current.CancellationToken);
+
+        Assert.Equal(7, result.Outcome.Value.Value);
+        Assert.Equal("Invalid", error.Response.Problem?.Title);
+    }
+
     private static HttpClient Client(Func<HttpRequestMessage, CancellationToken, Task<HttpResponseMessage>> send)
         => new(new Handler(send)) { BaseAddress = new Uri("https://example.test/prefix/") };
 

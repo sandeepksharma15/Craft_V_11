@@ -79,4 +79,6 @@
 
 - 2026-12-04: Prefer interface-based injected services and meaningful class folders throughout the solution. HttpServices keeps its public Craft.HttpServices namespace while grouping Abstractions/Services/Models/Options; default-key interfaces inherit their default-key parent contracts.
 
-- 2026-12-04: User authorizes committing and pushing completed work and creating/updating its PR after every task without asking again. Publish all pending task changes, reconcile remote updates first, and distinguish GitHub publication from syncing the user's Windows checkout.
+- 2026-12-04: User authorizes committing and pushing completed work, creating/updating its PR, and merging it into master after applicable validation, after every completed feature/task without asking again. Publish all pending task changes, reconcile remote updates first, and distinguish GitHub publication from syncing the user's Windows checkout.
+
+- 2026-12-04: Keep master current with completed features; verify historical squash-merged branch tips before declaring them safe to delete. Branch deletion remains the user's action unless explicitly requested.

@@ -60,13 +60,13 @@ public abstract class HttpServiceBase
         if (!Uri.TryCreate(path, UriKind.Relative, out Uri? uri) || path.StartsWith('/') || path.Contains('\\'))
             throw new ArgumentException("Use a relative path without a leading slash.", nameof(path));
 
+        cancellationToken.ThrowIfCancellationRequested();
+
         using HttpRequestMessage request = new(method, uri);
         request.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
         if (ifMatch is not null)
         {
-            EntityTagHeaderValue tag = EntityTagHeaderValue.Parse(ifMatch);
-            if (tag.IsWeak || tag.Tag == "*")
-                throw new ArgumentException("Use one original strong ETag.", nameof(ifMatch));
+            EntityTagHeaderValue tag = ValidateETag(ifMatch);
             request.Headers.IfMatch.Add(tag);
         }
         if (body is not null)
@@ -84,20 +84,24 @@ public abstract class HttpServiceBase
         {
             using HttpResponseMessage response = await _client.SendAsync(request,
                 HttpCompletionOption.ResponseHeadersRead, timeout.Token).ConfigureAwait(false);
+            cancellationToken.ThrowIfCancellationRequested();
+
             info = new HttpResponseInfo(response.StatusCode, response.Headers.ETag?.ToString(), response.Headers.Location);
 
             if (response.IsSuccessStatusCode && !readBody)
                 return new HttpResult<T>(Result<T>.Success(default!), info);
 
-            byte[] payload = await ReadBodyAsync(response.Content, timeout.Token).ConfigureAwait(false);
             if (!response.IsSuccessStatusCode)
             {
-                HttpProblem? problem = ReadProblem(payload);
+                HttpProblem? problem = await ReadProblemAsync(response.Content, timeout.Token).ConfigureAwait(false);
                 info = info with { Problem = problem };
                 return new HttpResult<T>(Result<T>.Failure(ReadErrors(response.StatusCode, problem)), info);
             }
 
-            T? value = JsonSerializer.Deserialize<T>(payload, _jsonOptions);
+            byte[] payload = await ReadBodyAsync(response.Content, timeout.Token).ConfigureAwait(false);
+            cancellationToken.ThrowIfCancellationRequested();
+
+            T? value = JsonSerializer.Deserialize<T>(WithoutBom(payload), _jsonOptions);
             if (value is null)
                 return Failure<T>("http.invalid_response", "The server returned no value.", ErrorKind.Failure, info);
 
@@ -119,6 +123,7 @@ public abstract class HttpServiceBase
         }
         catch (JsonException)
         {
+            cancellationToken.ThrowIfCancellationRequested();
             return Failure<T>("http.invalid_response", "The server returned an invalid response.", ErrorKind.Failure, info);
         }
     }
@@ -144,17 +149,33 @@ public abstract class HttpServiceBase
         }
     }
 
-    private HttpProblem? ReadProblem(byte[] payload)
+    private async Task<HttpProblem?> ReadProblemAsync(HttpContent content, CancellationToken cancellationToken)
     {
         try
         {
-            return JsonSerializer.Deserialize<HttpProblem>(payload, _jsonOptions);
+            byte[] payload = await ReadBodyAsync(content, cancellationToken).ConfigureAwait(false);
+            cancellationToken.ThrowIfCancellationRequested();
+
+            return JsonSerializer.Deserialize<HttpProblem>(WithoutBom(payload), _jsonOptions);
         }
         catch (JsonException)
         {
+            cancellationToken.ThrowIfCancellationRequested();
             return null;
         }
     }
+
+    protected static EntityTagHeaderValue ValidateETag(string ifMatch)
+    {
+        EntityTagHeaderValue tag = EntityTagHeaderValue.Parse(ifMatch);
+        if (tag.IsWeak || tag.Tag == "*")
+            throw new ArgumentException("Use one original strong ETag.", nameof(ifMatch));
+
+        return tag;
+    }
+
+    private static ReadOnlySpan<byte> WithoutBom(byte[] payload)
+        => payload.AsSpan().StartsWith("\uFEFF"u8) ? payload.AsSpan(3) : payload;
 
     private static IReadOnlyList<Error> ReadErrors(HttpStatusCode status, HttpProblem? problem)
     {

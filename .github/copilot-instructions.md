@@ -99,7 +99,7 @@ When `.github/copilot-memory.md` exists:
 
 * **Default branches:** `main`, `stable`, `dev`, plus short-lived feature branches.
 * **Commit format:** Follow Conventional Commits (`feat:`, `fix:`, `docs:`, `refactor:`, `test:`, `chore:`).
-* Do not generate or execute Git commits unless explicitly requested by the user.
+* Standing user authorization (4 December 2026): after each completed task, commit and push the completed changes and create or update a pull request. Fetch and reconcile the current remote branch first; never force-push over others' work. Report the branch/PR and remind the user to pull or switch branches in their local checkout. Do not merge automatically unless separately authorized.
 
 ## 11. Task Completion Summary
 

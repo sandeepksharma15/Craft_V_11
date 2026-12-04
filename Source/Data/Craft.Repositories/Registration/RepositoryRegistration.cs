@@ -5,7 +5,7 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace Craft.Repositories;
 
-public sealed class RepositoryBuilder<TContext>(IServiceCollection services) where TContext : DbContext, ICraftDbContext
+public sealed partial class RepositoryBuilder<TContext>(IServiceCollection services) where TContext : DbContext, ICraftDbContext
 {
     internal readonly IServiceCollection Services = services ?? throw new ArgumentNullException(nameof(services));
 

@@ -79,11 +79,15 @@ Accepted direction, 30 October 2026: Craft.Core is independent of EF/ASP.NET. Ap
 - [ ] Permanent deletion, mixed-operation transactions, JSON Patch, idempotency keys and bulk APIs require explicit application contracts; do not expose them automatically from the generic controller base.
 - [ ] Add grouped, bounded tracked ID loading to reduce batch-controller read round trips without bypassing tenant/application filters.
 
-## Craft.HttpServices migration (19 November 2026)
+## Craft.HttpServices
 
-- [x] Add inheritable read/CRUD/soft-delete clients and a small custom-endpoint base, Core Result composition, explicit ETags and bounded/cancellable HTTP operations.
-- [x] Use injected Mapster IMapper consistently in clients/controllers; keep repositories entity-based and update mappings explicitly allowlisted.
-- [x] Add typed QuerySpec search, count and existence methods to read-only, CRUD and soft-delete HTTP clients.
-- [ ] Add shared application error-code conventions with the planned Result-to-ProblemDetails integration; preserve unknown remote extensions meanwhile.
-- [ ] Add optional Blazor authentication/antiforgery handlers and CORS examples in the future hosting/UI projects; do not couple generic clients to token storage or navigation.
-- [ ] Add streaming uploads/downloads, conditional-read caching, idempotent write retries and generated JSON/AOT support only with explicit endpoint contracts and dedicated tests. Current clients buffer bounded JSON and never retry writes.
+- [x] Interface-based read/CRUD/soft-delete and combined query contracts, including default-key variants and typed HttpClientFactory registration examples.
+- [x] Group implementation into Abstractions, Services, Models and Options without breaking public namespaces.
+- [x] Preserve HTTP failures when error bodies are invalid/oversized; validate batch IDs/models/tokens locally; preserve caller cancellation and bounded response ownership.
+- [x] Document trusted handler lifetimes, CORS, cookie/antiforgery requirements and metadata-based serialization setup.
+- [ ] Server contract required: conditional-read caching cannot use the current no-store/write-only ETag contract. Define representation versions and user/tenant cache partitioning first.
+- [ ] Server contract required: automatic write retries need durable idempotency-key/replay handling to avoid duplicate committed writes after timeouts.
+- [ ] Endpoint contract required: streaming needs actual upload/download routes, authorization, limits and partial-transfer semantics; the current API exposes bounded JSON only.
+- [ ] Host integration required: authentication/antiforgery handlers need the selected browser/server identity and token flow, trusted origins and circuit/request ownership. Do not guess credentials or singleton token storage.
+- [ ] Shared server schema required: application error-code translation needs agreed Result-to-ProblemDetails fields; unknown extensions are preserved today.
+- [ ] Application publish validation required: Native AOT needs complete DTO metadata and AOT-compatible mapping, verified in a consuming application. JsonOptions already accepts a generated resolver; this is not a claim of end-to-end AOT support.

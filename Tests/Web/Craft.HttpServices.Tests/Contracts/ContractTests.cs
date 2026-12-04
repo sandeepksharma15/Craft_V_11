@@ -73,6 +73,42 @@ public sealed class ContractTests
         await Assert.ThrowsAsync<ArgumentException>(() => nullKey.GetAsync(new NullKey(), cancellationToken: TestContext.Current.CancellationToken));
     }
 
+    [Theory]
+    [InlineData("*")]
+    [InlineData("W/\"weak\"")]
+    [InlineData("unquoted")]
+    [InlineData("\"first\", \"second\"")]
+    public async Task BatchPreconditions_RejectInvalidTokensBeforeSending(string tag)
+    {
+        using HttpClient client = new();
+        IHttpSoftDeleteService<string, Input, Input, int> service =
+            new HttpSoftDeleteService<string, Input, Input, int>(client, "items", CreateMapper());
+        CancellationToken token = TestContext.Current.CancellationToken;
+
+        Exception? update = await Record.ExceptionAsync(() => service.UpdateBatchAsync([new(1, new Input("name"), tag)], token));
+        Exception? delete = await Record.ExceptionAsync(() => service.DeleteBatchAsync([new(1, tag)], token));
+        Exception? restore = await Record.ExceptionAsync(() => service.RestoreBatchAsync([new(1, tag)], token));
+
+        Assert.True(update is ArgumentException or FormatException);
+        Assert.True(delete is ArgumentException or FormatException);
+        Assert.True(restore is ArgumentException or FormatException);
+    }
+
+    [Fact]
+    public async Task BatchModels_RejectDuplicateIdsAndNullValuesBeforeSending()
+    {
+        using HttpClient client = new();
+        IHttpSoftDeleteService<string, Input, Input, string> service =
+            new HttpSoftDeleteService<string, Input, Input, string>(client, "items", CreateMapper());
+        CancellationToken token = TestContext.Current.CancellationToken;
+
+        await Assert.ThrowsAsync<ArgumentException>(() => service.DeleteBatchAsync([new("a"), new("a")], token));
+        await Assert.ThrowsAsync<ArgumentException>(() => service.RestoreBatchAsync([new("a"), new("a")], token));
+        await Assert.ThrowsAsync<ArgumentException>(() => service.UpdateBatchAsync([new("a", new("one")), new("a", new("two"))], token));
+        await Assert.ThrowsAsync<ArgumentNullException>(() => service.DeleteBatchAsync([new(null!)], token));
+        await Assert.ThrowsAsync<ArgumentNullException>(() => service.UpdateBatchAsync([new("a", null!)], token));
+    }
+
     public sealed record Input(string Name);
 
     private sealed class NullKey

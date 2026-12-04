@@ -4,7 +4,8 @@ namespace Craft.HttpServices;
 
 public class HttpCrudService<TResponse, TCreate, TUpdate, TKey>(HttpClient client, string endpoint,
     IMapper mapper, HttpServiceOptions? options = null)
-    : HttpReadService<TResponse, TKey>(client, endpoint, mapper, options)
+    : HttpReadService<TResponse, TKey>(client, endpoint, mapper, options),
+    IHttpCrudService<TResponse, TCreate, TUpdate, TKey>
     where TCreate : class
     where TUpdate : class
     where TKey : notnull
@@ -39,6 +40,9 @@ public class HttpCrudService<TResponse, TCreate, TUpdate, TKey>(HttpClient clien
         CancellationToken cancellationToken = default)
     {
         ValidateBatch(models);
+        ValidateReferences(models.Select(model => new EntityReference<TKey>(model.Id, model.IfMatch)));
+        foreach (EntityUpdate<TKey, TUpdate> model in models)
+            ArgumentNullException.ThrowIfNull(model.Model);
 
         return SendAsync<IReadOnlyList<TResponse>>(HttpMethod.Put, $"{Endpoint}/batch", models, cancellationToken: cancellationToken);
     }
@@ -47,8 +51,22 @@ public class HttpCrudService<TResponse, TCreate, TUpdate, TKey>(HttpClient clien
         CancellationToken cancellationToken = default)
     {
         ValidateBatch(references);
+        ValidateReferences(references);
 
         return SendAsync(HttpMethod.Post, $"{Endpoint}/batch/delete", references, cancellationToken: cancellationToken);
+    }
+
+    protected static void ValidateReferences(IEnumerable<EntityReference<TKey>> references)
+    {
+        HashSet<TKey> ids = [];
+        foreach (EntityReference<TKey> reference in references)
+        {
+            ArgumentNullException.ThrowIfNull(reference.Id);
+            if (!ids.Add(reference.Id))
+                throw new ArgumentException("Batch IDs must be unique.", nameof(references));
+            if (reference.IfMatch is not null)
+                ValidateETag(reference.IfMatch);
+        }
     }
 
     protected static void ValidateBatch<T>(IReadOnlyList<T> models)
@@ -61,6 +79,7 @@ public class HttpCrudService<TResponse, TCreate, TUpdate, TKey>(HttpClient clien
 
 public class HttpCrudService<TResponse, TCreate, TUpdate>(HttpClient client, string endpoint,
     IMapper mapper, HttpServiceOptions? options = null)
-    : HttpCrudService<TResponse, TCreate, TUpdate, KeyType>(client, endpoint, mapper, options)
+    : HttpCrudService<TResponse, TCreate, TUpdate, KeyType>(client, endpoint, mapper, options),
+    IHttpCrudService<TResponse, TCreate, TUpdate>
     where TCreate : class
     where TUpdate : class;

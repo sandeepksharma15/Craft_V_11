@@ -11,7 +11,7 @@ Register a query repository instead of a standard repository for the same entity
 
 ```csharp
 services.AddCraftRepositories<AppDbContext>(repositories => repositories
-    .AddQuery<AppDbContext, Customer, long>());
+    .AddQuery<Customer, long>());
 ```
 
 Inject `IQueryReadRepository<Customer, long>`. Supply the projection as an expression so EF can select the required columns:

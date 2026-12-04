@@ -48,7 +48,7 @@ public sealed class WebTests
 {
     #region Public Methods
 
-    public static QueryPolicy<Item> Policy() => new QueryPolicy<Item>().Allow("name", item => item.Name, true, FilterOperator.Contains, FilterOperator.Equal);
+    public static QueryPolicy<Item> Policy() => new QueryPolicy<Item>().Allow("name", item => item.Name, true, FilterOperator.Contains, FilterOperator.Equal, FilterOperator.NotEqual, FilterOperator.Like, FilterOperator.NotLike);
 
     [Fact]
     public async Task AllControllerAndClientVariants_UseTheSameBoundedQueryContract()
@@ -79,6 +79,27 @@ public sealed class WebTests
             Assert.Equal("alpha", Assert.Single(page.Outcome.Value.Items).Name);
             Assert.Equal(1, (await client.QueryCountAsync(request, token)).Outcome.Value);
             Assert.True((await client.QueryAnyAsync(request, token)).Outcome.Value);
+            QueryRequest built = new QueryBuilder<Output>()
+                .Search("name", "!a_ph%", escapeCharacter: "!")
+                .Search("name", "missing%")
+                .Search("name", "%a", 2)
+                .Where("name", "beta", FilterOperator.NotEqual)
+                .OrderBy("name")
+                .SetPage(1, 1)
+                .Build();
+            Assert.Equal("alpha", Assert.Single((await client.SearchAsync(built, token)).Outcome.Value.Items).Name);
+            Assert.Equal(1, (await client.QueryCountAsync(built, token)).Outcome.Value);
+            Assert.True((await client.QueryAnyAsync(built, token)).Outcome.Value);
+            QueryRequest invalidPattern = new()
+            {
+                Filter = new FilterGroup
+                {
+                    Filters = [new QueryFilter("name", FilterOperator.Like, JsonSerializer.SerializeToElement("a!")) { EscapeCharacter = "!" }]
+                }
+            };
+            Assert.Equal(HttpStatusCode.BadRequest, (await client.SearchAsync(invalidPattern, token)).Response.StatusCode);
+            Assert.Equal(HttpStatusCode.BadRequest, (await client.QueryCountAsync(invalidPattern, token)).Response.StatusCode);
+            Assert.Equal(HttpStatusCode.BadRequest, (await client.QueryAnyAsync(invalidPattern, token)).Response.StatusCode);
             QueryRequest invalid = new() { Sort = [new("TenantId")] };
             Assert.Equal(HttpStatusCode.BadRequest, (await client.SearchAsync(invalid, token)).Response.StatusCode);
             Assert.Equal(HttpStatusCode.BadRequest, (await client.QueryCountAsync(invalid, token)).Response.StatusCode);

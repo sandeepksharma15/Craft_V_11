@@ -1,4 +1,5 @@
 using Craft.Data;
+using Craft.QuerySpec;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
 
@@ -74,11 +75,28 @@ public class ProviderTests
         try
         {
             DetailsRepository repository = new(db, Fixture.Limits);
-            var row = await repository.AddAsync(new Product { Details = [new Detail()] }, cancellationToken: token);
+            var row = await repository.AddAsync(new Product { Name = "product_100%", Details = [new Detail()] }, cancellationToken: token);
             Assert.True(row.Id > 0);
             _ = Assert.Single((await repository.GetAsync(row.Id, true, token))!.Details);
             Assert.Equal(1, (await repository.GetPagedListAsync(1, 10, cancellationToken: token)).Pagination.TotalCount);
+            QueryPolicy<Product> policy = new QueryPolicy<Product>()
+                .Allow("name", product => product.Name, true, FilterOperator.Like, FilterOperator.NotLike);
+            QueryRequest request = new QueryBuilder<Product>()
+                .Search("name", "p_od%")
+                .Search("name", "missing%")
+                .Search("name", "%!_100!%", 2, "!")
+                .OrderBy("name")
+                .Build();
+            Query<Product> query = policy.Build(request).Value;
+            QueryRepository<Product, int, ShopContext> queries = new(db, Fixture.Limits);
+            Assert.Equal(row.Id, Assert.Single((await queries.PageAsync(query, product => product.Id,
+                cancellationToken: token)).Items));
+            Assert.Equal(1, await queries.CountAsync(query, token));
+            Assert.False(await queries.AnyAsync(policy.Build(new QueryBuilder<Product>()
+                .Where("name", "p%", FilterOperator.NotLike).Build()).Value, token));
+
             _ = await repository.DeleteAsync(row, cancellationToken: token);
+            Assert.False(await queries.AnyAsync(query, token));
             Assert.False(await repository.AnyAsync(token));
             Assert.NotNull(await repository.LoadDeletedAsync(row.Id, true, token));
             _ = await repository.RestoreAsync(row, cancellationToken: token);

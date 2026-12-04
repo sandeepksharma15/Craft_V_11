@@ -82,3 +82,5 @@
 - 2026-12-04: User authorizes committing and pushing completed work, creating/updating its PR, and merging it into master after applicable validation, after every completed feature/task without asking again. Publish all pending task changes, reconcile remote updates first, and distinguish GitHub publication from syncing the user's Windows checkout.
 
 - 2026-12-04: Keep master current with completed features; verify historical squash-merged branch tips before declaring them safe to delete. Branch deletion remains the user's action unless explicitly requested.
+
+- 2026-12-04: QuerySpec client builders produce QueryRequest snapshots; typed selectors emit exact case-sensitive member paths, string aliases remain supported. Search preserves V10 OR-within/AND-between groups. LIKE/NOT LIKE are explicitly policy-allowed, parameterized and translated to EF in QueryRepository; no EF dependency or executable-expression transport in QuerySpec.

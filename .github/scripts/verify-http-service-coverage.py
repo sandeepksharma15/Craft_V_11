@@ -7,7 +7,7 @@ if len(reports) != 1:
     raise SystemExit(f"Expected one HTTP service coverage report, found {len(reports)}")
 report = ET.parse(reports[0]).getroot()
 classes = report.findall(".//class")
-expected = {"Craft.HttpServices.HttpServiceBase", "Craft.HttpServices.HttpReadService`2", "Craft.HttpServices.HttpCrudService`4", "Craft.HttpServices.HttpSoftDeleteService`4"}
+expected = {"Craft.HttpServices.Services.HttpServiceBase", "Craft.HttpServices.Services.HttpReadService`2", "Craft.HttpServices.Services.HttpCrudService`4", "Craft.HttpServices.HttpSoftDeleteService`4"}
 reported = {item.attrib["name"] for item in classes}
 if not expected <= reported:
     raise SystemExit(f"Missing coverage: {expected - reported}")

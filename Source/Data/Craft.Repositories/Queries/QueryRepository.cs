@@ -35,7 +35,9 @@ public class QueryRepository<TEntity, TKey, TContext> : Repository<TEntity, TKey
     private IQueryable<TEntity> Filter(Query<TEntity> query)
     {
         ArgumentNullException.ThrowIfNull(query);
-        return query.ApplyFilters(EntityQuery).AsNoTracking();
+        IQueryable<TEntity> source = query.ApplyFilters(EntityQuery);
+        Expression expression = new QueryLikeTranslator().Visit(source.Expression);
+        return source.Provider.CreateQuery<TEntity>(expression).AsNoTracking();
     }
 
     private IQueryable<TEntity> Rows(Query<TEntity> query)

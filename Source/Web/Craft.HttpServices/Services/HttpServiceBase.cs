@@ -2,20 +2,24 @@ using System.Net;
 using System.Net.Http.Headers;
 using System.Text.Json;
 using Craft.Core.Results;
+using Craft.HttpServices.Models;
+using Craft.HttpServices.Options;
 
-namespace Craft.HttpServices;
+namespace Craft.HttpServices.Services;
 
-/// <summary>The caller owns the HttpClient. Each operation owns its request and response.</summary>
+/// <summary>
+/// The caller owns the HttpClient. Each operation owns its request and response.
+/// </summary>
 public abstract class HttpServiceBase
 {
     #region Fields
 
     private readonly HttpClient _client;
-    private readonly TimeSpan _timeout;
-    private readonly int _maximumResponseBytes;
     private readonly JsonSerializerOptions _jsonOptions;
+    private readonly int _maximumResponseBytes;
+    private readonly TimeSpan _timeout;
 
-    #endregion
+    #endregion Fields
 
     #region Constructors
 
@@ -35,22 +39,49 @@ public abstract class HttpServiceBase
         _jsonOptions = new JsonSerializerOptions(options.JsonOptions);
     }
 
-    #endregion
+    #endregion Constructors
 
     #region Methods
 
-    protected Task<HttpResult<T>> SendAsync<T>(HttpMethod method, string path, object? body = null,
-        string? ifMatch = null, CancellationToken cancellationToken = default)
-        => ExecuteAsync<T>(method, path, body, ifMatch, true, cancellationToken);
+    private static HttpResult<T> Failure<T>(string code, string message, ErrorKind kind, HttpResponseInfo info)
+        => new(Result<T>.Failure(new Error(code, message, kind)), info);
 
-    protected async Task<HttpResult> SendAsync(HttpMethod method, string path, object? body = null,
-        string? ifMatch = null, CancellationToken cancellationToken = default)
+    private static IReadOnlyList<Error> ReadErrors(HttpStatusCode status, HttpProblem? problem)
     {
-        HttpResult<bool> result = await ExecuteAsync<bool>(method, path, body, ifMatch, false, cancellationToken).ConfigureAwait(false);
-        Result outcome = result.Outcome.IsSuccess ? Result.Success() : Result.Failure(result.Outcome.Errors);
+        ErrorKind kind = (int)status switch
+        {
+            400 or 422 => ErrorKind.Validation,
+            401 => ErrorKind.Unauthorized,
+            403 => ErrorKind.Forbidden,
+            404 => ErrorKind.NotFound,
+            409 or 412 or 428 => ErrorKind.Conflict,
+            408 or 504 => ErrorKind.Timeout,
+            429 or 502 or 503 => ErrorKind.Unavailable,
+            _ => ErrorKind.Failure
+        };
+        string code = $"http.{(int)status}";
+        List<Error> errors = [];
 
-        return new HttpResult(outcome, result.Response);
+        if (kind == ErrorKind.Validation && problem?.Errors is not null)
+        {
+            foreach (KeyValuePair<string, string[]> entry in problem.Errors)
+            {
+                foreach (string message in entry.Value ?? [])
+                {
+                    if (!string.IsNullOrWhiteSpace(message))
+                        errors.Add(new Error(code, message, kind, string.IsNullOrWhiteSpace(entry.Key) ? null : entry.Key));
+                }
+            }
+        }
+
+        if (errors.Count == 0)
+            errors.Add(new Error(code, $"The server returned HTTP {(int)status}.", kind));
+
+        return errors;
     }
+
+    private static ReadOnlySpan<byte> WithoutBom(byte[] payload)
+        => payload.AsSpan().StartsWith("\uFEFF"u8) ? payload.AsSpan(3) : payload;
 
     private async Task<HttpResult<T>> ExecuteAsync<T>(HttpMethod method, string path, object? body,
         string? ifMatch, bool readBody, CancellationToken cancellationToken)
@@ -69,6 +100,7 @@ public abstract class HttpServiceBase
             EntityTagHeaderValue tag = ValidateETag(ifMatch);
             request.Headers.IfMatch.Add(tag);
         }
+
         if (body is not null)
         {
             byte[] payload = JsonSerializer.SerializeToUtf8Bytes(body, body.GetType(), _jsonOptions);
@@ -102,10 +134,9 @@ public abstract class HttpServiceBase
             cancellationToken.ThrowIfCancellationRequested();
 
             T? value = JsonSerializer.Deserialize<T>(WithoutBom(payload), _jsonOptions);
-            if (value is null)
-                return Failure<T>("http.invalid_response", "The server returned no value.", ErrorKind.Failure, info);
-
-            return new HttpResult<T>(Result<T>.Success(value), info);
+            return value is null
+                ? Failure<T>("http.invalid_response", "The server returned no value.", ErrorKind.Failure, info)
+                : new HttpResult<T>(Result<T>.Success(value), info);
         }
         catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
         {
@@ -168,50 +199,21 @@ public abstract class HttpServiceBase
     protected static EntityTagHeaderValue ValidateETag(string ifMatch)
     {
         EntityTagHeaderValue tag = EntityTagHeaderValue.Parse(ifMatch);
-        if (tag.IsWeak || tag.Tag == "*")
-            throw new ArgumentException("Use one original strong ETag.", nameof(ifMatch));
-
-        return tag;
+        return tag.IsWeak || tag.Tag == "*" ? throw new ArgumentException("Use one original strong ETag.", nameof(ifMatch)) : tag;
     }
 
-    private static ReadOnlySpan<byte> WithoutBom(byte[] payload)
-        => payload.AsSpan().StartsWith("\uFEFF"u8) ? payload.AsSpan(3) : payload;
+    protected Task<HttpResult<T>> SendAsync<T>(HttpMethod method, string path, object? body = null,
+                                    string? ifMatch = null, CancellationToken cancellationToken = default)
+        => ExecuteAsync<T>(method, path, body, ifMatch, true, cancellationToken);
 
-    private static IReadOnlyList<Error> ReadErrors(HttpStatusCode status, HttpProblem? problem)
+    protected async Task<HttpResult> SendAsync(HttpMethod method, string path, object? body = null,
+        string? ifMatch = null, CancellationToken cancellationToken = default)
     {
-        ErrorKind kind = (int)status switch
-        {
-            400 or 422 => ErrorKind.Validation,
-            401 => ErrorKind.Unauthorized,
-            403 => ErrorKind.Forbidden,
-            404 => ErrorKind.NotFound,
-            409 or 412 or 428 => ErrorKind.Conflict,
-            408 or 504 => ErrorKind.Timeout,
-            429 or 502 or 503 => ErrorKind.Unavailable,
-            _ => ErrorKind.Failure
-        };
-        string code = $"http.{(int)status}";
-        List<Error> errors = [];
+        HttpResult<bool> result = await ExecuteAsync<bool>(method, path, body, ifMatch, false, cancellationToken).ConfigureAwait(false);
+        Result outcome = result.Outcome.IsSuccess ? Result.Success() : Result.Failure(result.Outcome.Errors);
 
-        if (kind == ErrorKind.Validation && problem?.Errors is not null)
-        {
-            foreach (KeyValuePair<string, string[]> entry in problem.Errors)
-            {
-                foreach (string message in entry.Value ?? [])
-                {
-                    if (!string.IsNullOrWhiteSpace(message))
-                        errors.Add(new Error(code, message, kind, string.IsNullOrWhiteSpace(entry.Key) ? null : entry.Key));
-                }
-            }
-        }
-        if (errors.Count == 0)
-            errors.Add(new Error(code, $"The server returned HTTP {(int)status}.", kind));
-
-        return errors;
+        return new HttpResult(outcome, result.Response);
     }
 
-    private static HttpResult<T> Failure<T>(string code, string message, ErrorKind kind, HttpResponseInfo info)
-        => new(Result<T>.Failure(new Error(code, message, kind)), info);
-
-    #endregion
+    #endregion Methods
 }

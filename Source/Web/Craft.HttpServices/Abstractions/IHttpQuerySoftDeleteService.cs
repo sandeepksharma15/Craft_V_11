@@ -1,4 +1,4 @@
-namespace Craft.HttpServices;
+namespace Craft.HttpServices.Abstractions;
 
 public interface IHttpQuerySoftDeleteService<TResponse, TCreate, TUpdate, TKey>
     : IHttpSoftDeleteService<TResponse, TCreate, TUpdate, TKey>, IHttpQueryService<TResponse>

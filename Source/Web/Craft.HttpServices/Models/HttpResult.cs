@@ -1,6 +1,6 @@
 using Craft.Core.Results;
 
-namespace Craft.HttpServices;
+namespace Craft.HttpServices.Models;
 
 public sealed record HttpResult(Result Outcome, HttpResponseInfo Response);
 

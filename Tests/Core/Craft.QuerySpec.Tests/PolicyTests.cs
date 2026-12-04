@@ -95,31 +95,34 @@ public sealed class PolicyTests
         Assert.Equal(["Details", "Owner"], expanded.Includes);
     }
 
-    public static IEnumerable<object[]> InvalidRequests()
+    public static TheoryData<QueryRequest> InvalidRequests()
     {
-        yield return [new QueryRequest { Page = 0 }];
-        yield return [new QueryRequest { PageSize = 0 }];
-        yield return [new QueryRequest { PageSize = 201 }];
-        yield return [new QueryRequest { Page = long.MaxValue }];
-        yield return [new QueryRequest { Sort = null! }];
-        yield return [new QueryRequest { Sort = [null!] }];
-        yield return [new QueryRequest { Sort = [new(null!)] }];
-        yield return [new QueryRequest { Sort = [new("unknown")] }];
-        yield return [new QueryRequest { Sort = [new("age")] }];
-        yield return [new QueryRequest { Sort = [new("id"), new("id")] }];
-        yield return [new QueryRequest { Sort = Enumerable.Repeat(new QuerySort("id"), 6).ToArray() }];
-        yield return [new QueryRequest { Filter = new FilterGroup { Logic = (FilterLogic)99 } }];
-        yield return [new QueryRequest { Filter = new FilterGroup { Filters = null! } }];
-        yield return [new QueryRequest { Filter = new FilterGroup { Groups = null! } }];
-        yield return [new QueryRequest { Filter = new FilterGroup { Filters = [null!] } }];
-        yield return [new QueryRequest { Filter = new FilterGroup { Filters = [new(null!, FilterOperator.Equal)] } }];
-        yield return [new QueryRequest { Filter = new FilterGroup { Filters = [new("id", (FilterOperator)99)] } }];
-        yield return [new QueryRequest { Filter = new FilterGroup { Filters = [new("id", FilterOperator.Equal)] } }];
-        yield return [new QueryRequest { Filter = new FilterGroup { Groups = [null!] } }];
+        return
+        [
+            new QueryRequest { Page = 0 },
+            new QueryRequest { PageSize = 0 },
+            new QueryRequest { PageSize = 201 },
+            new QueryRequest { Page = long.MaxValue },
+            new QueryRequest { Sort = null! },
+            new QueryRequest { Sort = [null!] },
+            new QueryRequest { Sort = [new(null!)] },
+            new QueryRequest { Sort = [new("unknown")] },
+            new QueryRequest { Sort = [new("age")] },
+            new QueryRequest { Sort = [new("id"), new("id")] },
+            new QueryRequest { Sort = [.. Enumerable.Repeat(new QuerySort("id"), 6)] },
+            new QueryRequest { Filter = new FilterGroup { Logic = (FilterLogic)99 } },
+            new QueryRequest { Filter = new FilterGroup { Filters = null! } },
+            new QueryRequest { Filter = new FilterGroup { Groups = null! } },
+            new QueryRequest { Filter = new FilterGroup { Filters = [null!] } },
+            new QueryRequest { Filter = new FilterGroup { Filters = [new(null!, FilterOperator.Equal)] } },
+            new QueryRequest { Filter = new FilterGroup { Filters = [new("id", (FilterOperator)99)] } },
+            new QueryRequest { Filter = new FilterGroup { Filters = [new("id", FilterOperator.Equal)] } },
+            new QueryRequest { Filter = new FilterGroup { Groups = [null!] } }
+        ];
     }
 
     [Theory]
-    [MemberData(nameof(InvalidRequests))]
+    [MemberData(nameof(InvalidRequests), DisableDiscoveryEnumeration = true)]
     public void InvalidRequests_FailClosed(QueryRequest request)
         => Assert.True(Policy().Build(request).IsFailure);
 
@@ -150,21 +153,26 @@ public sealed class PolicyTests
         Assert.Equal(ErrorKind.Validation, Assert.Single(Policy(new QueryLimits { MaximumNodes = 4 }).Build(request).Errors).Kind);
     }
 
-    public static IEnumerable<object[]> InvalidLimits()
+    public static TheoryData<QueryLimits> InvalidLimits()
     {
-        yield return [new QueryLimits { MaximumDepth = 0 }];
-        yield return [new QueryLimits { MaximumDepth = 33 }];
-        yield return [new QueryLimits { MaximumNodes = 0 }];
-        yield return [new QueryLimits { MaximumSortFields = 0 }];
-        yield return [new QueryLimits { MaximumValues = 0 }];
-        yield return [new QueryLimits { MaximumValueBytes = 0 }];
-        yield return [new QueryLimits { MaximumPageSize = 0 }];
+        return
+        [
+            new QueryLimits { MaximumDepth = 0 },
+            new QueryLimits { MaximumDepth = 33 },
+            new QueryLimits { MaximumNodes = 0 },
+            new QueryLimits { MaximumSortFields = 0 },
+            new QueryLimits { MaximumValues = 0 },
+            new QueryLimits { MaximumValueBytes = 0 },
+            new QueryLimits { MaximumPageSize = 0 }
+        ];
     }
 
     [Theory]
-    [MemberData(nameof(InvalidLimits))]
+    [MemberData(nameof(InvalidLimits), DisableDiscoveryEnumeration = true)]
     public void InvalidConfiguration_Throws(QueryLimits limits)
-        => Assert.Throws<ArgumentException>(() => Policy(limits));
+    {
+        Assert.Throws<ArgumentException>(() => Policy(limits));
+    }
 
     [Fact]
     public void ProgrammingErrors_AreNotValidationResults()

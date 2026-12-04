@@ -7,6 +7,8 @@ using MapsterMapper;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
+using Craft.HttpServices.Models;
+using Craft.HttpServices.Services;
 
 namespace Craft.HttpServices.Tests;
 

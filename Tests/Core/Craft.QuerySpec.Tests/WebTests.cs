@@ -4,7 +4,9 @@ using System.Text.Json;
 using Craft.Controllers;
 using Craft.Controllers.Tests;
 using Craft.Core.Pagination;
-using Craft.HttpServices;
+using Craft.HttpServices.Abstractions;
+using Craft.HttpServices.Models;
+using Craft.HttpServices.Services;
 using Craft.Repositories;
 using Mapster;
 using MapsterMapper;
@@ -13,16 +15,47 @@ using Microsoft.Extensions.Options;
 
 namespace Craft.QuerySpec.Tests;
 
+public sealed class QueryCrudController(IQueryReadRepository<Item, int> queries, IRepository<Item, int> repository,
+    IOptions<RepositoryOptions> options, IMapper mapper)
+    : QueryEntityController<Item, Output, Input, Input, int>(queries, repository, options, mapper)
+{
+    #region Protected Properties
+
+    protected override Expression<Func<Item, Output>> Projection => item => new Output(item.Id, item.Name, null);
+    protected override QueryPolicy<Item> QueryPolicy => WebTests.Policy();
+
+    #endregion Protected Properties
+
+    #region Protected Methods
+
+    protected override void ApplyUpdate(Input model, Item entity) => entity.Name = model.Name;
+
+    #endregion Protected Methods
+}
+
+public sealed class QueryReadController(IQueryReadRepository<Item, int> queries, IOptions<RepositoryOptions> options, IMapper mapper)
+    : QueryReadController<Item, Output, int>(queries, options, mapper)
+{
+    #region Protected Properties
+
+    protected override Expression<Func<Item, Output>> Projection => item => new Output(item.Id, item.Name, null);
+    protected override QueryPolicy<Item> QueryPolicy => WebTests.Policy();
+
+    #endregion Protected Properties
+}
+
 public sealed class WebTests
 {
+    #region Public Methods
+
     public static QueryPolicy<Item> Policy() => new QueryPolicy<Item>().Allow("name", item => item.Name, true, FilterOperator.Contains, FilterOperator.Equal);
 
     [Fact]
     public async Task AllControllerAndClientVariants_UseTheSameBoundedQueryContract()
     {
         await using Api api = await Api.Start(configure: services => services.AddScoped<IQueryReadRepository<Item, int>, QueryRepository<Item, int, Store>>());
-        await api.Create("alpha");
-        await api.Create("beta");
+        _ = await api.Create("alpha");
+        _ = await api.Create("beta");
         IMapper mapper = new Mapper(new TypeAdapterConfig());
         IHttpQueryService<Output>[] clients =
         [
@@ -51,40 +84,36 @@ public sealed class WebTests
             Assert.Equal(HttpStatusCode.BadRequest, (await client.QueryCountAsync(invalid, token)).Response.StatusCode);
             Assert.Equal(HttpStatusCode.BadRequest, (await client.QueryAnyAsync(invalid, token)).Response.StatusCode);
             Assert.Equal(HttpStatusCode.BadRequest, (await client.SearchAsync(new QueryRequest { PageSize = 51 }, token)).Response.StatusCode);
-            await Assert.ThrowsAsync<ArgumentNullException>(() => client.SearchAsync(null!, token));
-            await Assert.ThrowsAsync<ArgumentNullException>(() => client.QueryCountAsync(null!, token));
-            await Assert.ThrowsAsync<ArgumentNullException>(() => client.QueryAnyAsync(null!, token));
+            _ = await Assert.ThrowsAsync<ArgumentNullException>(() => client.SearchAsync(null!, token));
+            _ = await Assert.ThrowsAsync<ArgumentNullException>(() => client.QueryCountAsync(null!, token));
+            _ = await Assert.ThrowsAsync<ArgumentNullException>(() => client.QueryAnyAsync(null!, token));
         }
+
         using HttpResponseMessage bypass = await api.Send(HttpMethod.Post, "queryread/query", new { IgnoreQueryFilters = true });
         Assert.Equal(HttpStatusCode.BadRequest, bypass.StatusCode);
         using HttpResponseMessage delete = await api.Send(HttpMethod.Post, "querycrud/deletebyquery", new QueryRequest());
         Assert.Equal(HttpStatusCode.NotFound, delete.StatusCode);
-        api.Client.DefaultRequestHeaders.Remove("Test-User");
+        _ = api.Client.DefaultRequestHeaders.Remove("Test-User");
         Assert.Equal(HttpStatusCode.Unauthorized, (await clients[0].SearchAsync(new QueryRequest(), token)).Response.StatusCode);
     }
-}
 
-public sealed class QueryReadController(IQueryReadRepository<Item, int> queries, IOptions<RepositoryOptions> options, IMapper mapper)
-    : QueryReadController<Item, Output, int>(queries, options, mapper)
-{
-    protected override QueryPolicy<Item> QueryPolicy => WebTests.Policy();
-    protected override Expression<Func<Item, Output>> Projection => item => new Output(item.Id, item.Name, null);
-}
-
-public sealed class QueryCrudController(IQueryReadRepository<Item, int> queries, IRepository<Item, int> repository,
-    IOptions<RepositoryOptions> options, IMapper mapper)
-    : QueryEntityController<Item, Output, Input, Input, int>(queries, repository, options, mapper)
-{
-    protected override QueryPolicy<Item> QueryPolicy => WebTests.Policy();
-    protected override Expression<Func<Item, Output>> Projection => item => new Output(item.Id, item.Name, null);
-    protected override void ApplyUpdate(Input model, Item entity) => entity.Name = model.Name;
+    #endregion Public Methods
 }
 
 public sealed class QuerySoftController(IQueryReadRepository<Item, int> queries, IRepository<Item, int> repository,
     IOptions<RepositoryOptions> options, IMapper mapper)
     : QuerySoftDeleteEntityController<Item, Output, Input, Input, int>(queries, repository, options, mapper)
 {
-    protected override QueryPolicy<Item> QueryPolicy => WebTests.Policy();
+    #region Protected Properties
+
     protected override Expression<Func<Item, Output>> Projection => item => new Output(item.Id, item.Name, null);
+    protected override QueryPolicy<Item> QueryPolicy => WebTests.Policy();
+
+    #endregion Protected Properties
+
+    #region Protected Methods
+
     protected override void ApplyUpdate(Input model, Item entity) => entity.Name = model.Name;
+
+    #endregion Protected Methods
 }

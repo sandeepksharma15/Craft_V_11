@@ -1,15 +1,20 @@
 using Craft.Core.Pagination;
+using Craft.HttpServices.Models;
 using Craft.QuerySpec;
 
-namespace Craft.HttpServices;
+namespace Craft.HttpServices.Abstractions;
 
 public interface IHttpQueryService<TResponse>
 {
-    Task<HttpResult<Page<TResponse>>> SearchAsync(QueryRequest request, CancellationToken cancellationToken = default);
+    #region Public Methods
+
+    Task<HttpResult<bool>> QueryAnyAsync(QueryRequest request, CancellationToken cancellationToken = default);
 
     Task<HttpResult<long>> QueryCountAsync(QueryRequest request, CancellationToken cancellationToken = default);
 
-    Task<HttpResult<bool>> QueryAnyAsync(QueryRequest request, CancellationToken cancellationToken = default);
+    Task<HttpResult<Page<TResponse>>> SearchAsync(QueryRequest request, CancellationToken cancellationToken = default);
+
+    #endregion Public Methods
 }
 
 public interface IHttpQueryService<TResponse, TCreate, TUpdate, TKey>

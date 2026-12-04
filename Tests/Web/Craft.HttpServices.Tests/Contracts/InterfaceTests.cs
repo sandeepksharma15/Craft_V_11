@@ -1,21 +1,42 @@
 using System.Net;
 using System.Text.Json;
+using Craft.HttpServices.Abstractions;
+using Craft.HttpServices.Models;
+using Craft.HttpServices.Services;
 using Craft.QuerySpec;
 using Mapster;
 using MapsterMapper;
 using Microsoft.Extensions.DependencyInjection;
 
-namespace Craft.HttpServices.Tests;
+namespace Craft.HttpServices.Tests.Contracts;
 
 public sealed class InterfaceTests
 {
+    private sealed class ResponseHandler : HttpMessageHandler
+    {
+        #region Protected Methods
+
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            string payload = request.RequestUri!.AbsolutePath.EndsWith("/count", StringComparison.Ordinal)
+                ? "2" : JsonSerializer.Serialize(request.RequestUri.PathAndQuery);
+
+            return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK)
+            {
+                Content = new StringContent(payload)
+            });
+        }
+
+        #endregion Protected Methods
+    }
+
     [Fact]
     public async Task TypedClient_ResolvesInterfaceAndUsesConfiguredEndpoint()
     {
         ServiceCollection services = new();
-        services.AddSingleton(new TypeAdapterConfig());
-        services.AddScoped<IMapper, Mapper>();
-        services.AddHttpClient<ICustomers, Customers>(client =>
+        _ = services.AddSingleton(new TypeAdapterConfig());
+        _ = services.AddScoped<IMapper, Mapper>();
+        _ = services.AddHttpClient<ICustomers, Customers>(client =>
             client.BaseAddress = new Uri("https://example.test/"))
             .ConfigurePrimaryHttpMessageHandler(() => new ResponseHandler());
         await using ServiceProvider provider = services.BuildServiceProvider(validateScopes: true);
@@ -27,9 +48,9 @@ public sealed class InterfaceTests
 
         Assert.Equal("/api/customers/items/7?includeDetails=false", result.Outcome.Value);
         Assert.Equal(2, count.Outcome.Value);
-        Assert.IsAssignableFrom<IHttpCrudService<string, Input, Input, int>>(client);
-        Assert.IsAssignableFrom<IHttpReadService<string, int>>(client);
-        Assert.IsAssignableFrom<IHttpQueryService<string>>(client);
+        _ = Assert.IsType<IHttpCrudService<string, Input, Input, int>>(client, exactMatch: false);
+        _ = Assert.IsType<IHttpReadService<string, int>>(client, exactMatch: false);
+        _ = Assert.IsType<IHttpQueryService<string>>(client, exactMatch: false);
     }
 
     [Fact]
@@ -44,12 +65,12 @@ public sealed class InterfaceTests
         IHttpQueryService<string, Input, Input> query = new HttpQueryService<string, Input, Input>(client, "items", mapper);
         IHttpQuerySoftDeleteService<string, Input, Input> querySoft = new HttpQuerySoftDeleteService<string, Input, Input>(client, "items", mapper);
 
-        Assert.IsAssignableFrom<IHttpReadService<string, KeyType>>(read);
-        Assert.IsAssignableFrom<IHttpReadService<string>>(crud);
-        Assert.IsAssignableFrom<IHttpCrudService<string, Input, Input>>(soft);
-        Assert.IsAssignableFrom<IHttpReadService<string>>(queryRead);
-        Assert.IsAssignableFrom<IHttpCrudService<string, Input, Input>>(query);
-        Assert.IsAssignableFrom<IHttpSoftDeleteService<string, Input, Input>>(querySoft);
+        _ = Assert.IsType<IHttpReadService<string, KeyType>>(read, exactMatch: false);
+        _ = Assert.IsType<IHttpReadService<string>>(crud, exactMatch: false);
+        _ = Assert.IsType<IHttpCrudService<string, Input, Input>>(soft, exactMatch: false);
+        _ = Assert.IsType<IHttpReadService<string>>(queryRead, exactMatch: false);
+        _ = Assert.IsType<IHttpCrudService<string, Input, Input>>(query, exactMatch: false);
+        _ = Assert.IsType<IHttpSoftDeleteService<string, Input, Input>>(querySoft, exactMatch: false);
     }
 
     public sealed record Input(string Name);
@@ -58,18 +79,4 @@ public sealed class InterfaceTests
 
     public sealed class Customers(HttpClient client, IMapper mapper)
         : HttpQuerySoftDeleteService<string, Input, Input, int>(client, "api/customers", mapper), ICustomers;
-
-    private sealed class ResponseHandler : HttpMessageHandler
-    {
-        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
-        {
-            string payload = request.RequestUri!.AbsolutePath.EndsWith("/count", StringComparison.Ordinal)
-                ? "2" : JsonSerializer.Serialize(request.RequestUri.PathAndQuery);
-
-            return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK)
-            {
-                Content = new StringContent(payload)
-            });
-        }
-    }
 }

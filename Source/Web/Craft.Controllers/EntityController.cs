@@ -22,7 +22,10 @@ public abstract class EntityController<TEntity, TResponse, TCreate, TUpdate, TKe
 
     #region Methods
 
-    /// <summary>Map only editable fields onto the tracked entity; preserve identity, ownership and concurrency fields.</summary>
+    /// <summary>
+    /// Map only editable fields onto the tracked entity; preserve identity, ownership and
+    /// concurrency fields.
+    /// </summary>
     protected abstract void ApplyUpdate(TUpdate model, TEntity entity);
 
     protected ActionResult? CheckBatch(int count)
@@ -40,7 +43,7 @@ public abstract class EntityController<TEntity, TResponse, TCreate, TUpdate, TKe
         if (references.Select(r => r.Id).Distinct().Count() != references.Count)
             return ([], Problem(statusCode: 400, title: "Batch IDs must be unique."));
 
-        List<TEntity> entities = new(references.Count);
+        List<TEntity> entities = [with(references.Count)];
         foreach (EntityReference<TKey> reference in references)
         {
             TEntity? entity = operation == EntityOperation.Restore
@@ -66,7 +69,7 @@ public abstract class EntityController<TEntity, TResponse, TCreate, TUpdate, TKe
         if (!await AuthorizeEntityAsync(entity, EntityOperation.Create, cancellationToken))
             return Forbid();
 
-        await Repository.AddAsync(entity, cancellationToken: cancellationToken);
+        _ = await Repository.AddAsync(entity, cancellationToken: cancellationToken);
         SetETag(entity);
 
         return CreatedAtAction(nameof(GetAsync), new { id = entity.Id }, MapResponse(entity));
@@ -78,12 +81,12 @@ public abstract class EntityController<TEntity, TResponse, TCreate, TUpdate, TKe
         if (CheckBatch(models.Count) is { } error)
             return error;
 
-        TEntity[] entities = models.Select(CreateEntity).ToArray();
+        TEntity[] entities = [.. models.Select(CreateEntity)];
         foreach (TEntity entity in entities)
             if (!await AuthorizeEntityAsync(entity, EntityOperation.Create, cancellationToken))
                 return Forbid();
 
-        await Repository.AddRangeAsync(entities, cancellationToken: cancellationToken);
+        _ = await Repository.AddRangeAsync(entities, cancellationToken: cancellationToken);
         return Ok(entities.Select(MapResponse).ToArray());
     }
 
@@ -98,7 +101,7 @@ public abstract class EntityController<TEntity, TResponse, TCreate, TUpdate, TKe
         if (CheckPrecondition(entity, Request.Headers.IfMatch.ToString()) is { } error)
             return error;
 
-        await Repository.DeleteAsync(entity, cancellationToken: cancellationToken);
+        _ = await Repository.DeleteAsync(entity, cancellationToken: cancellationToken);
         SetETag(entity);
 
         return NoContent();
@@ -111,7 +114,7 @@ public abstract class EntityController<TEntity, TResponse, TCreate, TUpdate, TKe
         if (error is not null)
             return error;
 
-        await Repository.DeleteRangeAsync(entities, cancellationToken: cancellationToken);
+        _ = await Repository.DeleteRangeAsync(entities, cancellationToken: cancellationToken);
         return NoContent();
     }
 
@@ -128,7 +131,7 @@ public abstract class EntityController<TEntity, TResponse, TCreate, TUpdate, TKe
 
         ApplyUpdate(model, entity);
 
-        await Repository.UpdateAsync(entity, cancellationToken: cancellationToken);
+        _ = await Repository.UpdateAsync(entity, cancellationToken: cancellationToken);
         SetETag(entity);
 
         return Ok(MapResponse(entity));
@@ -143,7 +146,7 @@ public abstract class EntityController<TEntity, TResponse, TCreate, TUpdate, TKe
         for (int index = 0; index < entities.Count; index++)
             ApplyUpdate(models[index].Model, entities[index]);
 
-        await Repository.UpdateRangeAsync(entities, cancellationToken: cancellationToken);
+        _ = await Repository.UpdateRangeAsync(entities, cancellationToken: cancellationToken);
         return Ok(entities.Select(MapResponse).ToArray());
     }
 

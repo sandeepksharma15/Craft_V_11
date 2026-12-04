@@ -1,4 +1,4 @@
-namespace Craft.HttpServices;
+namespace Craft.HttpServices.Models;
 
 public sealed record EntityReference<TKey>(TKey Id, string? IfMatch = null) where TKey : notnull;
 

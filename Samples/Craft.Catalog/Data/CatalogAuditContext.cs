@@ -12,6 +12,6 @@ public sealed class CatalogAuditContext(IHttpContextAccessor accessor, ICurrentT
     {
         string? tenantId = tenant.TryGetId(out long id) ? id.ToString(CultureInfo.InvariantCulture) : null;
 
-        return new AuditIdentity(accessor.HttpContext?.User.Identity?.Name, tenantId, accessor.HttpContext?.TraceIdentifier);
+        return new AuditIdentity(accessor.HttpContext?.User.FindFirst("sub")?.Value, tenantId, accessor.HttpContext?.TraceIdentifier);
     }
 }

@@ -53,7 +53,7 @@ The resolution sequence is:
 
 The optional immutable `InMemoryTenantStore<TKey>` suits tests and static registries: it rejects
 duplicate IDs/identifiers and does exact case-sensitive lookup. For real mutable membership and
-tenant directories implement the read contract against a trusted global store. There is no
+tenant directories implement the read contract against a trusted global store, or opt into [Craft.IdentityEF.Security](../../Data/Craft.IdentityEF.Security/README.md) for persisted global accounts, directory and membership. There is no
 automatic cache or distributed invalidation claim. If the application needs route/header
 selection instead of a claim, register a custom `ITenantIdentifierSource` before
 AddCraftHttpTenancy; its output is still only an untrusted candidate, and the same membership

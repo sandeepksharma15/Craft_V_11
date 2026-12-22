@@ -29,10 +29,12 @@ Accepted direction, 30 October 2026: Craft.Core is independent of EF/ASP.NET. Ap
 
 - [x] Implement read-only HTTP ICurrentUser<TKey> in Craft.Authentication, with explicit generic registration and missing/malformed identity handling.
 - [x] Implement trusted scoped ICurrentTenant<TKey> resolution for authenticated HTTP endpoints, host-controlled non-HTTP scope establishment, and concurrent cross-request isolation.
-- [ ] Connect the tenant access policy and directory to durable account membership, activation/expiry and authorized background-job execution in subsequent Identity/Jobs milestones.
+- [x] Connect tenant directory and access policy to global durable account memberships with activation/expiry.
+- [ ] Integrate authorization of background job metadata in Jobs.
 - [ ] Keep JWT/token access, claims/roles/permissions, profile lookup and trusted identity establishment in explicit Security contracts; no SetCurrentUserId on Core's read interface.
 - [x] Separate tenant selection, authoritative directory activation, and membership policy; retain server-side authorization.
-- [ ] Complete durable identity/permission policy and membership management. UI visibility must never substitute for server-side authorization.
+- [x] Add durable tenant membership policy for authenticated global accounts.
+- [ ] Complete permission policy and authorized account/membership administration. UI visibility must never substitute for server-side authorization.
 - [x] Establish tenant context before HTTP persistence/auditing; demonstrate IAuditContext adaptation in the catalog without a Core dependency on Auditing.
 - [ ] Integrate trusted tenant/user establishment with the later background-job execution framework.
 
@@ -44,10 +46,10 @@ Accepted direction, 30 October 2026: Craft.Core is independent of EF/ASP.NET. Ap
 
 ## Authentication / Identity split (16 November 2026)
 
-- [ ] Implement a shared durable ITokenRevocationStore; retain revocations through expiration plus skew and fail closed on store outages. In-memory registration is development-only and loses revocations on restart.
-- [ ] Implement IRefreshSessionStore in an optional Craft.IdentityEF adapter: store only unique token hashes, atomically rotate/consume, reject expired/revoked sessions, revoke families on reuse and preserve absolute family expiry. Add concurrent replay/rollback tests before exposing a refresh endpoint.
+- [x] Implement a shared durable ITokenRevocationStore; retain revocations through expiration plus skew and fail closed on store outages. In-memory registration is development-only and loses revocations on restart.
+- [x] Implement IRefreshSessionStore in optional Craft.IdentityEF.Security: store only unique token hashes, atomically rotate/consume, reject expired/revoked sessions, revoke families on reuse and preserve absolute family expiry. Add concurrent replay/rollback tests before exposing a refresh endpoint.
 - [x] Introduce Craft.IdentityEF with shared Craft.Data persistence and restrictive soft-delete relationships for global accounts.
-- [ ] Complete LoginHistory mappings/lifecycle and tenant-account membership policy; base Craft.Data must not require JWT or Blazor services.
+- [ ] Complete LoginHistory mappings/lifecycle and authorized membership administration; base Craft.Data must not require JWT or Blazor services.
 - [ ] Add Blazor integration later using validated framework authentication state and protected cookies/OIDC as appropriate. Never authenticate ReadJwtToken output, pass tokens in URLs, block on AuthenticationStateProvider, or expose GET sign-in/sign-out. Define antiforgery, safe local redirects, circuit revalidation and sign-out semantics.
 - [ ] Add explicit external OIDC/provider integration separately. Local JWT issuance in Craft.Authentication is optional and is not an authorization-server implementation.
 - [ ] Add trusted-origin token acquisition/forwarding only where needed; never forward an incoming cookie token to arbitrary HTTP destinations.
@@ -58,8 +60,9 @@ Accepted direction, 30 October 2026: Craft.Core is independent of EF/ASP.NET. Ap
 - [x] Shared regular/Identity context pipeline; explicit soft delete/restore/permanent delete; independent named tenant/soft-delete filters; tenant write protection; concurrency and versions; transactional auditing adapter.
 - [x] Move tenant feature into optional Craft.MultiTenant, retaining fluent registration and Core identity contract. Add trusted scoped resolution and fail-closed tenant database routing. Keep provider/Identity/Auditing dependencies out of the tenancy package.
 - [ ] Verify production tenant directory/storage, provider-specific key collation and per-tenant DB provisioning/migration deployment; configure unique canonical IDs and optional database-level isolation.
-- [ ] Add tenant-aware Identity stores, uniqueness and membership policy to the Craft.IdentityEF adapter. Global account tables must not be advertised as tenant-isolated identities.
-- [ ] Implement the existing refresh-session persistence contract atomically in the Craft.IdentityEF adapter, including replay/family revocation and concurrent rotation tests. No legacy raw-token entity or refresh endpoint is reinstated.
+- [x] Keep globally unique Identity accounts and durable tenant directory/memberships in Craft.IdentityEF.Security. Global account tables are intentionally not tenant-isolated.
+- [ ] Design a separate store/uniqueness policy only if host requirements need duplicate per-tenant usernames.
+- [x] Implement the existing refresh-session persistence contract atomically in Craft.IdentityEF.Security, including replay/family revocation and concurrent rotation tests. No legacy raw-token entity or refresh endpoint is reinstated.
 - [ ] Put provider-specific tuning, connection validation, materialized views and provider health checks in optional provider/hosting integrations. Do not install SQL Server, PostgreSQL, MySQL or Aspire packages in base Craft.Data.
 - [ ] Keep deployment migrations, distributed migration coordination and seed orchestration in hosting/deployment tooling. Prefer EF native seeding/factories over competing Craft abstractions.
 - [x] Keep query specifications in Craft.QuerySpec and EF execution in Craft.Repositories.
@@ -109,10 +112,13 @@ Accepted direction, 30 October 2026: Craft.Core is independent of EF/ASP.NET. Ap
 - [x] Record the [V10–V11 parity matrix](docs/Craft-V10-V11-Parity.md); preserve bounded client-built QuerySpec and explicit server projections.
 - [x] Move EF-only helpers into optional Craft.Data.Extensions with named-filter safeguards; isolate document processing in Craft.Documents. Preserve existing helper namespaces and coverage gates.
 - [x] Add foundation dependency CI checks and catalog regression tests for realistic client queries, migration, concurrency, structured failures and audit rollback.
-- [ ] **Before production authentication:** investigate and remediate NuGet restore advisories for Microsoft.Extensions.Identity.Core 11.0.0, Microsoft.AspNetCore.Identity.EntityFrameworkCore 11.0.0 (GHSA-47j5-f64q-w7xc, GHSA-fq9x-gv3c-8fxr) and Microsoft.Bcl.Cryptography 10.0.2 (GHSA-jhxf-6qff-p2jg). Confirm applicable patched versions and retest. Do not suppress warnings.
+- [x] Remediate identified NuGet advisories GHSA-47j5-f64q-w7xc, GHSA-fq9x-gv3c-8fxr and GHSA-jhxf-6qff-p2jg with .NET 11.0.1 package/runtime fixes and CI SDK 11.0.101. Do not suppress warnings.
+- [ ] Deployment: verify installed/shared and self-contained runtimes are patched; re-audit dependency advisories before release.
 - [ ] Review legacy KeySafe configured-IV encryption before migrating configuration secrets; do not use it for new designs.
 - [ ] P1: shared ASP.NET integration, trusted tenancy/identity and permissions. Extend the catalog as those features land; production authentication and UI remain deliberately outside P0.
 
 - [x] P1.1: shared Craft.AspNetCore Result/Domain error policy, EF-specific 412 compatibility, explicit host policy examples and native OpenAPI in the catalog.
 - [x] P1.2: optional Craft.MultiTenant; explicit HTTP membership gate, tenant scope, database routing and catalog/provider isolation regression tests.
-- [ ] P1.3: complete durable identity/authentication, tenant memberships, session rotation and revocation; address outstanding security advisories.
+- [x] P1.3: optional durable Identity/security integration; tenant memberships, refresh-session rotation/replay, access-token and family revocation; patched dependencies and reference catalog.
+- [ ] P1.4: permission contracts and tenant-aware server authorization, permission administration and consistent endpoint policy.
+- [ ] Security operations: define authorized account/tenant administration, complete MFA/credential sign-in/refresh/logout endpoint policy, expired-session/revocation cleanup, production database migration/backup/recovery and rate limiting. No production login endpoints are provided.

@@ -39,11 +39,22 @@ public class SessionTests
         Assert.Throws<ArgumentNullException>(() => RefreshTokenSecret.Hash(null!));
         Assert.Throws<ArgumentException>(() => RefreshTokenSecret.Hash(" "));
         var id = Guid.NewGuid(); var family = Guid.NewGuid(); var now = DateTimeOffset.UtcNow;
-        var session = new RefreshSession<string>(id, family, "user", hash, now.AddDays(1), now, now);
+        var session = new RefreshSession<string>(id, family, "user", hash, now.AddDays(1), now, now)
+        {
+            SecurityStamp = "verified"
+        };
         Assert.Equal(id, session.Id); Assert.Equal(family, session.FamilyId); Assert.Equal("user", session.UserId); Assert.Equal(hash, session.TokenHash);
         Assert.Equal(now.AddDays(1), session.ExpiresAt); Assert.Equal(now, session.ConsumedAt); Assert.Equal(now, session.RevokedAt);
-        var result = new RefreshRotationResult<string>(RefreshRotationStatus.Rotated, session.UserId);
-        Assert.Equal(RefreshRotationStatus.Rotated, result.Status); Assert.Equal("user", result.UserId);
+        Assert.Equal("verified", session.SecurityStamp);
+        var result = new RefreshRotationResult<string>(RefreshRotationStatus.Rotated, session.UserId)
+        {
+            FamilyId = family,
+            ExpiresAt = session.ExpiresAt
+        };
+        Assert.Equal(RefreshRotationStatus.Rotated, result.Status);
+        Assert.Equal("user", result.UserId);
+        Assert.Equal(family, result.FamilyId);
+        Assert.Equal(session.ExpiresAt, result.ExpiresAt);
     }
 
     #endregion Public Methods

@@ -1,3 +1,6 @@
+using System.Security.Cryptography;
+using Craft.Identity.Models;
+using Craft.IdentityEF.Security;
 using Craft.Auditing.Abstractions;
 using Craft.Auditing.Configuration;
 using Craft.Auditing.Persistence;
@@ -14,6 +17,7 @@ using MapsterMapper;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
@@ -28,16 +32,18 @@ public sealed class CatalogSession : IAsyncDisposable
     #region Fields
 
     private readonly SqliteConnection _connection;
+    private readonly SqliteConnection _securityConnection;
     private readonly IHost _host;
 
     #endregion
 
     #region Constructors
 
-    private CatalogSession(IHost host, SqliteConnection connection, bool authenticated)
+    private CatalogSession(IHost host, SqliteConnection connection, SqliteConnection securityConnection, bool authenticated)
     {
         _host = host;
         _connection = connection;
+        _securityConnection = securityConnection;
         Client = host.GetTestClient();
         if (authenticated)
         {
@@ -63,15 +69,17 @@ public sealed class CatalogSession : IAsyncDisposable
     public static async Task<CatalogSession> StartAsync(bool authenticated = true, CancellationToken cancellationToken = default)
     {
         SqliteConnection connection = new("Data Source=:memory:");
+        SqliteConnection securityConnection = new($"Data Source=catalog-security-{Guid.NewGuid():N};Mode=Memory;Cache=Shared");
         IHost? host = null;
 
         try
         {
             await connection.OpenAsync(cancellationToken);
+            await securityConnection.OpenAsync(cancellationToken);
             host = await new HostBuilder()
                 .ConfigureLogging(logging => logging.AddConsole().SetMinimumLevel(LogLevel.Error))
                 .ConfigureWebHost(web => web.UseTestServer()
-                    .ConfigureServices(services => ConfigureServices(services, connection))
+                    .ConfigureServices(services => ConfigureServices(services, connection, securityConnection.ConnectionString))
                     .Configure(app =>
                     {
                         app.UseExceptionHandler();
@@ -91,24 +99,31 @@ public sealed class CatalogSession : IAsyncDisposable
             await using AsyncServiceScope scope = host.Services.CreateAsyncScope();
             CatalogDbContext context = scope.ServiceProvider.GetRequiredService<CatalogDbContext>();
             await context.Database.MigrateAsync(cancellationToken);
+            await SeedSecurityAsync(scope.ServiceProvider, cancellationToken);
 
-            return new CatalogSession(host, connection, authenticated);
+            return new CatalogSession(host, connection, securityConnection, authenticated);
         }
         catch
         {
             host?.Dispose();
             await connection.DisposeAsync();
+            await securityConnection.DisposeAsync();
             throw;
         }
     }
 
-    private static void ConfigureServices(IServiceCollection services, SqliteConnection connection)
+    private static void ConfigureServices(IServiceCollection services, SqliteConnection connection, string securityConnection)
     {
         services.AddHttpContextAccessor();
         services.AddCraftHttpTenancy<long>("catalog_tenant");
-        services.AddSingleton<ITenantStore<long>>(new InMemoryTenantStore<long>(
-            [new(1, "main"), new(2, "other"), new(3, "inactive", isActive: false)]));
-        services.AddScoped<ITenantAccessPolicy<long>, CatalogTenantAccess>();
+        services.AddCraftIdentitySecurity<CatalogSecurityContext, CraftUser<long>, CraftRole<long>, long, long>(
+            options => options.UseSqlite(securityConnection), options =>
+            {
+                options.Issuer = "catalog-test";
+                options.Audience = "catalog-api";
+                options.ActiveKeyId = "ephemeral";
+                options.SigningKeys = new() { ["ephemeral"] = Convert.ToBase64String(RandomNumberGenerator.GetBytes(32)) };
+            }, options => options.TenantClaimType = "catalog_tenant");
 
         services.AddScoped<IAuditContext, CatalogAuditContext>();
         services.AddCraftAuditing();
@@ -128,10 +143,29 @@ public sealed class CatalogSession : IAsyncDisposable
 
         services.AddSingleton(mapping);
         services.AddScoped<IMapper, Mapper>();
-        services.AddAuthentication("CatalogDemo").AddScheme<AuthenticationSchemeOptions, DemoAuthentication>("CatalogDemo", null);
+        services.AddAuthentication("CatalogTest")
+            .AddPolicyScheme("CatalogTest", null, options => options.ForwardDefaultSelector = context =>
+                context.Request.Headers.ContainsKey("Authorization") ? Craft.Authentication.ServiceCollectionExtensions.Scheme : "CatalogDemo")
+            .AddScheme<AuthenticationSchemeOptions, DemoAuthentication>("CatalogDemo", null);
         services.AddAuthorization();
         services.AddCraftControllers().AddApplicationPart(typeof(ProductsController).Assembly);
         services.AddOpenApi();
+    }
+
+    private static async Task SeedSecurityAsync(IServiceProvider services, CancellationToken cancellationToken)
+    {
+        CatalogSecurityContext context = services.GetRequiredService<CatalogSecurityContext>();
+        await context.Database.MigrateAsync(cancellationToken);
+        UserManager<CraftUser<long>> users = services.GetRequiredService<UserManager<CraftUser<long>>>();
+        IdentityResult first = await users.CreateAsync(new() { UserName = "catalog-demo" });
+        IdentityResult second = await users.CreateAsync(new() { UserName = "catalog-demo-other" });
+        if (!first.Succeeded || !second.Succeeded)
+            throw new InvalidOperationException("Unable to create sample accounts.");
+
+        context.Tenants.AddRange(new() { Id = 1, Identifier = "main" }, new() { Id = 2, Identifier = "other" },
+            new() { Id = 3, Identifier = "inactive", IsActive = false });
+        context.Memberships.AddRange(new() { UserId = 1, TenantId = 1 }, new() { UserId = 2, TenantId = 2 });
+        await context.SaveChangesAsync(cancellationToken);
     }
 
     public async ValueTask DisposeAsync()
@@ -145,6 +179,7 @@ public sealed class CatalogSession : IAsyncDisposable
         {
             _host.Dispose();
             await _connection.DisposeAsync();
+            await _securityConnection.DisposeAsync();
         }
     }
 

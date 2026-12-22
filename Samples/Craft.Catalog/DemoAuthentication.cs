@@ -16,7 +16,7 @@ internal sealed class DemoAuthentication(IOptionsMonitor<AuthenticationSchemeOpt
             return Task.FromResult(AuthenticateResult.NoResult());
 
         string name = demo[0] == "1" ? "catalog-demo" : "catalog-demo-other";
-        List<Claim> claims = [new(ClaimTypes.Name, name)];
+        List<Claim> claims = [new(ClaimTypes.Name, name), new("sub", demo[0]!)];
 
         if (Request.Headers.TryGetValue("Catalog-Tenant", out var tenant) && tenant.Count == 1)
             claims.Add(new Claim("catalog_tenant", tenant[0]!));

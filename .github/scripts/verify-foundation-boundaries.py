@@ -26,3 +26,13 @@ for name, project in foundation.items():
     if name == "Craft.Core" and (refs or tree.findall(".//PackageReference")):
         raise SystemExit("Craft.Core must remain independent of all application packages")
     print(f"{name}: boundary verified")
+
+aspnet = source / "Web/Craft.AspNetCore/Craft.AspNetCore.csproj"
+tree = ET.parse(aspnet)
+refs = {(aspnet.parent / ref.attrib["Include"]).resolve().stem for ref in tree.findall(".//ProjectReference")}
+if refs != {"Craft.Core", "Craft.Domain"} or tree.findall(".//PackageReference"):
+    raise SystemExit("Craft.AspNetCore must depend only on Core, Domain and the shared ASP.NET framework")
+frameworks = {ref.attrib["Include"] for ref in tree.findall(".//FrameworkReference")}
+if frameworks != {"Microsoft.AspNetCore.App"}:
+    raise SystemExit("Unexpected Craft.AspNetCore framework references")
+print("Craft.AspNetCore: boundary verified")

@@ -87,3 +87,5 @@
 
 - 2026-12-22: P0 keeps EF query extensions in optional Craft.Data.Extensions and document conversion/extraction in Craft.Documents (existing public namespaces); do not reintroduce these dependencies in Core/Domain/Utilities. Existing utility coverage collects both assemblies.
 - 2026-12-22: The reference catalog uses in-process TestServer, SQLite EF migrations and the real HTTP client/controller/repository pipeline; demo authentication must never be used in a listening host. Extend this sample when adding features.
+
+- 2026-12-22: Craft.AspNetCore owns Result/Domain ProblemDetails for MVC/minimal API (errorCodes, field errors, generic 5xx, traceId/no-store); Controllers registers an EF-specific 412 mapper, no EF dependency in the shared host package. Native host policies remain explicit.

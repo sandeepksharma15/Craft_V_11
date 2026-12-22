@@ -7,7 +7,7 @@ if len(reports) != 1:
     raise SystemExit(f"Expected one controller coverage report, found {len(reports)}")
 report = ET.parse(reports[0]).getroot()
 classes = report.findall(".//class")
-expected = {"Craft.Controllers.ConcurrencyTags", "Craft.Controllers.EntityReadController`3", "Craft.Controllers.EntityController`5", "Craft.Controllers.SoftDeleteEntityController`5", "Craft.Controllers.CraftControllerExceptionHandler"}
+expected = {"Craft.Controllers.ConcurrencyTags", "Craft.Controllers.EntityReadController`3", "Craft.Controllers.EntityController`5", "Craft.Controllers.SoftDeleteEntityController`5", "Craft.Controllers.ControllerExceptionMapper"}
 reported = {item.attrib["name"] for item in classes}
 if not expected <= reported:
     raise SystemExit(f"Missing coverage: {expected - reported}")

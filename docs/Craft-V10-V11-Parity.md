@@ -32,10 +32,10 @@ exists; it is not a claim of exhaustively identical behavior or production certi
 | MultiTenant | Tenant persistence in Craft.Data — partial P1 | Extract feature; add trusted resolution, membership, stores and database routing. |
 | Security | Craft.Authentication + Craft.Identity + Craft.IdentityEF — partial P1 | Durable revocation, refresh sessions, account policy and external-provider integrations. |
 | Permissions | Pending P1 | App-defined codes, server authority, optional persistence and UI integration. |
-| Controllers | Craft.Controllers — available | Shared Result/Domain error mapping and host policies pending P1. |
+| Controllers | Craft.Controllers — available | Shared Result/Domain error mapping and explicit native host policies available P1.1. |
 | HttpServices | Craft.HttpServices — available | Core Result outcomes plus HTTP metadata; host auth and streaming contracts later. |
-| Middleware | Existing controller exception handler — partial P1 | Framework-native shared ASP.NET integration. |
-| OpenAPI | Pending P1 | Actual endpoint DTO/schema coverage and hosting conventions. |
+| Middleware | Craft.AspNetCore — available P1.1 | Framework-native shared ASP.NET integration; host-specific policies remain explicit. |
+| OpenAPI | Native host OpenAPI — available P1.1 | Catalog endpoint DTO/schema tests; expose documents intentionally. |
 | Hosting | Pending P4 | Optional registration conveniences/templates, not an obligatory bundle. |
 | UiComponents | Pending P3 | Blazor components, avoid low-value HTML wrappers. |
 | UiBuilders | Pending P3 | MudBlazor grid/filter/forms/upload integration against HTTP interfaces. |

@@ -9,6 +9,7 @@
   <ItemGroup>
     <PackageReference Include="Mapster" Version="10.0.13" />
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <ProjectReference Include="../Craft.AspNetCore/Craft.AspNetCore.csproj" />
     <ProjectReference Include="../../Data/Craft.Repositories/Craft.Repositories.csproj" />
   </ItemGroup>
 </Project>

@@ -10,20 +10,24 @@ Accepted direction, 30 October 2026: Craft.Core is independent of EF/ASP.NET. Ap
 - [x] Define transaction/retry and concurrency contracts; repositories share the context transaction and expose optional deferred saves.
 - [x] Reject offsets outside EF's Int32 range rather than truncate. Enforce page-size limits in repositories and on HTTP query requests.
 - [ ] Add cursor pagination or snapshot-consistent totals only when needed. QuerySpec pages use separate count and item reads.
-- [ ] Validate relational behavior against supported real providers, including generated keys, rollback, cancellation, filtering and tenant isolation.
+- [x] Run provider smoke tests for persistence/repositories on SQL Server and PostgreSQL in CI (baseline run #161).
+- [ ] Extend provider validation for new integration features and app-specific migrations/constraints, cancellation, tenant isolation and concurrency. SQLite controller/sample tests are not substitutes for provider-specific tests.
 
 ## Web / ASP.NET integration
 
-- [ ] Map Result<T> success to typed payloads, and failures to ProblemDetails/ValidationProblemDetails; do not recreate ServerResponse envelopes. Choose 200/201/204 at the endpoint according to operation semantics.
+- [x] Controller CRUD and query endpoints return typed payloads/ProblemDetails; use appropriate 200/201/204 responses.
+- [ ] Provide reusable Result<T>-to-HTTP translation for application-owned outcomes in shared ASP.NET integration; do not recreate ServerResponse envelopes.
 - [ ] Define one explicit ErrorKind-to-HTTP policy, including mixed error kinds, field-targeted validation errors and stable application error codes. Do not infer severity from enum ordinal or map every timeout to 408.
-- [ ] Handle unexpected exceptions centrally, log diagnostic details with correlation, return safe messages, and preserve cancellation semantics. Do not reintroduce FromException helpers that expose exception messages.
+- [x] Craft.Controllers centrally handles unexpected errors with safe ProblemDetails, trace IDs and cancellation semantics.
+- [ ] Extract shared host integration for MVC and minimal APIs; preserve safe handling and correlation.
 - [ ] Integrate existing Domain exception error information deliberately; avoid duplicating error catalogs or making Core depend on Domain.
 - [x] Add typed client support for success/page payloads and ProblemDetails, preserving unknown problem extensions and handling non-JSON/network failures.
 - [ ] Add request pagination validation, configured page-size limits and source-generated JSON/OpenAPI coverage for actual endpoint DTOs. No custom pagination converter should be necessary.
 
 ## Security / MultiTenant
 
-- [ ] Implement scoped read-only ICurrentUser<TKey>/ICurrentTenant<TKey> for HTTP, jobs and other hosts. Test missing/malformed identities, string/Guid/numeric IDs, and cross-request isolation.
+- [x] Implement read-only HTTP ICurrentUser<TKey> in Craft.Authentication, with explicit generic registration and missing/malformed identity handling.
+- [ ] Implement trusted scoped ICurrentTenant<TKey> resolution for HTTP; establish current user/tenant for jobs and non-HTTP hosts; verify cross-request isolation.
 - [ ] Keep JWT/token access, claims/roles/permissions, profile lookup and trusted identity establishment in explicit Security contracts; no SetCurrentUserId on Core's read interface.
 - [ ] Separate identity from authorization and tenant activation policy. UI visibility must never substitute for server-side authorization.
 - [ ] Establish context before persistence/auditing/job execution; adapt it to IAuditContext without a dependency from Core to Auditing.
@@ -31,14 +35,15 @@ Accepted direction, 30 October 2026: Craft.Core is independent of EF/ASP.NET. Ap
 ## Composition and verification
 
 - [ ] Prefer explicit feature registration. Introduce assembly scanning only for a demonstrated need, with lifetime-conflict and trimming behavior defined; removed DI marker interfaces are not registrations.
-- [ ] Add an end-to-end sample showing nullable result success, structured validation, safe HTTP failures, pagination, and atomic soft-delete/audit behavior.
+- [x] Add the runnable reference catalog with EF migrations, structured validation, safe HTTP failures, paging, concurrency, soft-delete/restore and transactional auditing. Nullable Result success remains covered in Craft.Core tests; reusable HTTP translation remains P1.
 - [x] Enforce Core's dependency boundary and complete line/branch coverage in CI; keep future integrations optional.
 
 ## Authentication / Identity split (16 November 2026)
 
 - [ ] Implement a shared durable ITokenRevocationStore; retain revocations through expiration plus skew and fail closed on store outages. In-memory registration is development-only and loses revocations on restart.
-- [ ] Implement IRefreshSessionStore in an optional Data.Identity adapter: store only unique token hashes, atomically rotate/consume, reject expired/revoked sessions, revoke families on reuse and preserve absolute family expiry. Add concurrent replay/rollback tests before exposing a refresh endpoint.
-- [ ] Move account EF mappings/context contracts into Data.Identity. Review LoginHistory shape and soft-delete relationships; base Craft.Data must not require JWT or Blazor services.
+- [ ] Implement IRefreshSessionStore in an optional Craft.IdentityEF adapter: store only unique token hashes, atomically rotate/consume, reject expired/revoked sessions, revoke families on reuse and preserve absolute family expiry. Add concurrent replay/rollback tests before exposing a refresh endpoint.
+- [x] Introduce Craft.IdentityEF with shared Craft.Data persistence and restrictive soft-delete relationships for global accounts.
+- [ ] Complete LoginHistory mappings/lifecycle and tenant-account membership policy; base Craft.Data must not require JWT or Blazor services.
 - [ ] Add Blazor integration later using validated framework authentication state and protected cookies/OIDC as appropriate. Never authenticate ReadJwtToken output, pass tokens in URLs, block on AuthenticationStateProvider, or expose GET sign-in/sign-out. Define antiforgery, safe local redirects, circuit revalidation and sign-out semantics.
 - [ ] Add explicit external OIDC/provider integration separately. Local JWT issuance in Craft.Authentication is optional and is not an authorization-server implementation.
 - [ ] Add trusted-origin token acquisition/forwarding only where needed; never forward an incoming cookie token to arbitrary HTTP destinations.
@@ -48,8 +53,8 @@ Accepted direction, 30 October 2026: Craft.Core is independent of EF/ASP.NET. Ap
 
 - [x] Shared regular/Identity context pipeline; explicit soft delete/restore/permanent delete; independent named tenant/soft-delete filters; tenant write protection; concurrency and versions; transactional auditing adapter.
 - [ ] Move the current tenant persistence feature into Craft.MultiTenant when that project is introduced; retain its fluent registration and Core identity contract. Add trusted tenant resolution and database routing there, not in base Data.
-- [ ] Add tenant-aware Identity stores, uniqueness and membership policy to the Identity EF adapter. Global account tables must not be advertised as tenant-isolated identities.
-- [ ] Implement the existing refresh-session persistence contract atomically in the Identity EF adapter, including replay/family revocation and concurrent rotation tests. No legacy raw-token entity or refresh endpoint is reinstated.
+- [ ] Add tenant-aware Identity stores, uniqueness and membership policy to the Craft.IdentityEF adapter. Global account tables must not be advertised as tenant-isolated identities.
+- [ ] Implement the existing refresh-session persistence contract atomically in the Craft.IdentityEF adapter, including replay/family revocation and concurrent rotation tests. No legacy raw-token entity or refresh endpoint is reinstated.
 - [ ] Put provider-specific tuning, connection validation, materialized views and provider health checks in optional provider/hosting integrations. Do not install SQL Server, PostgreSQL, MySQL or Aspire packages in base Craft.Data.
 - [ ] Keep deployment migrations, distributed migration coordination and seed orchestration in hosting/deployment tooling. Prefer EF native seeding/factories over competing Craft abstractions.
 - [x] Keep query specifications in Craft.QuerySpec and EF execution in Craft.Repositories.
@@ -91,3 +96,13 @@ Accepted direction, 30 October 2026: Craft.Core is independent of EF/ASP.NET. Ap
 - [ ] Host integration required: authentication/antiforgery handlers need the selected browser/server identity and token flow, trusted origins and circuit/request ownership. Do not guess credentials or singleton token storage.
 - [ ] Shared server schema required: application error-code translation needs agreed Result-to-ProblemDetails fields; unknown extensions are preserved today.
 - [ ] Application publish validation required: Native AOT needs complete DTO metadata and AOT-compatible mapping, verified in a consuming application. JsonOptions already accepts a generated resolver; this is not a claim of end-to-end AOT support.
+
+
+## P0 foundation and follow-up (22 December 2026)
+
+- [x] Record the [V10–V11 parity matrix](docs/Craft-V10-V11-Parity.md); preserve bounded client-built QuerySpec and explicit server projections.
+- [x] Move EF-only helpers into optional Craft.Data.Extensions with named-filter safeguards; isolate document processing in Craft.Documents. Preserve existing helper namespaces and coverage gates.
+- [x] Add foundation dependency CI checks and catalog regression tests for realistic client queries, migration, concurrency, structured failures and audit rollback.
+- [ ] **Before production authentication:** investigate and remediate NuGet restore advisories for Microsoft.Extensions.Identity.Core 11.0.0, Microsoft.AspNetCore.Identity.EntityFrameworkCore 11.0.0 (GHSA-47j5-f64q-w7xc, GHSA-fq9x-gv3c-8fxr) and Microsoft.Bcl.Cryptography 10.0.2 (GHSA-jhxf-6qff-p2jg). Confirm applicable patched versions and retest. Do not suppress warnings.
+- [ ] Review legacy KeySafe configured-IV encryption before migrating configuration secrets; do not use it for new designs.
+- [ ] P1: shared ASP.NET integration, trusted tenancy/identity and permissions. Extend the catalog as those features land; production authentication and UI remain deliberately outside P0.

@@ -1,7 +1,8 @@
 using System.Linq.Expressions;
+using Craft.Testing.EntityFramework;
 using Microsoft.EntityFrameworkCore;
 
-namespace Craft.Expressions.Tests.Linq;
+namespace Craft.Data.Tests.EntityFramework;
 
 public class QueryableFilterExtensionsTests
 {

@@ -29,6 +29,9 @@ jobs:
           dotnet-version: '11.0'
           dotnet-quality: preview
 
+      - name: Verify foundation dependencies
+        run: python3 .github/scripts/verify-foundation-boundaries.py
+
       - name: Restore
         run: dotnet restore Craft_V_11.slnx
 
@@ -274,7 +277,8 @@ jobs:
             --coverlet-include "[Craft.Utilities]Craft.Utilities.Builders.StyleBuilder*" \
             --coverlet-include "[Craft.Utilities]Craft.Utilities.Builders.ValueBuilder" \
             --coverlet-include "[Craft.Utilities]Craft.Utilities.Passwords.*" \
-            --coverlet-include "[Craft.Utilities]Craft.Utilities.Helpers.*"
+            --coverlet-include "[Craft.Utilities]Craft.Utilities.Helpers.*" \
+            --coverlet-include "[Craft.Documents]Craft.Utilities.Helpers.Text.*"
           python3 - <<'PY'
           from pathlib import Path
           import xml.etree.ElementTree as ET

@@ -9,10 +9,6 @@
 	</PropertyGroup>
 
 	<ItemGroup>
-		<PackageReference Include="Microsoft.EntityFrameworkCore" Version="11.0.0" />
-	</ItemGroup>
-
-	<ItemGroup>
 		<None Include="buildTransitive\Craft.Expressions.props" Pack="true" PackagePath="buildTransitive\Craft.Expressions.props" />
 	</ItemGroup>
 

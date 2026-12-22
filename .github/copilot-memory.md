@@ -84,3 +84,6 @@
 - 2026-12-04: Keep master current with completed features; verify historical squash-merged branch tips before declaring them safe to delete. Branch deletion remains the user's action unless explicitly requested.
 
 - 2026-12-04: QuerySpec client builders produce QueryRequest snapshots; typed selectors emit exact case-sensitive member paths, string aliases remain supported. Search preserves V10 OR-within/AND-between groups. LIKE/NOT LIKE are explicitly policy-allowed, parameterized and translated to EF in QueryRepository; no EF dependency or executable-expression transport in QuerySpec.
+
+- 2026-12-22: P0 keeps EF query extensions in optional Craft.Data.Extensions and document conversion/extraction in Craft.Documents (existing public namespaces); do not reintroduce these dependencies in Core/Domain/Utilities. Existing utility coverage collects both assemblies.
+- 2026-12-22: The reference catalog uses in-process TestServer, SQLite EF migrations and the real HTTP client/controller/repository pipeline; demo authentication must never be used in a listening host. Extend this sample when adding features.

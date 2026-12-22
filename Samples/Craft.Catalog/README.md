@@ -1,0 +1,44 @@
+# Reference catalog (P0)
+
+A small product catalog with a category field and prices in integer cents. Run from the repository
+root with the .NET 11 SDK:
+
+```sh
+dotnet run --project Samples/Craft.Catalog --configuration Release
+dotnet test --project Tests/Samples/Craft.Catalog.Tests/Craft.Catalog.Tests.csproj --configuration Release
+```
+
+The executable creates an **in-process ASP.NET Core TestServer** and a fresh relational SQLite
+database, applies the checked-in initial EF migration, and uses Craft's typed HTTP service
+to create products, search by category/name, sort, page, delete and restore a row. It requires no
+secrets, server installation or listening port. All data is ephemeral and the demo is single-user.
+The test-only authentication handler is deliberately not usable as a production credential flow;
+do not copy it into a listening host. Production HTTP authentication, multi-tenancy and Blazor will
+be covered in later milestones.
+
+## Consumer setup
+
+- [Product](Models/Product.cs) opts in to audit, soft deletion and concurrency with existing contracts.
+- [CatalogDbContext](Data/CatalogDbContext.cs) inherits CraftDbContext and defines DbSets and two
+  field lengths. [CatalogSession](CatalogSession.cs) configures provider and features through the
+  normal fluent APIs, registers one query-enabled repository and the normal controller services.
+- [ProductsController](Controllers/ProductsController.cs) declares allowed DTO fields/operators,
+  a projection, and an explicit tracked-update mapping. Queries return a fixed DTO shape.
+- [ProductsService](Client/ProductsService.cs) is a small interface and one-line derived implementation.
+  In a listening application register the typed interface/implementation with standard
+  AddHttpClient and appropriate host authentication; the sample supplies a TestServer client.
+- [Program](Program.cs) builds transport-neutral QueryRequest snapshots and calls the HTTP API.
+  Search projections omit ETags (server expression stays translatable); GET the individual resource
+  before edit and retain its original response ETag. Do not retry ambiguous writes automatically.
+
+The migration uses the same feature composition through a design-time factory. To add a model
+change, install the EF tools matching .NET/EF 11, then run:
+```sh
+dotnet ef migrations add YourChange --project Samples/Craft.Catalog --output-dir Data/Migrations
+```
+
+The xUnit v3 suite verifies migration application, ordinary typed CRUD, grouped and escaped
+query construction, serialization, page/count/any
+consistency, denied field aliases, soft delete/restore, stale ETags, unauthenticated requests,
+structured validation, safe unexpected failures and atomic audit rollback. Run the existing
+provider-specific suites for SQL Server and PostgreSQL; this sample's local provider is SQLite.

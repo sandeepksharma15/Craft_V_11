@@ -18,6 +18,7 @@ using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
 
 namespace Craft.Catalog;
 
@@ -64,6 +65,7 @@ public sealed class CatalogSession : IAsyncDisposable
         {
             await connection.OpenAsync(cancellationToken);
             host = await new HostBuilder()
+                .ConfigureLogging(logging => logging.AddConsole().SetMinimumLevel(LogLevel.Error))
                 .ConfigureWebHost(web => web.UseTestServer()
                     .ConfigureServices(services => ConfigureServices(services, connection))
                     .Configure(app =>
@@ -72,7 +74,12 @@ public sealed class CatalogSession : IAsyncDisposable
                         app.UseRouting();
                         app.UseAuthentication();
                         app.UseAuthorization();
-                        app.UseEndpoints(endpoints => endpoints.MapControllers());
+                        app.UseEndpoints(endpoints =>
+                        {
+                            endpoints.MapControllers();
+                            endpoints.MapCatalogQuotes();
+                            endpoints.MapOpenApi().RequireAuthorization();
+                        });
                     }))
                 .StartAsync(cancellationToken);
 
@@ -114,6 +121,7 @@ public sealed class CatalogSession : IAsyncDisposable
         services.AddAuthentication("CatalogDemo").AddScheme<AuthenticationSchemeOptions, DemoAuthentication>("CatalogDemo", null);
         services.AddAuthorization();
         services.AddCraftControllers().AddApplicationPart(typeof(ProductsController).Assembly);
+        services.AddOpenApi();
     }
 
     public async ValueTask DisposeAsync()

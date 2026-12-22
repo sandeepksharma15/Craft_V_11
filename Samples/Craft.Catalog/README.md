@@ -1,4 +1,4 @@
-# Reference catalog (P0)
+# Reference catalog (P0 / P1.1)
 
 A small product catalog with a category field and prices in integer cents. Run from the repository
 root with the .NET 11 SDK:
@@ -42,3 +42,12 @@ query construction, serialization, page/count/any
 consistency, denied field aliases, soft delete/restore, stale ETags, unauthenticated requests,
 structured validation, safe unexpected failures and atomic audit rollback. Run the existing
 provider-specific suites for SQL Server and PostgreSQL; this sample's local provider is SQLite.
+
+## Shared ASP.NET Core integration (P1.1)
+
+The [quote endpoint](Controllers/QuoteEndpoints.cs) is an authenticated versioned minimal API
+using the same read repository as MVC and the shared Result-to-ProblemDetails adapter. Its quantity
+validation returns 400 with field errors and a stable application error code; a missing product
+returns 404. Native OpenAPI is enabled only in this in-process host, and its document requires
+demo authentication. The tests check the actual DTO schemas, both endpoint styles, and unauthorized
+requests. See [Craft.AspNetCore](../../Source/Web/Craft.AspNetCore/README.md) for explicit host policies.

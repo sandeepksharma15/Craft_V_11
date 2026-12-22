@@ -8,6 +8,8 @@
 
 [Runnable reference catalog](Samples/Craft.Catalog/README.md)
 
+[Craft.AspNetCore: shared MVC and minimal API integration](Source/Web/Craft.AspNetCore/README.md)
+
 [Craft.QuerySpec: server specifications and HTTP queries](Source/Core/Craft.QuerySpec/README.md)
 
 ## Build before pushing

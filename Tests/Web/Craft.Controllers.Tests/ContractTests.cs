@@ -5,7 +5,6 @@ using MapsterMapper;
 using Craft.Testing.Repositories;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 
 namespace Craft.Controllers.Tests;
@@ -28,14 +27,12 @@ public class ContractTests
     }
 
     [Fact]
-    public async Task ExceptionHandling_PreservesRequestCancellationAndSanitizesOtherCancellation()
+    public void ExceptionMapper_OnlyClassifiesEfConcurrency()
     {
-        var handler = new CraftControllerExceptionHandler(NullLogger<CraftControllerExceptionHandler>.Instance);
-        var context = new DefaultHttpContext { RequestAborted = new CancellationToken(true) };
-        Assert.False(await handler.TryHandleAsync(context, new OperationCanceledException(), TestContext.Current.CancellationToken));
-        context.RequestAborted = CancellationToken.None; context.Response.Body = new MemoryStream();
-        Assert.True(await handler.TryHandleAsync(context, new OperationCanceledException("secret"), TestContext.Current.CancellationToken));
-        Assert.Equal(500, context.Response.StatusCode);
+        ControllerExceptionMapper mapper = new();
+
+        Assert.Null(mapper.Map(new OperationCanceledException()));
+        Assert.Equal(412, mapper.Map(new Microsoft.EntityFrameworkCore.DbUpdateConcurrencyException())?.Status);
     }
 
     [Fact]

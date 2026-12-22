@@ -16,13 +16,14 @@ Accepted direction, 30 October 2026: Craft.Core is independent of EF/ASP.NET. Ap
 ## Web / ASP.NET integration
 
 - [x] Controller CRUD and query endpoints return typed payloads/ProblemDetails; use appropriate 200/201/204 responses.
-- [ ] Provide reusable Result<T>-to-HTTP translation for application-owned outcomes in shared ASP.NET integration; do not recreate ServerResponse envelopes.
-- [ ] Define one explicit ErrorKind-to-HTTP policy, including mixed error kinds, field-targeted validation errors and stable application error codes. Do not infer severity from enum ordinal or map every timeout to 408.
+- [x] Provide reusable Result<T>-to-HTTP translation for application-owned outcomes in shared ASP.NET integration; do not recreate ServerResponse envelopes.
+- [x] Define one explicit ErrorKind-to-HTTP policy, including mixed error kinds, field-targeted validation errors and stable application error codes. Do not infer severity from enum ordinal or map every timeout to 408.
 - [x] Craft.Controllers centrally handles unexpected errors with safe ProblemDetails, trace IDs and cancellation semantics.
-- [ ] Extract shared host integration for MVC and minimal APIs; preserve safe handling and correlation.
-- [ ] Integrate existing Domain exception error information deliberately; avoid duplicating error catalogs or making Core depend on Domain.
+- [x] Extract shared host integration for MVC and minimal APIs; preserve safe handling and correlation.
+- [x] Integrate existing Domain exception error information deliberately; avoid duplicating error catalogs or making Core depend on Domain.
 - [x] Add typed client support for success/page payloads and ProblemDetails, preserving unknown problem extensions and handling non-JSON/network failures.
-- [ ] Add request pagination validation, configured page-size limits and source-generated JSON/OpenAPI coverage for actual endpoint DTOs. No custom pagination converter should be necessary.
+- [x] Cover actual endpoint DTOs in native OpenAPI through the reference catalog.
+- [ ] Complete pagination validation/limits review and source-generated JSON/publish coverage for consuming applications. No custom pagination converter should be necessary.
 
 ## Security / MultiTenant
 
@@ -78,8 +79,9 @@ Accepted direction, 30 October 2026: Craft.Core is independent of EF/ASP.NET. Ap
 
 - [x] Explicit create/update/response DTOs, tracked edits, opt-in restoration endpoints, bounded atomic batches, authenticated defaults, resource authorization hooks and original-token If-Match preconditions.
 - [x] Safe centralized unexpected-error handling, cancellation propagation and real HTTP/SQLite tests for routing, validation, audit rollback and concurrency.
-- [ ] Add reusable Result<T>/Domain-exception HTTP translation to a future shared ASP.NET integration (usable by MVC and minimal APIs); keep Core independent. Provider-specific constraint classification belongs in optional persistence/provider adapters, never raw-message parsing or provider packages in controllers.
-- [ ] Move V10 API versioning, rate limiting, request-body limits, antiforgery, CORS ETag exposure, authentication policies and OpenAPI setup into optional hosting/web integrations. Configure framework services directly; do not restore reflection-based registration.
+- [x] Add reusable Result<T>/Domain-exception HTTP translation to shared Craft.AspNetCore integration (usable by MVC and minimal APIs); keep Core independent. Provider-specific constraint classification belongs in optional persistence/provider adapters, never raw-message parsing or provider packages in controllers.
+- [x] Document opt-in native host policies (explicit URL versioning, rate limiting, body limits, antiforgery, CORS ETag exposure and OpenAPI) in Craft.AspNetCore. Verify native OpenAPI against catalog DTOs and verify explicit CORS/limiter behavior.
+- [ ] P1 authentication/Blazor: implement and validate the chosen browser cookie/antiforgery flow, production host/reverse-proxy limits and any required API version negotiation.
 - [x] Add projection-backed QuerySpec collection endpoints with bounded pages and existing EF filters. Applications must scope any additional row-level visibility before querying. Entity ETags do not version independent related collections automatically.
 - [ ] Permanent deletion, mixed-operation transactions, JSON Patch, idempotency keys and bulk APIs require explicit application contracts; do not expose them automatically from the generic controller base.
 - [ ] Add grouped, bounded tracked ID loading to reduce batch-controller read round trips without bypassing tenant/application filters.
@@ -94,7 +96,7 @@ Accepted direction, 30 October 2026: Craft.Core is independent of EF/ASP.NET. Ap
 - [ ] Server contract required: automatic write retries need durable idempotency-key/replay handling to avoid duplicate committed writes after timeouts.
 - [ ] Endpoint contract required: streaming needs actual upload/download routes, authorization, limits and partial-transfer semantics; the current API exposes bounded JSON only.
 - [ ] Host integration required: authentication/antiforgery handlers need the selected browser/server identity and token flow, trusted origins and circuit/request ownership. Do not guess credentials or singleton token storage.
-- [ ] Shared server schema required: application error-code translation needs agreed Result-to-ProblemDetails fields; unknown extensions are preserved today.
+- [x] Shared server schema: Craft.AspNetCore emits errorCodes for selected 4xx application errors and standard field validation errors. HttpServices preserves extensions. Typed client interpretation of untrusted codes remains application-owned.
 - [ ] Application publish validation required: Native AOT needs complete DTO metadata and AOT-compatible mapping, verified in a consuming application. JsonOptions already accepts a generated resolver; this is not a claim of end-to-end AOT support.
 
 
@@ -106,3 +108,6 @@ Accepted direction, 30 October 2026: Craft.Core is independent of EF/ASP.NET. Ap
 - [ ] **Before production authentication:** investigate and remediate NuGet restore advisories for Microsoft.Extensions.Identity.Core 11.0.0, Microsoft.AspNetCore.Identity.EntityFrameworkCore 11.0.0 (GHSA-47j5-f64q-w7xc, GHSA-fq9x-gv3c-8fxr) and Microsoft.Bcl.Cryptography 10.0.2 (GHSA-jhxf-6qff-p2jg). Confirm applicable patched versions and retest. Do not suppress warnings.
 - [ ] Review legacy KeySafe configured-IV encryption before migrating configuration secrets; do not use it for new designs.
 - [ ] P1: shared ASP.NET integration, trusted tenancy/identity and permissions. Extend the catalog as those features land; production authentication and UI remain deliberately outside P0.
+
+- [x] P1.1: shared Craft.AspNetCore Result/Domain error policy, EF-specific 412 compatibility, explicit host policy examples and native OpenAPI in the catalog.
+- [ ] P1.2: extract Craft.MultiTenant and establish trusted tenant context; extend the catalog with cross-tenant isolation tests.

@@ -14,6 +14,7 @@
     <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" Version="11.0.0" />
     <PackageReference Include="xunit.v3" Version="4.0.3" />
     <PackageReference Include="coverlet.MTP" Version="10.1.1" PrivateAssets="all" />
+    <ProjectReference Include="../../../Source/Security/Craft.MultiTenant/Craft.MultiTenant.csproj" />
     <ProjectReference Include="../../../Source/Web/Craft.HttpServices/Craft.HttpServices.csproj" />
     <ProjectReference Include="../../../Source/Web/Craft.Controllers/Craft.Controllers.csproj" />
     <ProjectReference Include="../../../Source/Security/Craft.Auditing/Craft.Auditing.csproj" />

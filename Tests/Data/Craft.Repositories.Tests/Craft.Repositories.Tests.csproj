@@ -6,6 +6,7 @@
     <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="11.0.0" />
     <PackageReference Include="xunit.v3" Version="4.0.3" />
     <PackageReference Include="coverlet.MTP" Version="10.1.1" PrivateAssets="all" />
+    <ProjectReference Include="../../../Source/Security/Craft.MultiTenant/Craft.MultiTenant.csproj" />
     <ProjectReference Include="../../../Source/Security/Craft.Auditing/Craft.Auditing.csproj" />
     <ProjectReference Include="../../Support/Craft.Testing.Repositories/Craft.Testing.Repositories.csproj" />
     <None Include="../../testconfig.json" Link="$(AssemblyName).testconfig.json" CopyToOutputDirectory="PreserveNewest" />

@@ -89,3 +89,5 @@
 - 2026-12-22: The reference catalog uses in-process TestServer, SQLite EF migrations and the real HTTP client/controller/repository pipeline; demo authentication must never be used in a listening host. Extend this sample when adding features.
 
 - 2026-12-22: Craft.AspNetCore owns Result/Domain ProblemDetails for MVC/minimal API (errorCodes, field errors, generic 5xx, traceId/no-store); Controllers registers an EF-specific 412 mapper, no EF dependency in the shared host package. Native host policies remain explicit.
+
+- 2026-12-22: P1.2 moves TenantFeature/UseMultiTenancy to optional Craft.MultiTenant while retaining Craft.Data namespace; only marker/guard and persistence coordinator remain in Data. HTTP candidates are not authorization: active directory + explicit membership policy establish one immutable scope before persistence. Tenant endpoints require named policy and middleware; database routing requires an established key, no fallback. Use numeric/Guid keys or verify string collation; no global dependents referencing tenant principals.

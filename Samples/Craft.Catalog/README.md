@@ -1,4 +1,4 @@
-# Reference catalog (P0 / P1.1)
+# Reference catalog (P0 / P1.1 / P1.2)
 
 A small product catalog with a category field and prices in integer cents. Run from the repository
 root with the .NET 11 SDK:
@@ -11,10 +11,9 @@ dotnet test --project Tests/Samples/Craft.Catalog.Tests/Craft.Catalog.Tests.cspr
 The executable creates an **in-process ASP.NET Core TestServer** and a fresh relational SQLite
 database, applies the checked-in initial EF migration, and uses Craft's typed HTTP service
 to create products, search by category/name, sort, page, delete and restore a row. It requires no
-secrets, server installation or listening port. All data is ephemeral and the demo is single-user.
+secrets, server installation or listening port. All data is ephemeral; the default demo client uses tenant 1. The tests also use a separate tenant/user.
 The test-only authentication handler is deliberately not usable as a production credential flow;
-do not copy it into a listening host. Production HTTP authentication, multi-tenancy and Blazor will
-be covered in later milestones.
+do not copy it into a listening host. Production HTTP authentication, durable tenant membership and Blazor remain later milestones.
 
 ## Consumer setup
 
@@ -51,3 +50,17 @@ validation returns 400 with field errors and a stable application error code; a 
 returns 404. Native OpenAPI is enabled only in this in-process host, and its document requires
 demo authentication. The tests check the actual DTO schemas, both endpoint styles, and unauthorized
 requests. See [Craft.AspNetCore](../../Source/Web/Craft.AspNetCore/README.md) for explicit host policies.
+
+## Multi-tenancy (P1.2)
+
+The sample keeps one relational database and adds tenant ownership to Product. The second checked-in
+migration backfills any original single-tenant demo products and audit identities to tenant 1; do
+not copy this ownership backfill to an existing production system without an explicit migration plan.
+The in-process demo uses Catalog-Demo 1/2 to simulate authenticated actors and Catalog-Tenant
+main/other to select a candidate. The independent CatalogTenantAccess policy authorizes only each
+actor's own tenant; disabled and unauthorized candidates fail 403. These headers are **test-only**,
+never production credentials. Controllers and quote endpoint require an established scoped tenant;
+the OpenAPI document remains authenticated but does not require tenancy. CatalogAuditContext uses
+ICurrentTenant<long> for invariant audit attribution. Audit inspection is privileged test/setup
+code, not an exposed tenant-wide endpoint. See [Craft.MultiTenant](../../Source/Security/Craft.MultiTenant/README.md)
+for shared/database-per-tenant registrations, jobs, and limitations.

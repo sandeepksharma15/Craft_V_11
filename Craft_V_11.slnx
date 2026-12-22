@@ -35,6 +35,7 @@
     <Project Path="Source/Infrastructure/Craft.Documents/Craft.Documents.csproj" />
   </Folder>
   <Folder Name="/Source/Security/">
+    <Project Path="Source/Security/Craft.MultiTenant/Craft.MultiTenant.csproj" />
     <Project Path="Source/Security/Craft.Auditing/Craft.Auditing.csproj" />
     <Project Path="Source/Security/Craft.CryptKey/Craft.CryptKey.csproj" />
     <Project Path="Source/Security/Craft.Identity/Craft.Identity.csproj" />
@@ -62,6 +63,7 @@
     <Project Path="Tests/Samples/Craft.Catalog.Tests/Craft.Catalog.Tests.csproj" />
   </Folder>
   <Folder Name="/Tests/Security/">
+    <Project Path="Tests/Security/Craft.MultiTenant.Tests/Craft.MultiTenant.Tests.csproj" />
     <Project Path="Tests/Security/Craft.Auditing.Tests/Craft.Auditing.Tests.csproj" />
     <Project Path="Tests/Security/Craft.CryptKey.Tests/Craft.CryptKey.Tests.csproj" />
     <Project Path="Tests/Security/Craft.Identity.Tests/Craft.Identity.Tests.csproj" />

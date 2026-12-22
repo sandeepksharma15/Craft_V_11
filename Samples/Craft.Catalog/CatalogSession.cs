@@ -7,6 +7,7 @@ using Craft.Catalog.Data;
 using Craft.Catalog.Models;
 using Craft.Controllers;
 using Craft.Data;
+using Craft.MultiTenant;
 using Craft.Repositories;
 using Mapster;
 using MapsterMapper;
@@ -39,7 +40,10 @@ public sealed class CatalogSession : IAsyncDisposable
         _connection = connection;
         Client = host.GetTestClient();
         if (authenticated)
+        {
             Client.DefaultRequestHeaders.Add("Catalog-Demo", "1");
+            Client.DefaultRequestHeaders.Add("Catalog-Tenant", "main");
+        }
 
         Products = new ProductsService(Client, new Mapper(new TypeAdapterConfig()));
     }
@@ -73,6 +77,7 @@ public sealed class CatalogSession : IAsyncDisposable
                         app.UseExceptionHandler();
                         app.UseRouting();
                         app.UseAuthentication();
+                        app.UseCraftMultiTenant<long>();
                         app.UseAuthorization();
                         app.UseEndpoints(endpoints =>
                         {
@@ -100,10 +105,15 @@ public sealed class CatalogSession : IAsyncDisposable
     private static void ConfigureServices(IServiceCollection services, SqliteConnection connection)
     {
         services.AddHttpContextAccessor();
+        services.AddCraftHttpTenancy<long>("catalog_tenant");
+        services.AddSingleton<ITenantStore<long>>(new InMemoryTenantStore<long>(
+            [new(1, "main"), new(2, "other"), new(3, "inactive", isActive: false)]));
+        services.AddScoped<ITenantAccessPolicy<long>, CatalogTenantAccess>();
+
         services.AddScoped<IAuditContext, CatalogAuditContext>();
         services.AddCraftAuditing();
         services.AddCraftDbContext<CatalogDbContext>(options => options.UseSqlite(connection),
-            features => features.UseSoftDelete().UseConcurrency().UseAuditing());
+            features => features.UseMultiTenancy<long>().UseSoftDelete().UseConcurrency().UseAuditing());
         services.AddCraftRepositories<CatalogDbContext>(repositories => repositories.AddQuery<Product, int>(),
             options => options.MaximumPageSize = 50);
 

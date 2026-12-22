@@ -36,3 +36,17 @@ frameworks = {ref.attrib["Include"] for ref in tree.findall(".//FrameworkReferen
 if frameworks != {"Microsoft.AspNetCore.App"}:
     raise SystemExit("Unexpected Craft.AspNetCore framework references")
 print("Craft.AspNetCore: boundary verified")
+
+data = source / "Data/Craft.Data/Craft.Data.csproj"
+tree = ET.parse(data)
+refs = {(data.parent / ref.attrib["Include"]).resolve().stem for ref in tree.findall(".//ProjectReference")}
+if refs != {"Craft.Domain"} or tree.findall(".//FrameworkReference"):
+    raise SystemExit("Craft.Data must remain independent of tenancy, Identity and ASP.NET")
+print("Craft.Data: boundary verified")
+
+tenancy = source / "Security/Craft.MultiTenant/Craft.MultiTenant.csproj"
+tree = ET.parse(tenancy)
+refs = {(tenancy.parent / ref.attrib["Include"]).resolve().stem for ref in tree.findall(".//ProjectReference")}
+if refs != {"Craft.Core", "Craft.Data", "Craft.AspNetCore"} or tree.findall(".//PackageReference"):
+    raise SystemExit("Craft.MultiTenant must not require a specific database, Identity or auditing package")
+print("Craft.MultiTenant: boundary verified")

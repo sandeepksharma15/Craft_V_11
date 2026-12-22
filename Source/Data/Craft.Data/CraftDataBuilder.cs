@@ -36,11 +36,23 @@ public static class CraftDataRegistration
         ArgumentNullException.ThrowIfNull(services);
         ArgumentNullException.ThrowIfNull(configureProvider);
         ArgumentNullException.ThrowIfNull(configureFeatures);
+
+        return services.AddCraftDbContext<TContext>((_, options) => configureProvider(options), configureFeatures);
+    }
+
+    public static IServiceCollection AddCraftDbContext<TContext>(this IServiceCollection services,
+        Action<IServiceProvider, DbContextOptionsBuilder> configureProvider, Action<CraftDataBuilder> configureFeatures)
+        where TContext : DbContext, ICraftDbContext
+    {
+        ArgumentNullException.ThrowIfNull(services);
+        ArgumentNullException.ThrowIfNull(configureProvider);
+        ArgumentNullException.ThrowIfNull(configureFeatures);
+
         var features = new CraftDataBuilder();
         configureFeatures(features);
         return services.AddDbContext<TContext>((provider, options) =>
         {
-            configureProvider(options);
+            configureProvider(provider, options);
             options.UseCraftData(features.Build(provider));
         });
     }

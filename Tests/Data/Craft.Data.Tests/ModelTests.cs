@@ -98,6 +98,22 @@ public class ModelTests
     }
 
     [Fact]
+    public void TenantRelationships_RejectGlobalAndDerivedDependentsWithoutTenantKeys()
+    {
+        using var global = Create(model => model.Entity<Dependent>().HasOne<TenantRoot>().WithMany()
+            .HasForeignKey(dependent => dependent.ParentId), new TenantFeature<string>(new Tenant("a")));
+        Assert.Throws<InvalidOperationException>(() => global.Model);
+
+        using var derived = Create(model => model.Entity<TenantChild>().HasOne<TenantRoot>().WithMany()
+            .HasForeignKey("OtherParentId"), new TenantFeature<string>(new Tenant("a")));
+        Assert.Throws<InvalidOperationException>(() => derived.Model);
+
+        using var owned = Create(model => model.Entity<TenantWithOwned>().OwnsOne(entity => entity.Value),
+            new TenantFeature<string>(new Tenant("a")));
+        Assert.NotNull(owned.Model);
+    }
+
+    [Fact]
     public void TenantKeyTypes_MustBeUnambiguousAndMatchConfiguration()
     {
         using var mismatch = Create(m => m.Entity<TenantRoot>(), new TenantFeature<int>(new NumericTenant(1)));
@@ -139,6 +155,18 @@ public class ModelTests
     private class TenantRoot : IHasTenant<string> { public int Id { get; set; } public string TenantId { get; set; } = "a"; public string Code { get; set; } = "code"; }
     private sealed class TenantChild : TenantRoot { public string? Name { get; set; } }
     private sealed class TenantOnlyChild : PlainRoot, IHasTenant<string> { public string TenantId { get; set; } = "a"; }
+    private sealed class TenantWithOwned : IHasTenant<string>
+    {
+        public int Id { get; set; }
+        public string TenantId { get; set; } = "a";
+        public OwnedValue Value { get; set; } = new();
+    }
+
+    private sealed class OwnedValue
+    {
+        public string Text { get; set; } = "value";
+    }
+
     private sealed class TenantDependent : IHasTenant<string> { public int Id { get; set; } public string TenantId { get; set; } = "a"; public int ParentId { get; set; } }
     private sealed class Dependent { public int Id { get; set; } public int? ParentId { get; set; } }
     private sealed class SoftOwner { public int Id { get; set; } public SoftRoot Value { get; set; } = new(); }

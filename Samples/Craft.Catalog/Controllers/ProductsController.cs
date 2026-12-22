@@ -3,11 +3,13 @@ using Craft.Catalog.Models;
 using Craft.Controllers;
 using Craft.QuerySpec;
 using Craft.Repositories;
+using Craft.MultiTenant;
 using MapsterMapper;
 using Microsoft.Extensions.Options;
 
 namespace Craft.Catalog.Controllers;
 
+[RequireTenant]
 public sealed class ProductsController(IQueryReadRepository<Product, int> queries, IRepository<Product, int> repository,
     IOptions<RepositoryOptions> options, IMapper mapper)
     : QuerySoftDeleteEntityController<Product, ProductDto, ProductInput, ProductInput, int>(queries, repository, options, mapper)

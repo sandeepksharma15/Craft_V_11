@@ -1,11 +1,17 @@
+using System.Globalization;
 using Craft.Auditing.Abstractions;
 using Craft.Auditing.Model;
+using Craft.Core.Abstractions;
 using Microsoft.AspNetCore.Http;
 
 namespace Craft.Catalog.Data;
 
-public sealed class CatalogAuditContext(IHttpContextAccessor accessor) : IAuditContext
+public sealed class CatalogAuditContext(IHttpContextAccessor accessor, ICurrentTenant<long> tenant) : IAuditContext
 {
     public AuditIdentity GetIdentity()
-        => new(accessor.HttpContext?.User.Identity?.Name, CorrelationId: accessor.HttpContext?.TraceIdentifier);
+    {
+        string? tenantId = tenant.TryGetId(out long id) ? id.ToString(CultureInfo.InvariantCulture) : null;
+
+        return new AuditIdentity(accessor.HttpContext?.User.Identity?.Name, tenantId, accessor.HttpContext?.TraceIdentifier);
+    }
 }

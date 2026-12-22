@@ -6,6 +6,7 @@ using Craft.Catalog.Data;
 using Craft.Catalog.Models;
 using Craft.Core.Pagination;
 using Craft.HttpServices.Models;
+using Craft.MultiTenant;
 using Craft.QuerySpec;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -89,10 +90,12 @@ public sealed class CatalogTests
         Assert.Equal(9000, restored.Outcome.Value.PriceInCents);
 
         await using AsyncServiceScope scope = catalog.Services.CreateAsyncScope();
+        scope.ServiceProvider.GetRequiredService<ITenantContextInitializer<long>>().Establish(new TenantInfo<long>(1, "main"));
         CatalogDbContext context = scope.ServiceProvider.GetRequiredService<CatalogDbContext>();
         List<AuditTrail> audits = await context.AuditTrails.ToListAsync(token);
         Assert.Equal(4, audits.Count);
         Assert.All(audits, audit => Assert.Equal("catalog-demo", audit.UserId));
+        Assert.All(audits, audit => Assert.Equal("1", audit.TenantId));
         Assert.Contains(audits, audit => audit.Operation == AuditOperation.Created);
         Assert.Contains(audits, audit => audit.Operation == AuditOperation.Updated);
         Assert.Contains(audits, audit => audit.Operation == AuditOperation.SoftDeleted);
@@ -106,6 +109,7 @@ public sealed class CatalogTests
         CancellationToken token = TestContext.Current.CancellationToken;
         await using CatalogSession catalog = await CatalogSession.StartAsync(cancellationToken: token);
         await using AsyncServiceScope scope = catalog.Services.CreateAsyncScope();
+        scope.ServiceProvider.GetRequiredService<ITenantContextInitializer<long>>().Establish(new TenantInfo<long>(1, "main"));
         CatalogDbContext context = scope.ServiceProvider.GetRequiredService<CatalogDbContext>();
         await context.Database.ExecuteSqlRawAsync(
             "CREATE TRIGGER RejectAudit BEFORE INSERT ON AuditTrails BEGIN SELECT RAISE(ABORT, 'private details'); END;",

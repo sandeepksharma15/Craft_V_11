@@ -13,7 +13,7 @@ internal static class QuoteEndpoints
     internal static void MapCatalogQuotes(this IEndpointRouteBuilder endpoints)
     {
         endpoints.MapGet("/api/v1/catalog/quotes/{id:int}", QuoteAsync)
-            .RequireAuthorization()
+            .RequireTenant()
             .Produces<ProductQuote>()
             .ProducesValidationProblem()
             .ProducesProblem(StatusCodes.Status404NotFound);

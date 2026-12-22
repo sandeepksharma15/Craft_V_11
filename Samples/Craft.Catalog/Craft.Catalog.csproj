@@ -8,13 +8,14 @@
     <IsPackable>false</IsPackable>
   </PropertyGroup>
   <ItemGroup>
-    <PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="11.0.0" />
-    <PackageReference Include="Microsoft.AspNetCore.TestHost" Version="11.0.0" />
-    <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" Version="11.0.0" />
-    <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="11.0.0" PrivateAssets="all" />
+    <PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="11.0.1" />
+    <PackageReference Include="Microsoft.AspNetCore.TestHost" Version="11.0.1" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" Version="11.0.1" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="11.0.1" PrivateAssets="all" />
     <ProjectReference Include="../../Source/Web/Craft.Controllers/Craft.Controllers.csproj" />
     <ProjectReference Include="../../Source/Web/Craft.HttpServices/Craft.HttpServices.csproj" />
     <ProjectReference Include="../../Source/Security/Craft.MultiTenant/Craft.MultiTenant.csproj" />
+    <ProjectReference Include="../../Source/Data/Craft.IdentityEF.Security/Craft.IdentityEF.Security.csproj" />
     <ProjectReference Include="../../Source/Security/Craft.Auditing/Craft.Auditing.csproj" />
   </ItemGroup>
 </Project>

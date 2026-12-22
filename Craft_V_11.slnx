@@ -30,6 +30,7 @@
     <Project Path="Source/Data/Craft.Data/Craft.Data.csproj" />
     <Project Path="Source/Data/Craft.Data.Extensions/Craft.Data.Extensions.csproj" />
     <Project Path="Source/Data/Craft.IdentityEF/Craft.IdentityEF.csproj" />
+    <Project Path="Source/Data/Craft.IdentityEF.Security/Craft.IdentityEF.Security.csproj" />
   </Folder>
   <Folder Name="/Source/Infrastructure/">
     <Project Path="Source/Infrastructure/Craft.Documents/Craft.Documents.csproj" />
@@ -58,6 +59,7 @@
   <Folder Name="/Tests/Data/">
     <Project Path="Tests/Data/Craft.Repositories.Tests/Craft.Repositories.Tests.csproj" />
     <Project Path="Tests/Data/Craft.Data.Tests/Craft.Data.Tests.csproj" />
+    <Project Path="Tests/Data/Craft.IdentityEF.Security.Tests/Craft.IdentityEF.Security.Tests.csproj" />
   </Folder>
   <Folder Name="/Tests/Samples/">
     <Project Path="Tests/Samples/Craft.Catalog.Tests/Craft.Catalog.Tests.csproj" />

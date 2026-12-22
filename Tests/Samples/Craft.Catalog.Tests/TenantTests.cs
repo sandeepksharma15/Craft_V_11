@@ -46,8 +46,8 @@ public sealed class TenantTests
         CatalogDbContext context = scope.ServiceProvider.GetRequiredService<CatalogDbContext>();
         List<AuditTrail> audits = await context.AuditTrails.AsNoTracking().ToListAsync(token);
         Assert.Equal(3, audits.Count);
-        Assert.Equal(2, audits.Count(audit => audit.TenantId == "1" && audit.UserId == "catalog-demo"));
-        Assert.Single(audits, audit => audit.TenantId == "2" && audit.UserId == "catalog-demo-other");
+        Assert.Equal(2, audits.Count(audit => audit.TenantId == "1" && audit.UserId == "1"));
+        Assert.Single(audits, audit => audit.TenantId == "2" && audit.UserId == "2");
     }
 
     private static void SetHeader(HttpClient client, string key, string value)

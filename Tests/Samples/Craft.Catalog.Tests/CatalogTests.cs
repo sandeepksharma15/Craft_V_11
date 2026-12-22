@@ -94,7 +94,7 @@ public sealed class CatalogTests
         CatalogDbContext context = scope.ServiceProvider.GetRequiredService<CatalogDbContext>();
         List<AuditTrail> audits = await context.AuditTrails.ToListAsync(token);
         Assert.Equal(4, audits.Count);
-        Assert.All(audits, audit => Assert.Equal("catalog-demo", audit.UserId));
+        Assert.All(audits, audit => Assert.Equal("1", audit.UserId));
         Assert.All(audits, audit => Assert.Equal("1", audit.TenantId));
         Assert.Contains(audits, audit => audit.Operation == AuditOperation.Created);
         Assert.Contains(audits, audit => audit.Operation == AuditOperation.Updated);

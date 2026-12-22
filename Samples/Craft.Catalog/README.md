@@ -1,4 +1,4 @@
-# Reference catalog (P0 / P1.1 / P1.2)
+# Reference catalog (P0 / P1.1 / P1.2 / P1.3)
 
 A small product catalog with a category field and prices in integer cents. Run from the repository
 root with the .NET 11 SDK:
@@ -13,7 +13,7 @@ database, applies the checked-in initial EF migration, and uses Craft's typed HT
 to create products, search by category/name, sort, page, delete and restore a row. It requires no
 secrets, server installation or listening port. All data is ephemeral; the default demo client uses tenant 1. The tests also use a separate tenant/user.
 The test-only authentication handler is deliberately not usable as a production credential flow;
-do not copy it into a listening host. Production HTTP authentication, durable tenant membership and Blazor remain later milestones.
+do not copy it into a listening host. Production sign-in endpoints and Blazor remain host/future integrations. Durable membership and JWT session validation now use a separate global security context.
 
 ## Consumer setup
 
@@ -33,7 +33,7 @@ do not copy it into a listening host. Production HTTP authentication, durable te
 The migration uses the same feature composition through a design-time factory. To add a model
 change, install the EF tools matching .NET/EF 11, then run:
 ```sh
-dotnet ef migrations add YourChange --project Samples/Craft.Catalog --output-dir Data/Migrations
+dotnet ef migrations add YourChange --project Samples/Craft.Catalog --context CatalogDbContext --output-dir Data/Migrations
 ```
 
 The xUnit v3 suite verifies migration application, ordinary typed CRUD, grouped and escaped
@@ -57,10 +57,31 @@ The sample keeps one relational database and adds tenant ownership to Product. T
 migration backfills any original single-tenant demo products and audit identities to tenant 1; do
 not copy this ownership backfill to an existing production system without an explicit migration plan.
 The in-process demo uses Catalog-Demo 1/2 to simulate authenticated actors and Catalog-Tenant
-main/other to select a candidate. The independent CatalogTenantAccess policy authorizes only each
+main/other to select a candidate. The independent persisted membership policy authorizes only each
 actor's own tenant; disabled and unauthorized candidates fail 403. These headers are **test-only**,
 never production credentials. Controllers and quote endpoint require an established scoped tenant;
 the OpenAPI document remains authenticated but does not require tenancy. CatalogAuditContext uses
-ICurrentTenant<long> for invariant audit attribution. Audit inspection is privileged test/setup
+ICurrentTenant<long> and stable subject IDs for invariant audit attribution (new records use IDs 1/2 rather than demo usernames). Audit inspection is privileged test/setup
 code, not an exposed tenant-wide endpoint. See [Craft.MultiTenant](../../Source/Security/Craft.MultiTenant/README.md)
 for shared/database-per-tenant registrations, jobs, and limitations.
+
+
+## Durable identity and sessions (P1.3)
+
+[CatalogSecurityContext](Data/CatalogSecurityContext.cs) inherits the optional global security
+context. Its independent migration creates global Identity account tables, directory,
+memberships, hashed refresh tokens/families and access-token revocations. The in-process
+sample keeps both SQLite databases open and ephemeral, seeds two global test accounts and
+their memberships, and generates an ephemeral signing key. With an Authorization header,
+the sample selects real CraftBearer validation (never falls back to the demo scheme).
+The SecurityTests test harness establishes a verified account and exercises real HTTP
+bearer access, refresh rotation/replay, and current membership removal. No listening
+credential endpoints or hardcoded production signing keys are installed.
+
+For security schema changes:
+```sh
+dotnet ef migrations add YourSecurityChange --project Samples/Craft.Catalog --context CatalogSecurityContext --output-dir Data/SecurityMigrations
+```
+
+See [Craft.IdentityEF.Security](../../Source/Data/Craft.IdentityEF.Security/README.md) for production
+host responsibilities and session APIs.

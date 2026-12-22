@@ -145,6 +145,30 @@ public class AuthenticationTests
     }
 
     [Fact]
+    public async Task PrincipalPolicy_AppliesAfterSignatureAndRevocation()
+    {
+        Clock clock = new();
+        JwtOptions settings = Settings();
+        PrincipalPolicy policy = new();
+        JwtTokenService service = new(Options.Create(settings), clock, new InMemoryTokenRevocationStore(clock), policy);
+        string access = service.IssueAccessToken("42");
+
+        Assert.Null(await service.ValidateAsync(access, Token));
+        policy.Allowed = true;
+        Assert.NotNull(await service.ValidateAsync(access, Token));
+        await service.RevokeAsync(access, Token);
+        Assert.Null(await service.ValidateAsync(access, Token));
+    }
+
+    private sealed class PrincipalPolicy : ITokenPrincipalValidator
+    {
+        public bool Allowed { get; set; }
+
+        public Task<bool> ValidateAsync(ClaimsPrincipal principal, CancellationToken cancellationToken = default)
+            => Task.FromResult(Allowed);
+    }
+
+    [Fact]
     public async Task InMemoryStore_ExtendsDeadlinesAndExpiresEntries()
     {
         var clock = new Clock(); var store = new InMemoryTokenRevocationStore(clock);

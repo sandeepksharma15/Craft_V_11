@@ -50,3 +50,17 @@ refs = {(tenancy.parent / ref.attrib["Include"]).resolve().stem for ref in tree.
 if refs != {"Craft.Core", "Craft.Data", "Craft.AspNetCore"} or tree.findall(".//PackageReference"):
     raise SystemExit("Craft.MultiTenant must not require a specific database, Identity or auditing package")
 print("Craft.MultiTenant: boundary verified")
+
+identity = source / "Data/Craft.IdentityEF/Craft.IdentityEF.csproj"
+tree = ET.parse(identity)
+refs = {(identity.parent / ref.attrib["Include"]).resolve().stem for ref in tree.findall(".//ProjectReference")}
+if refs != {"Craft.Data", "Craft.Identity"}:
+    raise SystemExit("Base IdentityEF must remain independent of JWT and tenancy")
+print("Craft.IdentityEF: boundary verified")
+
+security = source / "Data/Craft.IdentityEF.Security/Craft.IdentityEF.Security.csproj"
+tree = ET.parse(security)
+refs = {(security.parent / ref.attrib["Include"]).resolve().stem for ref in tree.findall(".//ProjectReference")}
+if refs != {"Craft.IdentityEF", "Craft.Authentication", "Craft.MultiTenant"} or tree.findall(".//PackageReference"):
+    raise SystemExit("Durable identity integration must remain provider neutral")
+print("Craft.IdentityEF.Security: boundary verified")

@@ -18,6 +18,7 @@ public sealed class JwtTokenService
     private readonly SymmetricSecurityKey[] _keys;
     private readonly TimeSpan _lifetime;
     private readonly ITokenRevocationStore _revocations;
+    private readonly ITokenPrincipalValidator? _principalValidator;
     private readonly SigningCredentials _signing;
     private readonly TimeSpan _skew;
 
@@ -60,7 +61,8 @@ public sealed class JwtTokenService
     {
         var id = SingleClaim(principal, "jti");
         return id is not null && SingleClaim(principal, "sub") is not null &&
-            !await _revocations.IsRevokedAsync(RevocationKey(id), cancellationToken).ConfigureAwait(false);
+            !await _revocations.IsRevokedAsync(RevocationKey(id), cancellationToken).ConfigureAwait(false) &&
+            (_principalValidator is null || await _principalValidator.ValidateAsync(principal, cancellationToken).ConfigureAwait(false));
     }
 
     internal TokenValidationParameters CreateValidationParameters() => new()
@@ -89,10 +91,15 @@ public sealed class JwtTokenService
     #region Public Constructors
 
     public JwtTokenService(IOptions<JwtOptions> options, TimeProvider clock, ITokenRevocationStore revocations)
+        : this(options, clock, revocations, null) { }
+
+    public JwtTokenService(IOptions<JwtOptions> options, TimeProvider clock, ITokenRevocationStore revocations,
+        ITokenPrincipalValidator? principalValidator)
     {
         ArgumentNullException.ThrowIfNull(options);
         _clock = clock ?? throw new ArgumentNullException(nameof(clock));
         _revocations = revocations ?? throw new ArgumentNullException(nameof(revocations));
+        _principalValidator = principalValidator;
         var settings = options.Value;
         if (!JwtOptions.IsValid(settings)) throw new OptionsValidationException(nameof(JwtOptions), typeof(JwtOptions), ["Invalid JWT configuration."]);
         _issuer = settings.Issuer;

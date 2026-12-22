@@ -8,6 +8,8 @@
 
 [Runnable reference catalog](Samples/Craft.Catalog/README.md)
 
+[Craft.IdentityEF.Security: durable accounts, memberships and sessions](Source/Data/Craft.IdentityEF.Security/README.md)
+
 [Craft.MultiTenant: scoped tenant resolution and database routing](Source/Security/Craft.MultiTenant/README.md)
 
 [Craft.AspNetCore: shared MVC and minimal API integration](Source/Web/Craft.AspNetCore/README.md)
@@ -46,7 +48,7 @@ To use another key type without rebuilding Craft, use its generic contracts and 
 
 ## Run tests and coverage
 
-All runnable test projects use xUnit v3 with native Microsoft Testing Platform (MTP). The repository requires .NET 11; `global.json` selects MTP for `dotnet test`. `Craft.Testing` is a shared fixture library, not a test application.
+All runnable test projects use xUnit v3 with native Microsoft Testing Platform (MTP). The repository requires .NET 11 (SDK 11.0.101 / runtime 11.0.1 or a later supported patch); `global.json` selects MTP for `dotnet test`. `Craft.Testing` is a shared fixture library, not a test application.
 
 ```sh
 dotnet test --solution Craft_V_11.slnx --configuration Release

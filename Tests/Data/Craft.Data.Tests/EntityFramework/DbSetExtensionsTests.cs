@@ -1,7 +1,8 @@
 using System.Linq.Expressions;
+using Craft.Testing.EntityFramework;
 using Microsoft.EntityFrameworkCore;
 
-namespace Craft.Expressions.Tests.EntityFramework;
+namespace Craft.Data.Tests.EntityFramework;
 
 public class DbSetExtensionsTests
 {

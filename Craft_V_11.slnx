@@ -1,4 +1,7 @@
 <Solution>
+  <Folder Name="/Samples/">
+    <Project Path="Samples/Craft.Catalog/Craft.Catalog.csproj" />
+  </Folder>
   <Folder Name="/Solution Items/">
     <File Path=".editorconfig" />
     <File Path="AGENTS.md" />
@@ -7,6 +10,7 @@
     <File Path=".github/copilot-memory.md" />
     <File Path="Directory.Build.props" />
     <File Path="docs/Craft-V10-Architecture-Review.md" />
+    <File Path="docs/Craft-V10-V11-Parity.md" />
     <File Path="global.json" />
     <File Path="Notes.txt" />
     <File Path="README.md" />
@@ -24,7 +28,11 @@
   <Folder Name="/Source/Data/">
     <Project Path="Source/Data/Craft.Repositories/Craft.Repositories.csproj" />
     <Project Path="Source/Data/Craft.Data/Craft.Data.csproj" />
+    <Project Path="Source/Data/Craft.Data.Extensions/Craft.Data.Extensions.csproj" />
     <Project Path="Source/Data/Craft.IdentityEF/Craft.IdentityEF.csproj" />
+  </Folder>
+  <Folder Name="/Source/Infrastructure/">
+    <Project Path="Source/Infrastructure/Craft.Documents/Craft.Documents.csproj" />
   </Folder>
   <Folder Name="/Source/Security/">
     <Project Path="Source/Security/Craft.Auditing/Craft.Auditing.csproj" />
@@ -48,6 +56,9 @@
   <Folder Name="/Tests/Data/">
     <Project Path="Tests/Data/Craft.Repositories.Tests/Craft.Repositories.Tests.csproj" />
     <Project Path="Tests/Data/Craft.Data.Tests/Craft.Data.Tests.csproj" />
+  </Folder>
+  <Folder Name="/Tests/Samples/">
+    <Project Path="Tests/Samples/Craft.Catalog.Tests/Craft.Catalog.Tests.csproj" />
   </Folder>
   <Folder Name="/Tests/Security/">
     <Project Path="Tests/Security/Craft.Auditing.Tests/Craft.Auditing.Tests.csproj" />

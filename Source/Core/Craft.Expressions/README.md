@@ -1,6 +1,6 @@
 # Craft.Expressions
 
-`Craft.Expressions` helps you convert predicate expressions between strings and LINQ expression trees, then compose and reuse them in application and EF Core query scenarios.
+`Craft.Expressions` helps you convert predicate expressions between strings and LINQ expression trees, then compose and reuse them in application query scenarios without an EF Core dependency.
 
 ## Installation
 
@@ -14,8 +14,6 @@ When referenced as a package, `Craft.Expressions` adds transitive global usings 
 
 - `Craft.Expressions.Engine`
 - `System.Linq.Expressions`
-- `Craft.Expressions.Linq`
-- `Craft.Expressions.EntityFramework`
 - `Craft.Expressions.Comparison`
 
 To opt out in a consuming project:
@@ -41,7 +39,7 @@ Or disable auto-usings across Craft packages:
 - Compose predicates (`And`, `Or`) and edit conditions (`RemoveCondition`, `ReplaceCondition`)
 - Compare expressions semantically
 - Build member-access expressions and extract property paths
-- Work with EF Core query filters (`GetQueryFilter`, `RemoveFromQueryFilter`, `ApplyQueryFilter`)
+- EF Core filter helpers are available in optional [Craft.Data.Extensions](../../Data/Craft.Data.Extensions/README.md).
 
 ## Usage
 
@@ -121,22 +119,6 @@ var selector = "Name".CreateMemberExpression<Person, string>();
 string path = ((Expression<Func<Person, object>>)(p => p.Address.City)).GetFullPropertyPath();
 // selector: p => p.Name
 // path: "Address.City"
-```
-
-### 8) Use EF Core query filter helpers
-
-```csharp
-using Craft.Expressions.EntityFramework;
-using Craft.Expressions.Linq;
-
-// Read configured global query filter for entity
-var filter = dbContext.Set<Person>().GetQueryFilter();
-
-// Apply DbSet filter to another queryable
-var visiblePeople = dbContext.People.AsQueryable().ApplyQueryFilter(dbContext.People);
-
-// Remove one condition from the global filter for this query
-var withDeletedIncluded = dbContext.People.RemoveFromQueryFilter(p => p.IsDeleted == false);
 ```
 
 ## Supported syntax in filter strings

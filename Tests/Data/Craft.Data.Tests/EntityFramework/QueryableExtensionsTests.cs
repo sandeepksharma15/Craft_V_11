@@ -1,7 +1,7 @@
 using System.Linq.Expressions;
 using Microsoft.EntityFrameworkCore;
 
-namespace Craft.Extensions.Tests.EntityFramework;
+namespace Craft.Data.Tests.EntityFramework;
 
 public class QueryableExtensionsTests
 {

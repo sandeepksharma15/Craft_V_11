@@ -1,4 +1,4 @@
-<Project Sdk="Microsoft.NET.Sdk">
+﻿<Project Sdk="Microsoft.NET.Sdk">
 
 	<PropertyGroup>
 		<TargetFramework>net11.0</TargetFramework>
@@ -22,6 +22,7 @@
 	<ItemGroup>
 	  <ProjectReference Include="..\..\..\Source\Core\Craft.Utilities\Craft.Utilities.csproj" />
 	  <ProjectReference Include="..\..\Support\Craft.Testing\Craft.Testing.csproj" />
+	  <ProjectReference Include="../../../Source/Infrastructure/Craft.Documents/Craft.Documents.csproj" />
 	</ItemGroup>
 
 	<ItemGroup>

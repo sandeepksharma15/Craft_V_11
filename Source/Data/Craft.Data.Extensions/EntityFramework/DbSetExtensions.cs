@@ -11,7 +11,7 @@ public static class DbSetExtensions
     #region Public Methods
 
     /// <summary>
-    /// Retrieves the query filter expression configured for a given entity type within the current model.
+    /// Retrieves a single legacy anonymous query filter; named filters are not supported.
     /// </summary>
     public static Expression<Func<T, bool>>? GetQueryFilter<T>(this DbSet<T> dbSet) where T : class
     {
@@ -19,17 +19,20 @@ public static class DbSetExtensions
 
         IModel model = dbSet.GetService<IModel>();
         IEntityType? entityType = model.FindEntityType(typeof(T));
-        IReadOnlyCollection<IQueryFilter>? declaredFilters = entityType?.GetDeclaredQueryFilters();
+        IReadOnlyCollection<IQueryFilter>? declaredFilters = entityType?.GetRootType().GetDeclaredQueryFilters();
 
-        return declaredFilters == null || declaredFilters.Count == 0
-            ? null
-            : declaredFilters.FirstOrDefault() is { Expression: Expression<Func<T, bool>> expression }
-                ? expression
-                : null;
+        if (declaredFilters is null || declaredFilters.Count == 0)
+            return null;
+
+        if (declaredFilters.Count != 1 || !declaredFilters.Single().IsAnonymous
+            || declaredFilters.Single().Expression is not Expression<Func<T, bool>> expression)
+            throw new NotSupportedException("This helper supports only a single anonymous filter on the requested entity type.");
+
+        return expression;
     }
 
     /// <summary>
-    /// Removes a specific condition from the existing query filter for a given DbSet, if present.
+    /// Rewrites a legacy anonymous filter in trusted application code. Never use for tenant or authorization filters.
     /// </summary>
     public static IQueryable<T> RemoveFromQueryFilter<T>(this DbSet<T> dbSet, Expression<Func<T, bool>> condition) where T : class
     {
@@ -39,7 +42,12 @@ public static class DbSetExtensions
         Expression<Func<T, bool>>? queryFilter = dbSet.GetQueryFilter();
 
         if (queryFilter is null)
-            return dbSet.IgnoreQueryFilters();
+            return dbSet;
+
+        IModel model = dbSet.GetService<IModel>();
+        IEntityType? root = model.FindEntityType(typeof(T))?.GetRootType();
+        if (model.GetEntityTypes().Any(entity => entity != root && entity.GetDeclaredQueryFilters().Count > 0))
+            throw new NotSupportedException("Rewriting an anonymous filter is not supported when another entity has a query filter.");
 
         Expression<Func<T, bool>>? newQueryFilter = queryFilter.RemoveCondition(condition);
 

@@ -1,0 +1,82 @@
+# Craft V10 → V11 functional parity and roadmap
+
+P0 baseline: V10 `d7fffd0a7008d810e3c78625b0e7ec33e68249ca`, V11 pre-P0 master
+`feb4c2552441430e0e8a8537903ad86740743409`. Read the [architecture review](Craft-V10-Architecture-Review.md)
+for the original design rationale and [TODO](../TODO.md) for the implementation backlog.
+
+**Parity means equivalent useful consumer workflows, not binary, namespace or wire compatibility.**
+V11 intentionally breaks unsafe or heavily coupled V10 contracts. "Available" means the capability
+exists; it is not a claim of exhaustively identical behavior or production certification.
+
+## Project inventory
+
+| V10 library | V11 destination / status | Remaining work / disposition |
+| --- | --- | --- |
+| Core | Craft.Core — available | Keep results, pagination and read-only actor contracts independent. |
+| Domain | Craft.Domain — available | Maintain generic keys, traits and domain errors; HTTP translation belongs outside Domain. |
+| Extensions | Craft.Extensions — available | EF helpers now optional in Craft.Data.Extensions. |
+| Utilities | Craft.Utilities — available | Document extraction/conversion now optional in Craft.Documents; review legacy KeySafe separately. |
+| Expressions | Craft.Expressions — available | Predicate parsing/composition; EF filter helpers now in Craft.Data.Extensions. |
+| Data | Craft.Data + Craft.IdentityEF — available/partial | Provider-neutral coordinated save; broader relational tests and hosting adapters remain. |
+| Repositories | Craft.Repositories — available | Bounded read/write/queries; explicit disconnected edits and bulk policy deferred. |
+| QuerySpec | Craft.QuerySpec + repository/controller/client adapters — available with boundaries | See detailed matrix below. |
+| Cache | Pending P2 | Memory/distributed adapters; tenant/user partition and invalidation. |
+| Configuration | Pending P2 | Native options/validation; no placeholder cloud providers. |
+| Emails | Pending P2 | Mail providers/templates; durable delivery after commit. |
+| Files | Pending P2 | Storage/validation/authorization independent of Blazor. |
+| Jobs | Pending P2 | Worker scheduling, tenant scope and optional Hangfire integration. |
+| Logging | Pending P2 | Standard ILogger and optional Serilog configuration. |
+| Notifications | Pending P2 | Delivery preferences, channels and optional persistence. |
+| Auditing | Craft.Auditing + Craft.Data pipeline — available | Preserve audit opt-in and atomic same-database saves; management endpoints/UI later. |
+| CryptKey | Craft.CryptKey — available | Reversible public IDs, not cryptography or authorization. |
+| MultiTenant | Tenant persistence in Craft.Data — partial P1 | Extract feature; add trusted resolution, membership, stores and database routing. |
+| Security | Craft.Authentication + Craft.Identity + Craft.IdentityEF — partial P1 | Durable revocation, refresh sessions, account policy and external-provider integrations. |
+| Permissions | Pending P1 | App-defined codes, server authority, optional persistence and UI integration. |
+| Controllers | Craft.Controllers — available | Shared Result/Domain error mapping and host policies pending P1. |
+| HttpServices | Craft.HttpServices — available | Core Result outcomes plus HTTP metadata; host auth and streaming contracts later. |
+| Middleware | Existing controller exception handler — partial P1 | Framework-native shared ASP.NET integration. |
+| OpenAPI | Pending P1 | Actual endpoint DTO/schema coverage and hosting conventions. |
+| Hosting | Pending P4 | Optional registration conveniences/templates, not an obligatory bundle. |
+| UiComponents | Pending P3 | Blazor components, avoid low-value HTML wrappers. |
+| UiBuilders | Pending P3 | MudBlazor grid/filter/forms/upload integration against HTTP interfaces. |
+| AppComponents | Pending P3 | Feature screens; keep all backend dependencies out of browser packages. |
+
+KeySafe is V10 tooling rather than a foundational library. Test host/integration test roles are
+represented by reusable fixtures, real HTTP/provider tests and the P0 reference catalog.
+
+## QuerySpec consumer workflows
+
+| V10 capability | V11 equivalent | Decision |
+| --- | --- | --- |
+| EntityFilterBuilder and expression criteria | QueryBuilder/FilterGroupBuilder, typed aliases and JSON values | Available for allowed fields/operators; nested AND/OR supported. |
+| SortOrderBuilder | OrderBy, stable secondary sorting, bounded paging | Available; use one-based pages. |
+| SqlLikeSearchCriteriaBuilder | Search groups (OR inside, AND across); LIKE/NOT LIKE with escaping | Available; provider collation still determines matching. |
+| JSON query transport | QueryRequest snapshot, standard JSON; SearchAsync/QueryCountAsync/QueryAnyAsync | Available; V10 JSON is not compatible. |
+| Trusted expression Where | Query<TEntity> on server | Available; never deserialize arbitrary executable expressions from HTTP. |
+| QuerySelectBuilder, dynamic selection and SelectMany | Fixed DTO projections on server | Deferred: design explicit allowlisted shape/field authorization and cardinality only for real consumers. |
+| Includes, automatic graph discovery | Explicit server includes/default detail paths | Intentionally no arbitrary client navigation strings or graph discovery. |
+| Tracking, split queries, global filter disabling | Server execution settings | Intentionally not on wire; never permit tenant/soft-delete bypass. |
+| GetOne/GetAll routes | Item GET, bounded search/list/count/any | Review selected frontend needs; do not introduce unbounded routes. |
+| DeleteByQuery | Explicit authorized item/batch deletes | Deferred; define audit/concurrency/authorization and transaction semantics first. |
+| Post-processing delegates | Application-owned logic | Intentionally excluded from wire. |
+
+The V10 CraftDataGrid builds queries using advanced filters, column sorting and a custom builder
+callback. The P0 catalog tests exercise the corresponding V11 pipeline with DTO-based typed
+selectors, nested groups, search groups, deterministic sorting, JSON round trips, page/count/any,
+soft-deleted rows and server rejection of unapproved fields. The sample does not port the UI.
+
+## Milestones and acceptance
+
+- **P0 — Foundation:** reconcile TODO, dependency boundaries and regression gate; runnable
+  [catalog sample](../Samples/Craft.Catalog/README.md) and end-to-end xUnit v3 tests.
+- **P1 — Complete secure web and tenant model:** shared ASP.NET error translation/policies,
+  tenant resolution/stores/extraction, durable authentication integration and permissions.
+  Design global accounts with tenant membership first; tenant-local users are a separate decision.
+- **P2 — Infrastructure and reliability:** configuration, cache, files, logging; transactional outbox
+  before reliable jobs/email/notification delivery. Use adapters only when needed.
+- **P3 — Blazor:** basic component/host auth integration, data/card grids, forms and feature screens.
+- **P4 — Distribution:** optional hosting composition, NuGet verification, templates and migration guide.
+
+Gate every milestone on consumer setup in a sample, applicable xUnit v3/unit and relational tests,
+solution build, dependency/coverage checks, documentation and reviewable master integration.
+Do not treat a passing sample as proof of production readiness; verify each selected provider and host.

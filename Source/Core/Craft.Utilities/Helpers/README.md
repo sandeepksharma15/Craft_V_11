@@ -1,9 +1,9 @@
 # Helpers
 
-All public types retain the `Craft.Utilities.Helpers` namespace. Source and test folders group
+Public types retain their existing `Craft.Utilities.Helpers` namespaces. Source and test folders group
 Timing (`Debouncer`, `CountdownTimer`), IO (`FileHelper`), Text (`TextConverters`, `TextExtractor`,
 `TextSimilarity`), and Resilience (`RetryHelper`). Random selection remains a small standalone helper.
-These are implementation folders, not additional assemblies or namespaces.
+Document extraction and conversion are implemented in optional [Craft.Documents](../../../Infrastructure/Craft.Documents/README.md). The other helpers remain in Craft.Utilities.
 
 ## Contracts
 

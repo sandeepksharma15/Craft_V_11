@@ -4,6 +4,10 @@
 
 [Architecture review and proposed V11 direction](docs/Craft-V10-Architecture-Review.md)
 
+[V10–V11 parity matrix and roadmap](docs/Craft-V10-V11-Parity.md)
+
+[Runnable reference catalog](Samples/Craft.Catalog/README.md)
+
 [Craft.QuerySpec: server specifications and HTTP queries](Source/Core/Craft.QuerySpec/README.md)
 
 ## Build before pushing

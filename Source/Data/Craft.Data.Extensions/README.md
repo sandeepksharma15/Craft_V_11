@@ -12,3 +12,5 @@ and `System.Linq.Expressions`. Craft.Data and Craft.Repositories do not depend o
 
 Craft.Expressions no longer installs EF Core or auto-imports obsolete folder namespaces.
 The ordinary expression composition APIs remain in their existing namespaces.
+
+The original QueryableExtensions 100% line coverage requirement follows the relocated tests into solution CI.

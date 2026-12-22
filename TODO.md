@@ -28,10 +28,13 @@ Accepted direction, 30 October 2026: Craft.Core is independent of EF/ASP.NET. Ap
 ## Security / MultiTenant
 
 - [x] Implement read-only HTTP ICurrentUser<TKey> in Craft.Authentication, with explicit generic registration and missing/malformed identity handling.
-- [ ] Implement trusted scoped ICurrentTenant<TKey> resolution for HTTP; establish current user/tenant for jobs and non-HTTP hosts; verify cross-request isolation.
+- [x] Implement trusted scoped ICurrentTenant<TKey> resolution for authenticated HTTP endpoints, host-controlled non-HTTP scope establishment, and concurrent cross-request isolation.
+- [ ] Connect the tenant access policy and directory to durable account membership, activation/expiry and authorized background-job execution in subsequent Identity/Jobs milestones.
 - [ ] Keep JWT/token access, claims/roles/permissions, profile lookup and trusted identity establishment in explicit Security contracts; no SetCurrentUserId on Core's read interface.
-- [ ] Separate identity from authorization and tenant activation policy. UI visibility must never substitute for server-side authorization.
-- [ ] Establish context before persistence/auditing/job execution; adapt it to IAuditContext without a dependency from Core to Auditing.
+- [x] Separate tenant selection, authoritative directory activation, and membership policy; retain server-side authorization.
+- [ ] Complete durable identity/permission policy and membership management. UI visibility must never substitute for server-side authorization.
+- [x] Establish tenant context before HTTP persistence/auditing; demonstrate IAuditContext adaptation in the catalog without a Core dependency on Auditing.
+- [ ] Integrate trusted tenant/user establishment with the later background-job execution framework.
 
 ## Composition and verification
 
@@ -53,7 +56,8 @@ Accepted direction, 30 October 2026: Craft.Core is independent of EF/ASP.NET. Ap
 ## Craft.Data rewrite (16 November 2026)
 
 - [x] Shared regular/Identity context pipeline; explicit soft delete/restore/permanent delete; independent named tenant/soft-delete filters; tenant write protection; concurrency and versions; transactional auditing adapter.
-- [ ] Move the current tenant persistence feature into Craft.MultiTenant when that project is introduced; retain its fluent registration and Core identity contract. Add trusted tenant resolution and database routing there, not in base Data.
+- [x] Move tenant feature into optional Craft.MultiTenant, retaining fluent registration and Core identity contract. Add trusted scoped resolution and fail-closed tenant database routing. Keep provider/Identity/Auditing dependencies out of the tenancy package.
+- [ ] Verify production tenant directory/storage, provider-specific key collation and per-tenant DB provisioning/migration deployment; configure unique canonical IDs and optional database-level isolation.
 - [ ] Add tenant-aware Identity stores, uniqueness and membership policy to the Craft.IdentityEF adapter. Global account tables must not be advertised as tenant-isolated identities.
 - [ ] Implement the existing refresh-session persistence contract atomically in the Craft.IdentityEF adapter, including replay/family revocation and concurrent rotation tests. No legacy raw-token entity or refresh endpoint is reinstated.
 - [ ] Put provider-specific tuning, connection validation, materialized views and provider health checks in optional provider/hosting integrations. Do not install SQL Server, PostgreSQL, MySQL or Aspire packages in base Craft.Data.
@@ -110,4 +114,5 @@ Accepted direction, 30 October 2026: Craft.Core is independent of EF/ASP.NET. Ap
 - [ ] P1: shared ASP.NET integration, trusted tenancy/identity and permissions. Extend the catalog as those features land; production authentication and UI remain deliberately outside P0.
 
 - [x] P1.1: shared Craft.AspNetCore Result/Domain error policy, EF-specific 412 compatibility, explicit host policy examples and native OpenAPI in the catalog.
-- [ ] P1.2: extract Craft.MultiTenant and establish trusted tenant context; extend the catalog with cross-tenant isolation tests.
+- [x] P1.2: optional Craft.MultiTenant; explicit HTTP membership gate, tenant scope, database routing and catalog/provider isolation regression tests.
+- [ ] P1.3: complete durable identity/authentication, tenant memberships, session rotation and revocation; address outstanding security advisories.

@@ -2,6 +2,9 @@ using Craft.Auditing.Capture;
 using Craft.Auditing.Configuration;
 using Craft.Auditing.Persistence;
 using Craft.Data;
+using Craft.Core.Abstractions;
+using Craft.MultiTenant;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Design;
@@ -15,9 +18,12 @@ public sealed class CatalogDesignTimeFactory : IDesignTimeDbContextFactory<Catal
     {
         DbContextOptionsBuilder<CatalogDbContext> options = new();
         options.UseSqlite("Data Source=catalog-design.db");
-        AuditTrailFactory audit = new(new CatalogAuditContext(new HttpContextAccessor()),
+        using ServiceProvider provider = new ServiceCollection().AddCraftMultiTenant<long>().BuildServiceProvider();
+        using IServiceScope scope = provider.CreateScope();
+        ICurrentTenant<long> tenant = scope.ServiceProvider.GetRequiredService<ICurrentTenant<long>>();
+        AuditTrailFactory audit = new(new CatalogAuditContext(new HttpContextAccessor(), tenant),
             Options.Create(new AuditOptions()), TimeProvider.System);
-        options.UseCraftData(new SoftDeleteFeature(), new ConcurrencyFeature(), new AuditingFeature(audit));
+        options.UseCraftData(new TenantFeature<long>(tenant), new SoftDeleteFeature(), new ConcurrencyFeature(), new AuditingFeature(audit));
 
         return new CatalogDbContext(options.Options);
     }

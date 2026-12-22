@@ -93,6 +93,18 @@ public class ProviderTests
             db.ChangeTracker.Clear();
             _ = Assert.Single(await db.Documents.ToListAsync(token));
             Assert.Equal(3, await db.AuditTrails.CountAsync(token));
+
+            DbContextOptionsBuilder<DataContext> otherOptions = new(options.Options);
+            if (provider == "Sqlite")
+                otherOptions.UseSqlite(db.Database.GetDbConnection());
+
+            otherOptions.UseCraftData(DataFixture.Features("other"));
+            await using DataContext other = new(otherOptions.Options);
+            Assert.Empty(await other.Documents.IncludeDeleted().ToListAsync(token));
+            other.Add(new Document());
+            await other.SaveChangesAsync(token);
+            Assert.Single(await other.Documents.ToListAsync(token));
+            Assert.Equal(entity.Id, (await db.Documents.SingleAsync(token)).Id);
         }
         finally
         {

@@ -29,7 +29,7 @@ exists; it is not a claim of exhaustively identical behavior or production certi
 | Notifications | Pending P2 | Delivery preferences, channels and optional persistence. |
 | Auditing | Craft.Auditing + Craft.Data pipeline — available | Preserve audit opt-in and atomic same-database saves; management endpoints/UI later. |
 | CryptKey | Craft.CryptKey — available | Reversible public IDs, not cryptography or authorization. |
-| MultiTenant | Tenant persistence in Craft.Data — partial P1 | Extract feature; add trusted resolution, membership, stores and database routing. |
+| MultiTenant | Craft.MultiTenant — P1.2 available | Scoped trusted HTTP/job context, immutable directory, policy and database routing. Durable directory/membership, distributed invalidation and provisioning remain application integrations. |
 | Security | Craft.Authentication + Craft.Identity + Craft.IdentityEF — partial P1 | Durable revocation, refresh sessions, account policy and external-provider integrations. |
 | Permissions | Pending P1 | App-defined codes, server authority, optional persistence and UI integration. |
 | Controllers | Craft.Controllers — available | Shared Result/Domain error mapping and explicit native host policies available P1.1. |

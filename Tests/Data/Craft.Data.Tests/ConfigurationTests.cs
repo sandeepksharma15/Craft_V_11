@@ -12,9 +12,13 @@ public class ConfigurationTests
     public void Registration_ValidatesMissingAndDuplicateFeatures()
     {
         Assert.Throws<ArgumentNullException>(() => CraftDataRegistration.AddCraftDbContext<DataContext>(null!, _ => { }, _ => { }));
-        Assert.Throws<ArgumentNullException>(() => new ServiceCollection().AddCraftDbContext<DataContext>(null!, _ => { }));
+        Assert.Throws<ArgumentNullException>(() => new ServiceCollection().AddCraftDbContext<DataContext>((Action<DbContextOptionsBuilder>)null!, _ => { }));
         Assert.Throws<ArgumentNullException>(() => new ServiceCollection().AddCraftDbContext<DataContext>(_ => { }, null!));
+        Assert.Throws<ArgumentNullException>(() => CraftDataRegistration.AddCraftDbContext<DataContext>(null!, (_, _) => { }, _ => { }));
+        Assert.Throws<ArgumentNullException>(() => new ServiceCollection().AddCraftDbContext<DataContext>((Action<IServiceProvider, DbContextOptionsBuilder>)null!, _ => { }));
+        Assert.Throws<ArgumentNullException>(() => new ServiceCollection().AddCraftDbContext<DataContext>((_, _) => { }, null!));
         Assert.Throws<ArgumentNullException>(() => new CraftDataBuilder().AddFeature(null!));
+        Assert.NotNull(new CraftDataBuilder().UseMultiTenancy());
         Assert.Throws<ArgumentNullException>(() => CraftDataOptionsExtensions.UseCraftData(null!, []));
         Assert.Throws<ArgumentNullException>(() => new DbContextOptionsBuilder().UseCraftData(null!));
         Assert.Throws<ArgumentException>(() => new DbContextOptionsBuilder().UseCraftData(new SoftDeleteFeature(), new SoftDeleteFeature()));

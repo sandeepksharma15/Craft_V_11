@@ -123,11 +123,27 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
+      - name: Verify tenant hosting coverage
+        run: |
+          dotnet test --project Tests/Security/Craft.MultiTenant.Tests/Craft.MultiTenant.Tests.csproj --configuration Release --no-build \
+            --coverlet --results-directory artifacts/tenant-coverage --coverlet-output-format cobertura \
+            --coverlet-include "[Craft.MultiTenant]*" --coverlet-exclude "[Craft.MultiTenant]Craft.Data.Tenant*"
+          python3 .github/scripts/verify-multitenant-coverage.py artifacts/tenant-coverage
+
+      - name: Upload tenant hosting coverage
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: tenant-coverage-${{ matrix.os }}
+          path: artifacts/tenant-coverage/**/coverage.*.xml
+          if-no-files-found: error
+          retention-days: 7
+
       - name: Verify data coverage
         run: |
           dotnet test --project Tests/Data/Craft.Data.Tests/Craft.Data.Tests.csproj --configuration Release --no-build \
             --coverlet --results-directory artifacts/data-coverage --coverlet-output-format cobertura \
-            --coverlet-include "[Craft.Data]*" --coverlet-include "[Craft.IdentityEF]*"
+            --coverlet-include "[Craft.Data]*" --coverlet-include "[Craft.IdentityEF]*" --coverlet-include "[Craft.MultiTenant]Craft.Data.Tenant*"
           python3 .github/scripts/verify-data-coverage.py artifacts/data-coverage
 
       - name: Upload data coverage

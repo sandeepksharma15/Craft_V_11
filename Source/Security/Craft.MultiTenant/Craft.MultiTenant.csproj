@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <LangVersion>preview</LangVersion>
+    <Authors>Sandeep SHARMA</Authors>
+  </PropertyGroup>
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <ProjectReference Include="../../Core/Craft.Core/Craft.Core.csproj" />
+    <ProjectReference Include="../../Data/Craft.Data/Craft.Data.csproj" />
+    <ProjectReference Include="../../Web/Craft.AspNetCore/Craft.AspNetCore.csproj" />
+  </ItemGroup>
+</Project>

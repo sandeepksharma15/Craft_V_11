@@ -4,11 +4,8 @@ using Craft.Domain.Abstractions;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.ChangeTracking;
 using Microsoft.EntityFrameworkCore.ValueGeneration;
-using Microsoft.Extensions.DependencyInjection;
 
 namespace Craft.Data;
-
-public interface ITenantPersistenceFeature;
 
 public sealed class TenantFeature<TKey> : PersistenceFeature, ITenantPersistenceFeature where TKey : notnull
 {
@@ -29,6 +26,17 @@ public sealed class TenantFeature<TKey> : PersistenceFeature, ITenantPersistence
 
     public override void ConfigureModel(DbContext context, ModelBuilder modelBuilder)
     {
+        foreach (var foreignKey in modelBuilder.Model.GetEntityTypes().SelectMany(entity => entity.GetDeclaredForeignKeys())
+            .Where(foreignKey => typeof(IHasTenant<TKey>).IsAssignableFrom(foreignKey.PrincipalEntityType.ClrType) && !foreignKey.IsOwnership))
+        {
+            if (!typeof(IHasTenant<TKey>).IsAssignableFrom(foreignKey.DeclaringEntityType.ClrType))
+                throw new InvalidOperationException("Relationships to tenant entities require tenant-owned dependents.");
+
+            var index = foreignKey.Properties.ToList().FindIndex(property => property.Name == nameof(IHasTenant<>.TenantId));
+            if (index < 0 || foreignKey.PrincipalKey.Properties[index].Name != nameof(IHasTenant<>.TenantId))
+                throw new InvalidOperationException("Relationships between tenant entities must include TenantId in both foreign and principal keys.");
+        }
+
         foreach (var entity in modelBuilder.Model.GetEntityTypes())
         {
             var contracts = entity.ClrType.GetInterfaces().Where(t => t.IsGenericType && t.GetGenericTypeDefinition() == typeof(IHasTenant<>)).ToArray();
@@ -41,12 +49,6 @@ public sealed class TenantFeature<TKey> : PersistenceFeature, ITenantPersistence
                 if (!typeof(IHasTenant<TKey>).IsAssignableFrom(entity.GetRootType().ClrType))
                     throw new InvalidOperationException("Tenant ownership must be declared on the hierarchy root.");
                 continue;
-            }
-            foreach (var foreignKey in entity.GetForeignKeys().Where(f => typeof(IHasTenant<TKey>).IsAssignableFrom(f.PrincipalEntityType.ClrType)))
-            {
-                var index = foreignKey.Properties.ToList().FindIndex(p => p.Name == nameof(IHasTenant<>.TenantId));
-                if (index < 0 || foreignKey.PrincipalKey.Properties[index].Name != nameof(IHasTenant<>.TenantId))
-                    throw new InvalidOperationException("Relationships between tenant entities must include TenantId in both foreign and principal keys.");
             }
             var parameter = Expression.Parameter(entity.ClrType, "entity");
             var persistence = Expression.Property(Expression.Constant(context), nameof(ICraftDbContext.Persistence));
@@ -88,14 +90,5 @@ public sealed class TenantFeature<TKey> : PersistenceFeature, ITenantPersistence
     {
         foreach (var entry in context.ChangeTracker.Entries<IHasTenant<TKey>>().Where(e => e.State == EntityState.Added))
             entry.Entity.TenantId = TenantId;
-    }
-}
-
-public static class TenantRegistration
-{
-    extension(CraftDataBuilder builder)
-    {
-        public CraftDataBuilder UseMultiTenancy<TKey>() where TKey : notnull
-            => builder.AddFeature(services => new TenantFeature<TKey>(services.GetRequiredService<ICurrentTenant<TKey>>()));
     }
 }

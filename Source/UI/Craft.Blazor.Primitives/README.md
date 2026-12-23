@@ -138,7 +138,7 @@ collection limits belong to the caller.
 
 <EditForm Model="@Model" OnValidSubmit="SaveAsync">
     <DataAnnotationsValidator />
-    <Label for="product">Product</Label>
+    <Craft.Blazor.Primitives.Label for="product">Product</Craft.Blazor.Primitives.Label>
     <InputText id="product" @bind-Value="Model.Name" />
     <ValidationMessage For="@(() => Model.Name)" />
     <Button type="submit">Save</Button>
@@ -147,7 +147,7 @@ collection limits belong to the caller.
 
 For a native input event use ChangeEventArgs; use InputText/InputNumber/
 InputCheckbox/InputSelect and `@bind-Value` for typed EditContext integration.
-No separate OnClick alias, inferred input type or automatic form submission.
+No separate OnClick alias, inferred input type or automatic form submission. When the native Forms namespace is imported, qualify Craft.Blazor.Primitives.Label to distinguish it from the framework generic Label component.
 Preserve native label association, element roles and boolean attributes. The
 host remains responsible for accessible labels, keyboard behavior, validation
 and independently authorizing operations.

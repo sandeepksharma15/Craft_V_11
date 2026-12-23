@@ -1,0 +1,79 @@
+@namespace Craft.Catalog.Interactive.Components
+@using Craft.Blazor.Components
+@using Craft.Blazor.MudBlazor
+@using Craft.HttpServices.Models
+@using Craft.HttpServices.Services
+@using Craft.QuerySpec
+@using Mapster
+@using MudBlazor
+@using MapsterMapper
+@using Microsoft.AspNetCore.Components.Forms
+@using Microsoft.AspNetCore.Components.Web
+@implements IDisposable
+
+<MudThemeProvider />
+<section aria-label="Optional component example">
+    <h2>Optional component example</h2>
+    <p>Local demonstration data</p>
+    <Stack Gap="8">
+        <Row Gap="8" Wrap="true">
+            <button type="button" @onclick="Filter">Filter Alpha</button>
+            <button type="button" @onclick="Sort">Sort descending</button>
+            <button type="button" @onclick="Reset">Reset query</button>
+        </Row>
+        <div data-testid="demo-table">
+            <MudQueryTable T="ControlDemoItem" Service="@_service" Query="@_query" @ref="_table">
+                <HeaderContent><th scope="col">Name</th></HeaderContent>
+                <RowTemplate Context="item"><td>@item.Name</td></RowTemplate>
+            </MudQueryTable>
+        </div>
+        <div data-testid="demo-cards">
+            <MudQueryCards T="ControlDemoItem" Service="@_service" Query="@_query" @ref="_cards">
+                <ItemTemplate Context="item"><span>@item.Name</span></ItemTemplate>
+            </MudQueryCards>
+        </div>
+        <MudEditor TModel="ControlDemoInput" TResponse="ControlDemoItem" Model="@_input" Submit="CreateAsync" Saved="CreatedAsync">
+            <Fields Context="input">
+                <label for="demo-product">Product name</label>
+                <InputText id="demo-product" @bind-Value="input.Name" />
+            </Fields>
+        </MudEditor>
+        <p data-testid="demo-saved">@_saved</p>
+    </Stack>
+</section>
+
+@code {
+    private readonly HttpClient _client = new(new ControlDemoHandler()) { BaseAddress = new Uri("https://example.test/") };
+    private HttpQueryService<ControlDemoItem, ControlDemoInput, ControlDemoInput, int> _service = default!;
+    private CrudOperations<ControlDemoItem, ControlDemoInput, ControlDemoInput, int> _crud = default!;
+    private MudQueryTable<ControlDemoItem>? _table;
+    private MudQueryCards<ControlDemoItem>? _cards;
+    private QueryRequest _query = new() { PageSize = 2 };
+    private ControlDemoInput _input = new();
+    private string _saved = string.Empty;
+
+    protected override void OnInitialized()
+    {
+        _service = new(_client, "items", new Mapper(new TypeAdapterConfig()));
+        _crud = new(_service);
+    }
+
+    private void Filter() => _query = new QueryBuilder<ControlDemoItem>()
+        .Where(item => item.Name, "Alpha", Craft.QuerySpec.FilterOperator.Contains).SetPage(1, 2).Build();
+    private void Sort() => _query = new QueryBuilder<ControlDemoItem>()
+        .OrderBy(item => item.Name, descending: true).SetPage(1, 2).Build();
+    private void Reset() => _query = new() { PageSize = 2 };
+
+    private Task<HttpResult<ControlDemoItem>> CreateAsync(ControlDemoInput model, CancellationToken cancellationToken)
+        => _crud.CreateAsync(model, cancellationToken);
+
+    private async Task CreatedAsync(ControlDemoItem item)
+    {
+        _saved = item.Name;
+        _input = new();
+        if (_table is not null) await _table.ReloadAsync();
+        if (_cards is not null) await _cards.ReloadAsync();
+    }
+
+    public void Dispose() => _client.Dispose();
+}

@@ -94,4 +94,7 @@ for stable constants and a permission manifest. Native Identity role-only applic
 presentation-only capability view using the existing compact snapshot. Native role-only
 applications can use framework authorization without it. The Catalog TestServer
 includes static SSR, Interactive Server and WebAssembly cookie/antiforgery examples.
-The next P3 milestones expand semantic primitives before higher-level controls or optional MudBlazor.
+[Craft.Blazor.Components](Source/UI/Craft.Blazor.Components/README.md) offers optional native layout, state and paging controls.
+[Craft.Blazor.MudBlazor](Source/UI/Craft.Blazor.MudBlazor/README.md) adds opt-in typed query tables/cards and validated editors with explicit concurrency-aware CRUD. The primitive layer has no dependency on either project.
+
+The next P3 milestone is P3.4, application-specific permission-aware navigation and administrative screens.

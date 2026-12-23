@@ -1,0 +1,22 @@
+@typeparam T
+@inherits QueryViewBase<T>
+
+<ContentState State="@View.State" Retry="ReloadAsync">
+    <MudGrid>
+        @foreach (T item in View.Page!.Items)
+        {
+            <MudItem xs="12" sm="6" md="4" @key="@ItemKey?.Invoke(item)">
+                <MudCard><MudCardContent>@ItemTemplate(item)</MudCardContent></MudCard>
+            </MudItem>
+        }
+    </MudGrid>
+</ContentState>
+@if (View.Page is { } page)
+{
+    <Pager Pagination="@(page.Pagination)" PageChanged="ChangePageAsync" />
+}
+
+@code {
+    [Parameter, EditorRequired] public RenderFragment<T> ItemTemplate { get; set; } = default!;
+    [Parameter] public Func<T, object>? ItemKey { get; set; }
+}

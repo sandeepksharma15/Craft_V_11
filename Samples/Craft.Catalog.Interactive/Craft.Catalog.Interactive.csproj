@@ -13,6 +13,8 @@
     <PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly" Version="11.0.1" />
     <PackageReference Include="Microsoft.AspNetCore.Components.Authorization" Version="11.0.1" />
     <ProjectReference Include="../../Source/UI/Craft.Blazor/Craft.Blazor.csproj" />
+    <ProjectReference Include="../../Source/UI/Craft.Blazor.Components/Craft.Blazor.Components.csproj" />
+    <ProjectReference Include="../../Source/UI/Craft.Blazor.MudBlazor/Craft.Blazor.MudBlazor.csproj" />
     <ProjectReference Include="../../Source/UI/Craft.Blazor.Primitives/Craft.Blazor.Primitives.csproj" />
     <ProjectReference Include="../../Source/UI/Craft.Permissions.Blazor/Craft.Permissions.Blazor.csproj" />
     <ProjectReference Include="../../Source/Web/Craft.HttpServices/Craft.HttpServices.csproj" />

@@ -1,0 +1,37 @@
+@switch (State)
+{
+    case ViewState.Loading:
+        <div role="status" aria-live="polite">
+            @if (LoadingContent is null) { <span>Loading…</span> }
+            else { @LoadingContent }
+        </div>
+        break;
+    case ViewState.Ready:
+        @ChildContent
+        break;
+    case ViewState.Empty:
+        <div role="status">
+            @if (EmptyContent is null) { <span>No items.</span> }
+            else { @EmptyContent }
+        </div>
+        break;
+    case ViewState.Error:
+        <div role="alert">
+            @if (ErrorContent is null) { <span>Unable to load items.</span> }
+            else { @ErrorContent }
+        </div>
+        @if (Retry.HasDelegate)
+        {
+            <button type="button" @onclick="Retry">Retry</button>
+        }
+        break;
+}
+
+@code {
+    [Parameter] public ViewState State { get; set; } = ViewState.Ready;
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+    [Parameter] public RenderFragment? LoadingContent { get; set; }
+    [Parameter] public RenderFragment? EmptyContent { get; set; }
+    [Parameter] public RenderFragment? ErrorContent { get; set; }
+    [Parameter] public EventCallback Retry { get; set; }
+}

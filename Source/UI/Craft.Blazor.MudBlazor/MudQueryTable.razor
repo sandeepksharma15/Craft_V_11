@@ -1,0 +1,24 @@
+@typeparam T
+@inherits QueryViewBase<T>
+
+<ContentState State="@View.State" Retry="ReloadAsync">
+    <MudSimpleTable>
+        <thead><tr>@HeaderContent</tr></thead>
+        <tbody>
+            @foreach (T item in View.Page!.Items)
+            {
+                <tr @key="@ItemKey?.Invoke(item)">@RowTemplate(item)</tr>
+            }
+        </tbody>
+    </MudSimpleTable>
+</ContentState>
+@if (View.Page is { } page)
+{
+    <Pager Pagination="@(page.Pagination)" PageChanged="ChangePageAsync" />
+}
+
+@code {
+    [Parameter, EditorRequired] public RenderFragment? HeaderContent { get; set; }
+    [Parameter, EditorRequired] public RenderFragment<T> RowTemplate { get; set; } = default!;
+    [Parameter] public Func<T, object>? ItemKey { get; set; }
+}

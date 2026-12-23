@@ -48,7 +48,10 @@ def verify(origin, password):
             expect(raw).to_be_focused()
             page.get_by_role("button", name="Validate name").click()
             expect(page.get_by_text("The Name field is required.")).to_be_visible()
-            page.get_by_label("Validated name", exact=True).fill("Catalogue")
+            validated = page.get_by_label("Validated name", exact=True)
+            validated.fill("Catalogue")
+            validated.press("Tab")
+            expect(page.get_by_text("The Name field is required.")).to_have_count(0)
             page.get_by_role("button", name="Validate name").click()
             expect(page.get_by_test_id("validated-value")).to_have_text("Catalogue")
             original_url = page.url

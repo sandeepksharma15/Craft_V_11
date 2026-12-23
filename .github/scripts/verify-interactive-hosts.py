@@ -34,7 +34,10 @@ def verify(origin, password):
             expect(page.get_by_test_id("render-location")).to_have_text(mode, timeout=90_000)
             expect(page.get_by_role("status")).to_have_text("Access refreshed.", timeout=90_000)
             expect(page.get_by_text("Native reader role available")).to_be_visible()
-            page.get_by_role("button", name="Approve product").click()
+            with page.expect_response(lambda response: response.url == origin + "/browser/api/main/approve"
+                                      and response.request.method == "POST") as approval:
+                page.get_by_role("button", name="Approve product").click()
+            assert approval.value.status == 204, f"{mode} approval returned {approval.value.status}"
             expect(page.get_by_role("status")).to_have_text("Approval accepted.")
             print(f"{mode}: native role, permission snapshot and antiforgery-protected API action passed", flush=True)
             return page

@@ -10,7 +10,7 @@ Add a project/package reference and import the namespace once in `_Imports.razor
 @using Craft.Blazor.Primitives
 ```
 
-The P3.3.1 foundation includes representative container and void elements:
+The semantic catalogue includes native app-content container and void elements:
 
 ```razor
 <Section class="catalog" aria-label="Products">
@@ -25,7 +25,13 @@ The P3.3.1 foundation includes representative container and void elements:
 </Section>
 ```
 
-Available now: `Br`, `Div`, `H1`, `Hr`, `Img`, `P`, `Section`, `Span`.
+The catalogue covers document sections, text, lists, tables, native forms,
+media, disclosure and other app-content elements; see `Elements/elements.json`
+for the full list. Document-level elements (including head metadata), executable
+script/style, template/slot, obsolete elements and SVG/MathML remain native
+markup. Raw-text and specialized elements such as textarea/iframe should not
+contain interactive child components; use native APIs for those specialized
+behaviors.
 Each renders one corresponding HTML element; no extra element, class, role,
 inline style, default ID or hidden state. Use standard HTML attribute names
 (`class`, `id`, `style`, `aria-*`, `data-*`, etc.).

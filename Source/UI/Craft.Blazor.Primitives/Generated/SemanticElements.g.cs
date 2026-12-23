@@ -2,9 +2,134 @@
 
 namespace Craft.Blazor.Primitives;
 
+public sealed class A : ContainerElement
+{
+    protected override string TagName => "a";
+}
+
+public sealed class Abbr : ContainerElement
+{
+    protected override string TagName => "abbr";
+}
+
+public sealed class Address : ContainerElement
+{
+    protected override string TagName => "address";
+}
+
+public sealed class Area : HtmlElement
+{
+    protected override string TagName => "area";
+}
+
+public sealed class Article : ContainerElement
+{
+    protected override string TagName => "article";
+}
+
+public sealed class Aside : ContainerElement
+{
+    protected override string TagName => "aside";
+}
+
+public sealed class Audio : ContainerElement
+{
+    protected override string TagName => "audio";
+}
+
+public sealed class B : ContainerElement
+{
+    protected override string TagName => "b";
+}
+
+public sealed class Bdi : ContainerElement
+{
+    protected override string TagName => "bdi";
+}
+
+public sealed class Bdo : ContainerElement
+{
+    protected override string TagName => "bdo";
+}
+
+public sealed class Blockquote : ContainerElement
+{
+    protected override string TagName => "blockquote";
+}
+
 public sealed class Br : HtmlElement
 {
     protected override string TagName => "br";
+}
+
+public sealed class Button : ContainerElement
+{
+    protected override string TagName => "button";
+}
+
+public sealed class Canvas : ContainerElement
+{
+    protected override string TagName => "canvas";
+}
+
+public sealed class Caption : ContainerElement
+{
+    protected override string TagName => "caption";
+}
+
+public sealed class Cite : ContainerElement
+{
+    protected override string TagName => "cite";
+}
+
+public sealed class Code : ContainerElement
+{
+    protected override string TagName => "code";
+}
+
+public sealed class Col : HtmlElement
+{
+    protected override string TagName => "col";
+}
+
+public sealed class Colgroup : ContainerElement
+{
+    protected override string TagName => "colgroup";
+}
+
+public sealed class Data : ContainerElement
+{
+    protected override string TagName => "data";
+}
+
+public sealed class Datalist : ContainerElement
+{
+    protected override string TagName => "datalist";
+}
+
+public sealed class Dd : ContainerElement
+{
+    protected override string TagName => "dd";
+}
+
+public sealed class Del : ContainerElement
+{
+    protected override string TagName => "del";
+}
+
+public sealed class Details : ContainerElement
+{
+    protected override string TagName => "details";
+}
+
+public sealed class Dfn : ContainerElement
+{
+    protected override string TagName => "dfn";
+}
+
+public sealed class Dialog : ContainerElement
+{
+    protected override string TagName => "dialog";
 }
 
 public sealed class Div : ContainerElement
@@ -12,9 +137,89 @@ public sealed class Div : ContainerElement
     protected override string TagName => "div";
 }
 
+public sealed class Dl : ContainerElement
+{
+    protected override string TagName => "dl";
+}
+
+public sealed class Dt : ContainerElement
+{
+    protected override string TagName => "dt";
+}
+
+public sealed class Em : ContainerElement
+{
+    protected override string TagName => "em";
+}
+
+public sealed class Embed : HtmlElement
+{
+    protected override string TagName => "embed";
+}
+
+public sealed class Fieldset : ContainerElement
+{
+    protected override string TagName => "fieldset";
+}
+
+public sealed class Figcaption : ContainerElement
+{
+    protected override string TagName => "figcaption";
+}
+
+public sealed class Figure : ContainerElement
+{
+    protected override string TagName => "figure";
+}
+
+public sealed class Footer : ContainerElement
+{
+    protected override string TagName => "footer";
+}
+
+public sealed class Form : ContainerElement
+{
+    protected override string TagName => "form";
+}
+
 public sealed class H1 : ContainerElement
 {
     protected override string TagName => "h1";
+}
+
+public sealed class H2 : ContainerElement
+{
+    protected override string TagName => "h2";
+}
+
+public sealed class H3 : ContainerElement
+{
+    protected override string TagName => "h3";
+}
+
+public sealed class H4 : ContainerElement
+{
+    protected override string TagName => "h4";
+}
+
+public sealed class H5 : ContainerElement
+{
+    protected override string TagName => "h5";
+}
+
+public sealed class H6 : ContainerElement
+{
+    protected override string TagName => "h6";
+}
+
+public sealed class Header : ContainerElement
+{
+    protected override string TagName => "header";
+}
+
+public sealed class Hgroup : ContainerElement
+{
+    protected override string TagName => "hgroup";
 }
 
 public sealed class Hr : HtmlElement
@@ -22,9 +227,99 @@ public sealed class Hr : HtmlElement
     protected override string TagName => "hr";
 }
 
+public sealed class I : ContainerElement
+{
+    protected override string TagName => "i";
+}
+
+public sealed class Iframe : ContainerElement
+{
+    protected override string TagName => "iframe";
+}
+
 public sealed class Img : HtmlElement
 {
     protected override string TagName => "img";
+}
+
+public sealed class Input : HtmlElement
+{
+    protected override string TagName => "input";
+}
+
+public sealed class Ins : ContainerElement
+{
+    protected override string TagName => "ins";
+}
+
+public sealed class Kbd : ContainerElement
+{
+    protected override string TagName => "kbd";
+}
+
+public sealed class Label : ContainerElement
+{
+    protected override string TagName => "label";
+}
+
+public sealed class Legend : ContainerElement
+{
+    protected override string TagName => "legend";
+}
+
+public sealed class Li : ContainerElement
+{
+    protected override string TagName => "li";
+}
+
+public sealed class Main : ContainerElement
+{
+    protected override string TagName => "main";
+}
+
+public sealed class Map : ContainerElement
+{
+    protected override string TagName => "map";
+}
+
+public sealed class Mark : ContainerElement
+{
+    protected override string TagName => "mark";
+}
+
+public sealed class Menu : ContainerElement
+{
+    protected override string TagName => "menu";
+}
+
+public sealed class Meter : ContainerElement
+{
+    protected override string TagName => "meter";
+}
+
+public sealed class Nav : ContainerElement
+{
+    protected override string TagName => "nav";
+}
+
+public sealed class Ol : ContainerElement
+{
+    protected override string TagName => "ol";
+}
+
+public sealed class Optgroup : ContainerElement
+{
+    protected override string TagName => "optgroup";
+}
+
+public sealed class Option : ContainerElement
+{
+    protected override string TagName => "option";
+}
+
+public sealed class Output : ContainerElement
+{
+    protected override string TagName => "output";
 }
 
 public sealed class P : ContainerElement
@@ -32,12 +327,172 @@ public sealed class P : ContainerElement
     protected override string TagName => "p";
 }
 
+public sealed class Picture : ContainerElement
+{
+    protected override string TagName => "picture";
+}
+
+public sealed class Pre : ContainerElement
+{
+    protected override string TagName => "pre";
+}
+
+public sealed class Progress : ContainerElement
+{
+    protected override string TagName => "progress";
+}
+
+public sealed class Q : ContainerElement
+{
+    protected override string TagName => "q";
+}
+
+public sealed class Rp : ContainerElement
+{
+    protected override string TagName => "rp";
+}
+
+public sealed class Rt : ContainerElement
+{
+    protected override string TagName => "rt";
+}
+
+public sealed class Ruby : ContainerElement
+{
+    protected override string TagName => "ruby";
+}
+
+public sealed class S : ContainerElement
+{
+    protected override string TagName => "s";
+}
+
+public sealed class Samp : ContainerElement
+{
+    protected override string TagName => "samp";
+}
+
+public sealed class Search : ContainerElement
+{
+    protected override string TagName => "search";
+}
+
 public sealed class Section : ContainerElement
 {
     protected override string TagName => "section";
 }
 
+public sealed class Select : ContainerElement
+{
+    protected override string TagName => "select";
+}
+
+public sealed class Small : ContainerElement
+{
+    protected override string TagName => "small";
+}
+
+public sealed class Source : HtmlElement
+{
+    protected override string TagName => "source";
+}
+
 public sealed class Span : ContainerElement
 {
     protected override string TagName => "span";
+}
+
+public sealed class Strong : ContainerElement
+{
+    protected override string TagName => "strong";
+}
+
+public sealed class Sub : ContainerElement
+{
+    protected override string TagName => "sub";
+}
+
+public sealed class Summary : ContainerElement
+{
+    protected override string TagName => "summary";
+}
+
+public sealed class Sup : ContainerElement
+{
+    protected override string TagName => "sup";
+}
+
+public sealed class Table : ContainerElement
+{
+    protected override string TagName => "table";
+}
+
+public sealed class Tbody : ContainerElement
+{
+    protected override string TagName => "tbody";
+}
+
+public sealed class Td : ContainerElement
+{
+    protected override string TagName => "td";
+}
+
+public sealed class Textarea : ContainerElement
+{
+    protected override string TagName => "textarea";
+}
+
+public sealed class Tfoot : ContainerElement
+{
+    protected override string TagName => "tfoot";
+}
+
+public sealed class Th : ContainerElement
+{
+    protected override string TagName => "th";
+}
+
+public sealed class Thead : ContainerElement
+{
+    protected override string TagName => "thead";
+}
+
+public sealed class Time : ContainerElement
+{
+    protected override string TagName => "time";
+}
+
+public sealed class Tr : ContainerElement
+{
+    protected override string TagName => "tr";
+}
+
+public sealed class Track : HtmlElement
+{
+    protected override string TagName => "track";
+}
+
+public sealed class U : ContainerElement
+{
+    protected override string TagName => "u";
+}
+
+public sealed class Ul : ContainerElement
+{
+    protected override string TagName => "ul";
+}
+
+public sealed class Var : ContainerElement
+{
+    protected override string TagName => "var";
+}
+
+public sealed class Video : ContainerElement
+{
+    protected override string TagName => "video";
+}
+
+public sealed class Wbr : HtmlElement
+{
+    protected override string TagName => "wbr";
 }

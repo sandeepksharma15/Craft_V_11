@@ -106,3 +106,17 @@ changes, missing/deleted products and cross-tenant isolation. This deliberately 
 versioned cache-aside without adding repository interceptors or automatically caching requests.
 See [Craft.Cache](../../Source/Infrastructure/Craft.Cache/README.md) for the native
 distributed provider option and explicit invalidation boundaries.
+
+## File storage (P2.3)
+
+The [file routes](Controllers/FileEndpoints.cs) demonstrate a raw stream body and a private
+local directory selected by the host. The same tenant membership policy protects upload,
+metadata, download and delete; other-tenant IDs return 404. Upload via
+`POST /api/v1/catalog/files?fileName=report.txt` with an octet-stream body, retrieve metadata at
+`GET /api/v1/catalog/files/{id}/metadata`, download the attachment with `GET /api/v1/catalog/files/{id}`
+and delete the object with `DELETE /api/v1/catalog/files/{id}`. The sample allows only .txt and .pdf
+names, up to 1 MiB actual bytes, with no inline rendering. File names/extensions are not content
+inspection. The in-process host creates a unique temporary storage root and cleans it at disposal.
+No production identity, malware scanning, storage quota, multipart or resumable upload is implied.
+See [Craft.Files](../../Source/Infrastructure/Craft.Files/README.md) for stream ownership,
+provider/deployment constraints and registration.

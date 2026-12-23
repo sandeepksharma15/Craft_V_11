@@ -81,3 +81,10 @@ if (refs != {"Craft.Core"} or packages != {"Microsoft.Extensions.Caching.Memory"
         or tree.findall(".//FrameworkReference")):
     raise SystemExit("Craft.Cache must stay independent of EF, ASP.NET, Redis and other Craft integrations")
 print("Craft.Cache: boundary verified")
+
+files = source / "Infrastructure/Craft.Files/Craft.Files.csproj"
+tree = ET.parse(files)
+refs = {(files.parent / ref.attrib["Include"]).resolve().stem for ref in tree.findall(".//ProjectReference")}
+if refs != {"Craft.Core"} or tree.findall(".//PackageReference") or tree.findall(".//FrameworkReference"):
+    raise SystemExit("Craft.Files must remain independent of ASP.NET, EF, Blazor and cloud libraries")
+print("Craft.Files: boundary verified")

@@ -232,6 +232,22 @@ jobs:
             --coverlet-include "[Craft.Cache]*"
           python3 .github/scripts/verify-cache-coverage.py artifacts/cache-coverage
 
+      - name: Verify file storage coverage
+        run: |
+          dotnet test --project Tests/Infrastructure/Craft.Files.Tests/Craft.Files.Tests.csproj --configuration Release --no-build \
+            --coverlet --results-directory artifacts/files-coverage --coverlet-output-format cobertura \
+            --coverlet-include "[Craft.Files]*"
+          python3 .github/scripts/verify-files-coverage.py artifacts/files-coverage
+
+      - name: Upload file storage coverage
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: files-coverage-${{ matrix.os }}
+          path: artifacts/files-coverage/**/coverage.*.xml
+          if-no-files-found: error
+          retention-days: 7
+
       - name: Upload cache coverage
         if: always()
         uses: actions/upload-artifact@v7
@@ -443,6 +459,8 @@ jobs:
         run: dotnet build Source/Core/Craft.Domain/Craft.Domain.csproj --configuration Release -p:CraftDefaultKeyType=System.Guid
       - name: Build durable security with GUID default keys
         run: dotnet build Source/Data/Craft.IdentityEF.Security/Craft.IdentityEF.Security.csproj --configuration Release -p:CraftDefaultKeyType=System.Guid
+      - name: Test files with GUID default keys
+        run: dotnet test --project Tests/Infrastructure/Craft.Files.Tests/Craft.Files.Tests.csproj --configuration Release -p:CraftDefaultKeyType=System.Guid
       - name: Build cache with GUID default keys
         run: dotnet build Source/Infrastructure/Craft.Cache/Craft.Cache.csproj --configuration Release -p:CraftDefaultKeyType=System.Guid
 

@@ -36,14 +36,16 @@ public sealed class CatalogSession : IAsyncDisposable
     private readonly SqliteConnection _connection;
     private readonly SqliteConnection _securityConnection;
     private readonly IHost _host;
+    private readonly string _fileRoot;
 
     #endregion
 
     #region Constructors
 
-    private CatalogSession(IHost host, SqliteConnection connection, SqliteConnection securityConnection, bool authenticated)
+    private CatalogSession(IHost host, SqliteConnection connection, SqliteConnection securityConnection, string fileRoot, bool authenticated)
     {
         _host = host;
+        _fileRoot = fileRoot;
         _connection = connection;
         _securityConnection = securityConnection;
         Client = host.GetTestClient();
@@ -73,6 +75,7 @@ public sealed class CatalogSession : IAsyncDisposable
         SqliteConnection connection = new("Data Source=:memory:");
         SqliteConnection securityConnection = new($"Data Source=catalog-security-{Guid.NewGuid():N};Mode=Memory;Cache=Shared");
         IHost? host = null;
+        string fileRoot = Path.Combine(Path.GetTempPath(), "craft-catalog-files-" + Guid.NewGuid().ToString("N"));
 
         try
         {
@@ -84,7 +87,7 @@ public sealed class CatalogSession : IAsyncDisposable
                 .ConfigureLogging(logging => logging.AddConsole().SetMinimumLevel(LogLevel.Error))
                 .ConfigureWebHost(web => web.UseTestServer()
                     .ConfigureServices((context, services) =>
-                        ConfigureServices(services, context.Configuration, connection, securityConnection.ConnectionString))
+                        ConfigureServices(services, context.Configuration, connection, securityConnection.ConnectionString, fileRoot))
                     .Configure(app =>
                     {
                         app.UseExceptionHandler();
@@ -98,6 +101,7 @@ public sealed class CatalogSession : IAsyncDisposable
                             endpoints.MapControllers();
                             endpoints.MapCraftSecurityEndpoints();
                             endpoints.MapCatalogQuotes();
+                            endpoints.MapCatalogFiles();
                             endpoints.MapOpenApi().RequireAuthorization();
                         });
                     }))
@@ -108,22 +112,26 @@ public sealed class CatalogSession : IAsyncDisposable
             await context.Database.MigrateAsync(cancellationToken);
             await SeedSecurityAsync(scope.ServiceProvider, cancellationToken);
 
-            return new CatalogSession(host, connection, securityConnection, authenticated);
+            return new CatalogSession(host, connection, securityConnection, fileRoot, authenticated);
         }
         catch
         {
             host?.Dispose();
             await connection.DisposeAsync();
             await securityConnection.DisposeAsync();
+            if (Directory.Exists(fileRoot))
+                Directory.Delete(fileRoot, recursive: true);
             throw;
         }
     }
 
-    private static void ConfigureServices(IServiceCollection services, IConfiguration configuration, SqliteConnection connection, string securityConnection)
+    private static void ConfigureServices(IServiceCollection services, IConfiguration configuration, SqliteConnection connection, string securityConnection, string fileRoot)
     {
         services.AddHttpContextAccessor();
         services.AddCraftHttpTenancy<long>("catalog_tenant");
         services.AddCraftMemoryCache("reference-catalog").AddCraftTenantCache<long>();
+        services.AddCraftTenantLocalFiles<long>(fileRoot, options => options.UploadTypes.Add("documents",
+            new() { MaximumBytes = 1024 * 1024, AllowedExtensions = [".txt", ".pdf"] }));
         services.AddCraftIdentitySecurity<CatalogSecurityContext, CraftUser<long>, CraftRole<long>, long, long>(
             options => options.UseSqlite(securityConnection), options =>
             {
@@ -188,6 +196,8 @@ public sealed class CatalogSession : IAsyncDisposable
             _host.Dispose();
             await _connection.DisposeAsync();
             await _securityConnection.DisposeAsync();
+            if (Directory.Exists(_fileRoot))
+                Directory.Delete(_fileRoot, recursive: true);
         }
     }
 

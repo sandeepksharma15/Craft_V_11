@@ -1,0 +1,49 @@
+@namespace Craft.Blazor.Primitives.Tests
+@using Craft.Blazor.Primitives
+@using Microsoft.AspNetCore.Components
+
+<Fragment>
+    <If Condition="@Condition">
+        <Then><P>yes</P></Then>
+        <Else><P>no</P></Else>
+    </If>
+    <If Condition="@Condition"><Span>short</Span></If>
+    <Unless Condition="@Condition"><Span>unless</Span></Unless>
+    <For Start="@Start" EndExclusive="@EndExclusive" Step="@Step" Context="index">
+        <Span>@index</Span>
+    </For>
+    <ForEach Items="@Items" Context="item">
+        <ItemTemplate><P @key="item">@item</P></ItemTemplate>
+        <EmptyContent><P>empty</P></EmptyContent>
+    </ForEach>
+    <Switch Value="@Selection" Cases="@Cases">
+        <DefaultContent><P>default</P></DefaultContent>
+    </Switch>
+</Fragment>
+
+@code {
+    [Parameter]
+    public bool Condition { get; set; }
+
+    [Parameter]
+    public int Start { get; set; }
+
+    [Parameter]
+    public int EndExclusive { get; set; } = 3;
+
+    [Parameter]
+    public int Step { get; set; } = 1;
+
+    [Parameter]
+    public IEnumerable<string>? Items { get; set; }
+
+    [Parameter]
+    public string? Selection { get; set; }
+
+    private IReadOnlyList<SwitchCase<string?>> Cases =>
+    [
+        new("one", @<P>first</P>),
+        new("one", @<P>duplicate</P>),
+        new(null, @<P>null</P>)
+    ];
+}

@@ -12,6 +12,18 @@
     <Img src="/images/product.svg" alt="Product" loading="lazy" />
     <Br />
     <Hr />
+    <Table aria-label="Inventory">
+        <Caption>Inventory</Caption>
+        <Thead><Tr><Th scope="col">Product</Th></Tr></Thead>
+        <Tbody><Tr><Td>Keyboard</Td></Tr></Tbody>
+    </Table>
+    <Form action="/catalog" method="post">
+        <Label for="product-name">Name</Label>
+        <Input id="product-name" name="name" required />
+        <Select name="category"><Option value="music">Music</Option></Select>
+        <Button type="submit">Save</Button>
+    </Form>
+    <Details><Summary>More</Summary><P>Details</P></Details>
 </Section>
 
 @code {

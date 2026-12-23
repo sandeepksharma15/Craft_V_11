@@ -1,0 +1,46 @@
+@namespace Craft.Catalog.Interactive.Components
+@using Craft.Blazor.Primitives
+@using Microsoft.AspNetCore.Components
+@using Microsoft.AspNetCore.Components.Web
+
+<Section aria-label="Declarative flow example">
+    <H2>Declarative flow</H2>
+    <Button type="button" @onclick="Reverse">Reverse items</Button>
+    <Div data-testid="keyed-items">
+        <ForEach Items="@_items" Context="item">
+            <ItemTemplate>
+                <Div @key="item">
+                    <Label for="@($"flow-{item}")">@item</Label>
+                    <Input id="@($"flow-{item}")" />
+                </Div>
+            </ItemTemplate>
+            <EmptyContent><P>No items</P></EmptyContent>
+        </ForEach>
+    </Div>
+    <Div data-testid="numeric-range">
+        <For EndExclusive="3" Context="index"><Span>@index</Span></For>
+    </Div>
+    <Button type="button" @onclick="Advance">Next case</Button>
+    <Fragment>
+        <If Condition="@(_state == 0)"><P data-testid="if-branch">Initial</P></If>
+        <Unless Condition="@(_state == 0)"><P data-testid="unless-branch">Advanced</P></Unless>
+        <Switch Value="@_state" Cases="@Cases">
+            <DefaultContent><P data-testid="switch-branch">Default</P></DefaultContent>
+        </Switch>
+    </Fragment>
+</Section>
+
+@code {
+    private readonly List<string> _items = ["Alpha", "Beta"];
+    private int _state;
+
+    private IReadOnlyList<SwitchCase<int>> Cases =>
+    [
+        new(0, @<P data-testid="switch-branch">First</P>),
+        new(1, @<P data-testid="switch-branch">Second</P>)
+    ];
+
+    private void Reverse() => _items.Reverse();
+
+    private void Advance() => _state = (_state + 1) % 3;
+}

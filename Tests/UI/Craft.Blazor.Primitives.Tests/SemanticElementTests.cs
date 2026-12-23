@@ -9,12 +9,25 @@ namespace Craft.Blazor.Primitives.Tests;
 
 public sealed class SemanticElementTests
 {
+    public static TheoryData<Type, string> Containers => Elements<ContainerElement>();
+
+    public static TheoryData<Type, string> Voids => Elements<HtmlElement>(voidOnly: true);
+
+    private static TheoryData<Type, string> Elements<TElement>(bool voidOnly = false)
+    {
+        TheoryData<Type, string> data = new();
+
+        foreach (Type type in typeof(HtmlElement).Assembly.GetTypes()
+            .Where(type => !type.IsAbstract && typeof(TElement).IsAssignableFrom(type)
+                && (!voidOnly || !typeof(ContainerElement).IsAssignableFrom(type)))
+            .OrderBy(type => type.Name, StringComparer.Ordinal))
+            data.Add(type, type.Name.ToLowerInvariant());
+
+        return data;
+    }
+
     [Theory]
-    [InlineData(typeof(Div), "div")]
-    [InlineData(typeof(H1), "h1")]
-    [InlineData(typeof(P), "p")]
-    [InlineData(typeof(Section), "section")]
-    [InlineData(typeof(Span), "span")]
+    [MemberData(nameof(Containers))]
     public async Task Container_RendersOnlyNativeElementAndEncodedContent(Type component, string tag)
     {
         Dictionary<string, object?> parameters = new()
@@ -30,9 +43,7 @@ public sealed class SemanticElementTests
     }
 
     [Theory]
-    [InlineData(typeof(Br), "br")]
-    [InlineData(typeof(Hr), "hr")]
-    [InlineData(typeof(Img), "img")]
+    [MemberData(nameof(Voids))]
     public async Task VoidElement_RendersNativeVoidTagWithoutChildContent(Type component, string tag)
     {
         Dictionary<string, object?> parameters = new() { ["id"] = "example" };
@@ -63,6 +74,13 @@ public sealed class SemanticElementTests
         Assert.Contains(hidden ? "<p hidden>Description</p>" : "<p>Description</p>", compact);
         Assert.Contains("<a href=\"/catalog\">Native link</a></div>", compact);
         Assert.Matches("<img src=\"/images/product.svg\" alt=\"Product\" loading=\"lazy\"\\s*/?>", compact);
+        Assert.Contains("""<table aria-label="Inventory"><caption>Inventory</caption><thead><tr><th scope="col">Product</th></tr></thead><tbody><tr><td>Keyboard</td></tr></tbody></table>""", compact);
+        Assert.Contains("""<form action="/catalog" method="post">""", compact);
+        Assert.Contains("""<label for="product-name">Name</label>""", compact);
+        Assert.Matches("""<input id="product-name" name="name" required\s*/?>""", compact);
+        Assert.Contains("""<select name="category"><option value="music">Music</option></select>""", compact);
+        Assert.Contains("""<button type="submit">Save</button>""", compact);
+        Assert.Contains("<details><summary>More</summary><p>Details</p></details>", compact);
         Assert.EndsWith("</section>", compact);
     }
 

@@ -74,3 +74,12 @@ dotnet test --project Tests/Core/Craft.Domain.Tests/Craft.Domain.Tests.csproj --
 `coverlet.MTP` provides Cobertura and OpenCover reports. Each test application copies the shared `Tests/testconfig.json` beside its executable. Coverage includes Craft libraries, auto-properties, async methods and iterators; test infrastructure and explicitly generated or excluded code are omitted. Report filenames include timestamps. CI enforces the existing exception, extension and cross-platform utility coverage gates.
 
 The QuerySpec gate includes the core library and its repository, controller, HTTP client and test-stub integrations. See the [focused QuerySpec tests](Source/Core/Craft.QuerySpec/README.md#verification).
+
+### Optional fine-grained authorization
+
+[Craft.Permissions](Source/Security/Craft.Permissions/README.md) provides code-defined capabilities,
+scoped roles and small versioned UI snapshots without a persistence or web dependency.
+[Craft.Permissions.IdentityEF](Source/Data/Craft.Permissions.IdentityEF/README.md) adds global
+relational storage and delegated administration; [Craft.Permissions.AspNetCore](Source/Web/Craft.Permissions.AspNetCore/README.md)
+adds native endpoint enforcement and opt-in administration routes. Use the optional source generator
+for stable constants and a permission manifest. Native Identity role-only applications need none of these.

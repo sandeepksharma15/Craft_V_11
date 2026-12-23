@@ -23,6 +23,15 @@ internal sealed class CraftDataOptionsExtension(PersistenceFeature[] features) :
 
 public static class CraftDataOptionsExtensions
 {
+    /// <summary>Append one immutable feature without replacing other configured features.</summary>
+    public static DbContextOptionsBuilder AddCraftDataFeature(this DbContextOptionsBuilder options, PersistenceFeature feature)
+    {
+        ArgumentNullException.ThrowIfNull(options);
+        ArgumentNullException.ThrowIfNull(feature);
+        IReadOnlyList<PersistenceFeature> existing = options.Options.FindExtension<CraftDataOptionsExtension>()?.Features ?? [];
+        return options.UseCraftData([.. existing, feature]);
+    }
+
     public static DbContextOptionsBuilder UseCraftData(this DbContextOptionsBuilder options, params PersistenceFeature[] features)
     {
         ArgumentNullException.ThrowIfNull(options);

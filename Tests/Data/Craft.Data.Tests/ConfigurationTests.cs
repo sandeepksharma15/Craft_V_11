@@ -30,6 +30,24 @@ public class ConfigurationTests
     }
 
     [Fact]
+    public void AppendFeature_PreservesExistingFeaturesAndValidatesArguments()
+    {
+        DbContextOptionsBuilder<DataContext> options = new();
+        options.UseSqlite("Data Source=:memory:");
+        TenantFeature<string> tenant = new(new Tenant("a"));
+        SoftDeleteFeature softDelete = new();
+
+        Assert.Throws<ArgumentNullException>(() => CraftDataOptionsExtensions.AddCraftDataFeature(null!, tenant));
+        Assert.Throws<ArgumentNullException>(() => options.AddCraftDataFeature(null!));
+        Assert.Same(options, options.AddCraftDataFeature(tenant));
+        Assert.Same(options, options.AddCraftDataFeature(softDelete));
+        Assert.Throws<ArgumentException>(() => options.AddCraftDataFeature(new SoftDeleteFeature()));
+        using DataContext context = new(options.Options);
+        Assert.Same(tenant, context.Persistence.FindFeature<TenantFeature<string>>());
+        Assert.Same(softDelete, context.Persistence.FindFeature<SoftDeleteFeature>());
+    }
+
+    [Fact]
     public void Tenancy_RequiresEstablishedIdentityAndSnapshotsIt()
     {
         Assert.Throws<ArgumentNullException>(() => new TenantFeature<string>(null!));

@@ -121,7 +121,8 @@ Accepted direction, 30 October 2026: Craft.Core is independent of EF/ASP.NET. Ap
 - [x] P1.1: shared Craft.AspNetCore Result/Domain error policy, EF-specific 412 compatibility, explicit host policy examples and native OpenAPI in the catalog.
 - [x] P1.2: optional Craft.MultiTenant; explicit HTTP membership gate, tenant scope, database routing and catalog/provider isolation regression tests.
 - [x] P1.3: optional durable Identity/security integration; tenant memberships, refresh-session rotation/replay, access-token and family revocation; patched dependencies and reference catalog.
-- [ ] P1.4: permission contracts and tenant-aware server authorization, permission administration and consistent endpoint policy.
+- [x] P1.4: optional Craft.Permissions contracts, generator and compact snapshots; global EF authorization storage, scoped application/tenant roles, explicit catalog provisioning, delegated administration, native endpoint enforcement and Catalog migration/tests.
+- [ ] Permissions deployment: production bootstrap/recovery tooling, audit retention, provider migration review, monitoring and optional optimized authorization caching; Blazor controls and navigation remain P3.
 - [x] P1.5: optional password/authenticator sign-in, refresh and bearer-only logout routes; Identity lockout, uniform failure responses, endpoint throttling, durable security operation events and bounded retention cleanup.
 - [ ] Security operations: authorized account/tenant administration, authenticator enrollment/recovery and other MFA providers, distributed throttling/proxy and TLS hardening, audit retention/access policy, and production database migration/backup/recovery. Browser cookies/antiforgery and external OIDC remain separate.
 

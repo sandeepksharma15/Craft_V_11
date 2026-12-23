@@ -32,6 +32,7 @@
     <Project Path="Source/Data/Craft.Data.Extensions/Craft.Data.Extensions.csproj" />
     <Project Path="Source/Data/Craft.IdentityEF/Craft.IdentityEF.csproj" />
     <Project Path="Source/Data/Craft.IdentityEF.Security/Craft.IdentityEF.Security.csproj" />
+    <Project Path="Source/Data/Craft.Permissions.IdentityEF/Craft.Permissions.IdentityEF.csproj" />
   </Folder>
   <Folder Name="/Source/Infrastructure/">
     <Project Path="Source/Infrastructure/Craft.Cache/Craft.Cache.csproj" />
@@ -52,11 +53,14 @@
     <Project Path="Source/Security/Craft.CryptKey/Craft.CryptKey.csproj" />
     <Project Path="Source/Security/Craft.Identity/Craft.Identity.csproj" />
     <Project Path="Source/Security/Craft.Authentication/Craft.Authentication.csproj" />
+    <Project Path="Source/Security/Craft.Permissions/Craft.Permissions.csproj" />
+    <Project Path="Source/Security/Craft.Permissions.Generators/Craft.Permissions.Generators.csproj" />
   </Folder>
   <Folder Name="/Source/Web/">
     <Project Path="Source/Web/Craft.AspNetCore/Craft.AspNetCore.csproj" />
     <Project Path="Source/Web/Craft.HttpServices/Craft.HttpServices.csproj" />
     <Project Path="Source/Web/Craft.Controllers/Craft.Controllers.csproj" />
+    <Project Path="Source/Web/Craft.Permissions.AspNetCore/Craft.Permissions.AspNetCore.csproj" />
   </Folder>
   <Folder Name="/Tests/" />
   <Folder Name="/Tests/Core/">
@@ -92,6 +96,7 @@
     <Project Path="Tests/Security/Craft.CryptKey.Tests/Craft.CryptKey.Tests.csproj" />
     <Project Path="Tests/Security/Craft.Identity.Tests/Craft.Identity.Tests.csproj" />
     <Project Path="Tests/Security/Craft.Authentication.Tests/Craft.Authentication.Tests.csproj" />
+    <Project Path="Tests/Security/Craft.Permissions.Tests/Craft.Permissions.Tests.csproj" />
   </Folder>
   <Folder Name="/Tests/Web/">
     <Project Path="Tests/Web/Craft.AspNetCore.Tests/Craft.AspNetCore.Tests.csproj" />

@@ -218,6 +218,20 @@ jobs:
             --coverlet-include "[Craft.IdentityEF.Security]*"
           python3 .github/scripts/verify-identity-security-coverage.py artifacts/identity-security-coverage
 
+      - name: Verify permission coverage
+        run: |
+          dotnet test --project Tests/Security/Craft.Permissions.Tests/Craft.Permissions.Tests.csproj --configuration Release --no-build \
+            --coverlet --results-directory artifacts/permission-coverage --coverlet-output-format cobertura \
+            --coverlet-include "[Craft.Permissions]*" --coverlet-include "[Craft.Permissions.IdentityEF]*" --coverlet-include "[Craft.Permissions.Generators]*"
+          python3 .github/scripts/verify-permission-coverage.py artifacts/permission-coverage core
+
+      - name: Verify permission HTTP integration coverage
+        run: |
+          dotnet test --project Tests/Samples/Craft.Catalog.Tests/Craft.Catalog.Tests.csproj --configuration Release --no-build \
+            --coverlet --results-directory artifacts/permission-web-coverage --coverlet-output-format cobertura \
+            --coverlet-include "[Craft.Permissions.AspNetCore]*"
+          python3 .github/scripts/verify-permission-coverage.py artifacts/permission-web-coverage web
+
       - name: Verify configuration coverage
         run: |
           dotnet test --project Tests/Infrastructure/Craft.Configuration.Tests/Craft.Configuration.Tests.csproj --configuration Release --no-build \
@@ -594,6 +608,8 @@ jobs:
         run: dotnet test --project Tests/Infrastructure/Craft.Notifications.Tests/Craft.Notifications.Tests.csproj --configuration Release
       - name: Test SQL Server durable identity security
         run: dotnet test --project Tests/Data/Craft.IdentityEF.Security.Tests/Craft.IdentityEF.Security.Tests.csproj --configuration Release
+      - name: Test SQL Server permissions
+        run: dotnet test --project Tests/Security/Craft.Permissions.Tests/Craft.Permissions.Tests.csproj --configuration Release
 
   data-providers-postgresql:
     runs-on: ubuntu-latest
@@ -656,6 +672,13 @@ jobs:
         run: |
           export CRAFT_TEST_POSTGRESQL="Host=127.0.0.1;Port=5432;Database=craft_test_identity_security_postgresql;Username=craft;Password=$CRAFT_POSTGRESQL_TEST_PASSWORD;SSL Mode=Disable"
           dotnet test --project Tests/Data/Craft.IdentityEF.Security.Tests/Craft.IdentityEF.Security.Tests.csproj --configuration Release
+      - name: Test PostgreSQL permissions
+        env:
+          CRAFT_REQUIRE_POSTGRESQL: '1'
+        shell: bash
+        run: |
+          export CRAFT_TEST_POSTGRESQL="Host=127.0.0.1;Port=5432;Database=craft_test_permissions_postgresql;Username=craft;Password=$CRAFT_POSTGRESQL_TEST_PASSWORD;SSL Mode=Disable"
+          dotnet test --project Tests/Security/Craft.Permissions.Tests/Craft.Permissions.Tests.csproj --configuration Release
 
 
   cache-provider-redis:

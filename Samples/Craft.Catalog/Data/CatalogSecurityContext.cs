@@ -1,4 +1,5 @@
 using Craft.Identity.Models;
+using Craft.Permissions;
 using Craft.IdentityEF.Security;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Design;
@@ -11,5 +12,9 @@ public sealed class CatalogSecurityContext(DbContextOptions<CatalogSecurityConte
 public sealed class CatalogSecurityDesignTimeFactory : IDesignTimeDbContextFactory<CatalogSecurityContext>
 {
     public CatalogSecurityContext CreateDbContext(string[] args)
-        => new(new DbContextOptionsBuilder<CatalogSecurityContext>().UseSqlite("Data Source=catalog-security-design.db").Options);
+        {
+        DbContextOptionsBuilder<CatalogSecurityContext> options = new();
+        options.UseSqlite("Data Source=catalog-security-design.db").UseCraftPermissionStorage<CraftUser<long>, long, long>();
+        return new(options.Options);
+    }
 }

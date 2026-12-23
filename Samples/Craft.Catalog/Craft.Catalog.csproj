@@ -25,6 +25,9 @@
     <ProjectReference Include="../../Source/Web/Craft.HttpServices/Craft.HttpServices.csproj" />
     <ProjectReference Include="../../Source/Security/Craft.MultiTenant/Craft.MultiTenant.csproj" />
     <ProjectReference Include="../../Source/Data/Craft.IdentityEF.Security/Craft.IdentityEF.Security.csproj" />
+    <ProjectReference Include="../../Source/Data/Craft.Permissions.IdentityEF/Craft.Permissions.IdentityEF.csproj" />
+    <ProjectReference Include="../../Source/Web/Craft.Permissions.AspNetCore/Craft.Permissions.AspNetCore.csproj" />
+    <ProjectReference Include="../../Source/Security/Craft.Permissions.Generators/Craft.Permissions.Generators.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
     <ProjectReference Include="../../Source/Data/Craft.Outbox/Craft.Outbox.csproj" />
     <ProjectReference Include="../../Source/Security/Craft.Auditing/Craft.Auditing.csproj" />
   </ItemGroup>

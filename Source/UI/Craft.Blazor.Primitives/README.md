@@ -151,3 +151,17 @@ No separate OnClick alias, inferred input type or automatic form submission.
 Preserve native label association, element roles and boolean attributes. The
 host remains responsible for accessible labels, keyboard behavior, validation
 and independently authorizing operations.
+
+## Rendering and verification
+
+The xUnit v3 tests compare every generated component's native tag and
+attributes and exercise ordinary consumer markup, range limits, one-pass
+enumeration, typed branches, native event modifier output and a 500-row
+native/primitive table equivalence test. The table test logs both measured
+render times rather than enforcing a timing threshold on shared CI runners.
+It is not a general performance guarantee.
+
+The published Catalog browser smoke test exercises both actual interactive
+render modes, not simulated modes: event callbacks and modifiers, element
+focus, native EditForm validation, range rendering, branch changes and
+preservation of keyed input state when a collection is reordered.

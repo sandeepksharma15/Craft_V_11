@@ -164,6 +164,6 @@ Accepted direction, 30 October 2026: Craft.Core is independent of EF/ASP.NET. Ap
   - [x] P3.3.2: expand the semantic HTML catalogue in logical groups; preserve exact native tags, accessibility and void semantics. Do not invent markup or styles.
   - [x] P3.3.3: declarative flow primitives If, Unless, ForEach<T>, For (finite integer range with exclusive end and nonzero step), Switch<T> (typed first-match ordered cases and optional default, no mutable child registration), and Fragment. No DOM wrappers; native Razor remains available.
   - [x] P3.3.4: native event, element reference and form binding conventions, accessibility, native framework EditForm/InputBase compatibility; distinguish pure HTML from higher-level forms.
-  - [ ] P3.3.5: comprehensive rendering equivalence, performance and both Interactive Server/WebAssembly validation.
+  - [x] P3.3.5: comprehensive rendering equivalence, performance and both Interactive Server/WebAssembly validation.
   - [ ] P3.3.6: separate Craft.Blazor.Components interaction/loading/error and paging/layout components; optional Craft.Blazor.MudBlazor grid/card, QuerySpec filters, forms, validation, concurrency and CRUD over typed HTTP interfaces only once the foundation is satisfactory.
 - [ ] P3.4: opt-in permission-aware navigation and account/tenant/role administration, scoped file uploads/downloads and notification inbox screens; real hosted Catalog UI with verified browser tests and deployment guidance. UI remains presentation only; authorize every operation on the server.

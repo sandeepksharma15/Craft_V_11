@@ -59,6 +59,7 @@
   </Folder>
   <Folder Name="/Source/UI/">
     <Project Path="Source/UI/Craft.Blazor/Craft.Blazor.csproj" />
+    <Project Path="Source/UI/Craft.Blazor.Primitives/Craft.Blazor.Primitives.csproj" />
     <Project Path="Source/UI/Craft.Permissions.Blazor/Craft.Permissions.Blazor.csproj" />
   </Folder>
   <Folder Name="/Source/Web/">
@@ -102,6 +103,9 @@
     <Project Path="Tests/Security/Craft.Identity.Tests/Craft.Identity.Tests.csproj" />
     <Project Path="Tests/Security/Craft.Authentication.Tests/Craft.Authentication.Tests.csproj" />
     <Project Path="Tests/Security/Craft.Permissions.Tests/Craft.Permissions.Tests.csproj" />
+  </Folder>
+  <Folder Name="/Tests/UI/">
+    <Project Path="Tests/UI/Craft.Blazor.Primitives.Tests/Craft.Blazor.Primitives.Tests.csproj" />
   </Folder>
   <Folder Name="/Tests/Web/">
     <Project Path="Tests/Web/Craft.AspNetCore.Tests/Craft.AspNetCore.Tests.csproj" />

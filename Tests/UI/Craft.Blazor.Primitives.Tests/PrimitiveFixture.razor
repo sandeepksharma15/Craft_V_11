@@ -1,0 +1,23 @@
+@namespace Craft.Blazor.Primitives.Tests
+@using Craft.Blazor.Primitives
+@using Microsoft.AspNetCore.Components
+
+<Section id="catalog" class="catalog" aria-label="Products" data-owner="consumer">
+    <H1>@Title</H1>
+    <Div style="display:flex">
+        <Span>Available</Span>
+        <P hidden="@HideDescription">Description</P>
+        <a href="/catalog">Native link</a>
+    </Div>
+    <Img src="/images/product.svg" alt="Product" loading="lazy" />
+    <Br />
+    <Hr />
+</Section>
+
+@code {
+    [Parameter]
+    public string Title { get; set; } = string.Empty;
+
+    [Parameter]
+    public bool HideDescription { get; set; }
+}

@@ -86,10 +86,12 @@ for stable constants and a permission manifest. Native Identity role-only applic
 
 ### Blazor
 
+[Craft.Blazor.Primitives](Source/UI/Craft.Blazor.Primitives/README.md) provides opt-in semantic HTML primitives and a deterministic maintainer generator, independent of transport, permissions and UI vendors.
+
 [Craft.Blazor](Source/UI/Craft.Blazor/README.md) provides optional bounded same-origin browser HTTP transport for both interactive render modes.
 
 [Craft.Permissions.Blazor](Source/UI/Craft.Permissions.Blazor/README.md) adds a
 presentation-only capability view using the existing compact snapshot. Native role-only
 applications can use framework authorization without it. The Catalog TestServer
-includes a static SSR cookie and antiforgery example; interactive host integration,
-MudBlazor controls and feature screens are tracked separately under P3.
+includes static SSR, Interactive Server and WebAssembly cookie/antiforgery examples.
+The next P3 milestones expand semantic primitives before higher-level controls or optional MudBlazor.

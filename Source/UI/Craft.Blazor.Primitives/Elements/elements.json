@@ -1,0 +1,14 @@
+{
+  "containers": {
+    "Div": "div",
+    "H1": "h1",
+    "P": "p",
+    "Section": "section",
+    "Span": "span"
+  },
+  "voids": {
+    "Br": "br",
+    "Hr": "hr",
+    "Img": "img"
+  }
+}

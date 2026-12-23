@@ -2,6 +2,7 @@
 @using System.Net
 @using System.Security.Claims
 @using Craft.Blazor
+@using Craft.Blazor.Primitives
 @using Craft.Catalog.Interactive.Security
 @using Craft.Catalog.Security
 @using Craft.Generated
@@ -17,11 +18,11 @@
 @inject NavigationManager Navigation
 @inject AuthenticationStateProvider Authentication
 
-<h1>Interactive catalog</h1>
-<p>Tenant: @Tenant</p>
-<p data-testid="render-location">@(OperatingSystem.IsBrowser() ? "WebAssembly" : "Server")</p>
+<H1>Interactive catalog</H1>
+<P>Tenant: @Tenant</P>
+<P data-testid="render-location">@(OperatingSystem.IsBrowser() ? "WebAssembly" : "Server")</P>
 
-<p role="status">@_message</p>
+<P role="status">@_message</P>
 
 @if (_state?.Current is { } access)
 {

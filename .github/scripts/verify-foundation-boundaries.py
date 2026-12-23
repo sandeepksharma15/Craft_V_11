@@ -215,9 +215,16 @@ for project in source.rglob("*.csproj"):
         raise SystemExit(f"{project.stem}: browser integration must remain opt-in")
 print("Craft.Blazor: boundary verified")
 
+primitives = source / "UI/Craft.Blazor.Primitives/Craft.Blazor.Primitives.csproj"
+tree = ET.parse(primitives)
+if (tree.findall(".//ProjectReference") or tree.findall(".//FrameworkReference")
+        or {ref.attrib["Include"] for ref in tree.findall(".//PackageReference")} != {"Microsoft.AspNetCore.Components.Web"}):
+    raise SystemExit("Craft.Blazor.Primitives must remain independent of hosting, transport, permissions and UI providers")
+print("Craft.Blazor.Primitives: boundary verified")
+
 interactive = root / "Samples/Craft.Catalog.Interactive/Craft.Catalog.Interactive.csproj"
 tree = ET.parse(interactive)
 refs = {(interactive.parent / ref.attrib["Include"]).resolve().stem for ref in tree.findall(".//ProjectReference")}
-if refs != {"Craft.Blazor", "Craft.Permissions.Blazor", "Craft.HttpServices", "Craft.Permissions.Generators"} or tree.findall(".//FrameworkReference"):
+if refs != {"Craft.Blazor", "Craft.Blazor.Primitives", "Craft.Permissions.Blazor", "Craft.HttpServices", "Craft.Permissions.Generators"} or tree.findall(".//FrameworkReference"):
     raise SystemExit("Catalog WebAssembly client must remain independent of server projects")
 print("Craft.Catalog.Interactive: boundary verified")

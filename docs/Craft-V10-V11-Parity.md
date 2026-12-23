@@ -26,6 +26,7 @@ exists; it is not a claim of exhaustively identical behavior or production certi
 | Files | Craft.Files — P2.3 | Bounded streaming local storage and optional trusted provider contracts, named upload policies, opaque IDs, SHA-256 metadata, tenant scope and authenticated Catalog file routes. Content scanning, V10 migration, attachments, cloud adapters and deployment controls remain separate. |
 | Jobs | Pending P2 | Worker scheduling, tenant scope and optional Hangfire integration. |
 | Logging | Craft.Logging / Craft.AspNetCore — P2.4 | Native ILogger and optional host-owned Serilog configuration; safe metadata-only request scopes, correlation, response headers and completion/error events. No raw body/header/identity logging or static logger wrapper; sink/telemetry deployment remains host-owned. |
+| Transactional outbox | Craft.Outbox — P2.5 | Explicit same-context domain-event staging, separate committed worker, tenant partition and lease-fenced attempts/backoff, dead letters and bounded retention. Destination idempotency, scheduler and delivery adapters remain host-owned. |
 | Notifications | Pending P2 | Delivery preferences, channels and optional persistence. |
 | Auditing | Craft.Auditing + Craft.Data pipeline — available | Preserve audit opt-in and atomic same-database saves; management endpoints/UI later. |
 | CryptKey | Craft.CryptKey — available | Reversible public IDs, not cryptography or authorization. |

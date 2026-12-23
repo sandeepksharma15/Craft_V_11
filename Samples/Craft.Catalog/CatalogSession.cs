@@ -13,6 +13,7 @@ using Craft.Catalog.Models;
 using Craft.Controllers;
 using Craft.Data;
 using Craft.MultiTenant;
+using Craft.Outbox;
 using Craft.Repositories;
 using Mapster;
 using MapsterMapper;
@@ -159,7 +160,8 @@ public sealed class CatalogSession : IAsyncDisposable
         services.AddScoped<IAuditContext, CatalogAuditContext>();
         services.AddCraftAuditing();
         services.AddCraftDbContext<CatalogDbContext>(options => options.UseSqlite(connection),
-            features => features.UseMultiTenancy<long>().UseSoftDelete().UseConcurrency().UseAuditing());
+            features => features.UseMultiTenancy<long>().UseSoftDelete().UseConcurrency().UseAuditing().UseTenantOutbox<long>());
+        services.AddCraftOutbox<CatalogDbContext, CatalogOutboxPublisher>();
         services.AddCraftOptions<RepositoryOptions>(configuration, "Catalog:Repository");
         services.AddCraftRepositories<CatalogDbContext>(repositories => repositories.AddQuery<Product, int>());
 

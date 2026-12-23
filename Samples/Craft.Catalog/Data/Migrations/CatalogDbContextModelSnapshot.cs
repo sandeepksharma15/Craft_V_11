@@ -15,12 +15,12 @@ partial class CatalogDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261222100508_CatalogTenancy";
+    public override string LastMigrationId => "20261223090630_CatalogOutbox";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
 #pragma warning disable 612, 618
-        modelBuilder.HasAnnotation("ProductVersion", "11.0.0");
+        modelBuilder.HasAnnotation("ProductVersion", "11.0.1");
 
         modelBuilder.Entity("Craft.Auditing.Model.AuditTrail", b =>
             {
@@ -123,6 +123,53 @@ partial class CatalogDbContextModelSnapshot : ModelSnapshot
                 b.HasIndex("TenantId");
 
                 b.ToTable("Products");
+            });
+
+        modelBuilder.Entity("Craft.Outbox.OutboxRecord", b =>
+            {
+                b.Property<Guid>("EventId")
+                    .HasColumnType("TEXT");
+
+                b.Property<int>("Attempts")
+                    .HasColumnType("INTEGER");
+
+                b.Property<DateTime>("AvailableOnUtc")
+                    .HasColumnType("TEXT");
+
+                b.Property<DateTime?>("DeadLetteredOnUtc")
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("EventType")
+                    .IsRequired()
+                    .HasMaxLength(128)
+                    .HasColumnType("TEXT");
+
+                b.Property<Guid?>("LeaseToken")
+                    .HasColumnType("TEXT");
+
+                b.Property<DateTime?>("LeaseUntilUtc")
+                    .HasColumnType("TEXT");
+
+                b.Property<DateTime>("OccurredOnUtc")
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("Partition")
+                    .IsRequired()
+                    .HasMaxLength(66)
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("Payload")
+                    .IsRequired()
+                    .HasColumnType("TEXT");
+
+                b.Property<DateTime?>("PublishedOnUtc")
+                    .HasColumnType("TEXT");
+
+                b.HasKey("EventId");
+
+                b.HasIndex("Partition", "PublishedOnUtc", "DeadLetteredOnUtc", "AvailableOnUtc");
+
+                b.ToTable("CraftOutbox");
             });
 #pragma warning restore 612, 618
     }

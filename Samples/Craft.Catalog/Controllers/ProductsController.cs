@@ -1,9 +1,11 @@
 using System.Linq.Expressions;
+using Craft.Catalog.Data;
 using Craft.Catalog.Models;
 using Craft.Controllers;
+using Craft.MultiTenant;
+using Craft.Outbox;
 using Craft.QuerySpec;
 using Craft.Repositories;
-using Craft.MultiTenant;
 using MapsterMapper;
 using Microsoft.Extensions.Options;
 
@@ -11,7 +13,7 @@ namespace Craft.Catalog.Controllers;
 
 [RequireTenant]
 public sealed class ProductsController(IQueryReadRepository<Product, int> queries, IRepository<Product, int> repository,
-    IOptions<RepositoryOptions> options, IMapper mapper)
+    IOptions<RepositoryOptions> options, IMapper mapper, CatalogDbContext context)
     : QuerySoftDeleteEntityController<Product, ProductDto, ProductInput, ProductInput, int>(queries, repository, options, mapper)
 {
     private static readonly QueryPolicy<Product> _policy = new QueryPolicy<Product>()
@@ -25,5 +27,11 @@ public sealed class ProductsController(IQueryReadRepository<Product, int> querie
         => product => new ProductDto(product.Id, product.Name, product.Category, product.PriceInCents, null);
 
     protected override void ApplyUpdate(ProductInput model, Product entity)
-        => Mapper.Map(model, entity);
+    {
+        int previousPrice = entity.PriceInCents;
+        Mapper.Map(model, entity);
+
+        if (previousPrice != entity.PriceInCents)
+            context.EnqueueOutbox(new ProductPriceChanged(entity.Id, previousPrice, entity.PriceInCents));
+    }
 }

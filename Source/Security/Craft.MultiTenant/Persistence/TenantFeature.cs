@@ -7,7 +7,7 @@ using Microsoft.EntityFrameworkCore.ValueGeneration;
 
 namespace Craft.Data;
 
-public sealed class TenantFeature<TKey> : PersistenceFeature, ITenantPersistenceFeature where TKey : notnull
+public sealed class TenantFeature<TKey> : PersistenceFeature, ITenantPersistenceFeature<TKey> where TKey : notnull
 {
     public override PersistenceStage Stage => PersistenceStage.Ownership;
 

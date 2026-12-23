@@ -101,3 +101,16 @@ for project in source.rglob("*.csproj"):
             if (project.parent / reference.attrib["Include"].replace("\\", "/")).resolve() == logging:
                 raise SystemExit(f"{project.stem}: optional Serilog integration must remain host-owned")
 print("Craft.Logging: boundary verified")
+
+outbox = source / "Data/Craft.Outbox/Craft.Outbox.csproj"
+tree = ET.parse(outbox)
+refs = {(outbox.parent / ref.attrib["Include"]).resolve().stem for ref in tree.findall(".//ProjectReference")}
+if refs != {"Craft.Data", "Craft.Core"} or tree.findall(".//PackageReference") or tree.findall(".//FrameworkReference"):
+    raise SystemExit("Craft.Outbox must remain independent of web, providers, auditing, brokers and jobs")
+for project in source.rglob("*.csproj"):
+    if project != outbox and any(
+        (project.parent / ref.attrib["Include"].replace("\\", "/")).resolve() == outbox
+        for ref in ET.parse(project).findall(".//ProjectReference")
+    ):
+        raise SystemExit(f"{project.stem}: outbox must remain opt-in")
+print("Craft.Outbox: boundary verified")

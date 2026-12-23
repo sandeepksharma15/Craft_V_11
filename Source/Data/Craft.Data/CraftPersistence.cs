@@ -81,7 +81,7 @@ public sealed class CraftPersistence
         foreach (var feature in _features) feature.ConfigureModel(_context, modelBuilder);
     }
 
-    public TFeature? FindFeature<TFeature>() where TFeature : PersistenceFeature => _features.OfType<TFeature>().SingleOrDefault();
+    public TFeature? FindFeature<TFeature>() where TFeature : class => _features.OfType<TFeature>().SingleOrDefault();
 
     public void PermanentlyDelete<TEntity>(TEntity entity) where TEntity : class, Craft.Domain.Abstractions.ISoftDelete
     {

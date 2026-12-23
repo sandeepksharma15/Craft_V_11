@@ -1,4 +1,4 @@
-<Project Sdk="Microsoft.NET.Sdk.Razor">
+<Project Sdk="Microsoft.NET.Sdk.Web">
   <PropertyGroup>
     <TargetFramework>net11.0</TargetFramework>
     <OutputType>Exe</OutputType>
@@ -8,6 +8,7 @@
     <IsPackable>false</IsPackable>
   </PropertyGroup>
   <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly.Server" Version="11.0.1" />
     <PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="11.0.1" />
     <PackageReference Include="Microsoft.AspNetCore.TestHost" Version="11.0.1" />
     <PackageReference Include="Serilog.Sinks.Console" Version="6.1.2" />
@@ -28,7 +29,7 @@
     <ProjectReference Include="../../Source/Data/Craft.Permissions.IdentityEF/Craft.Permissions.IdentityEF.csproj" />
     <ProjectReference Include="../../Source/Web/Craft.Permissions.AspNetCore/Craft.Permissions.AspNetCore.csproj" />
     <ProjectReference Include="../../Source/UI/Craft.Permissions.Blazor/Craft.Permissions.Blazor.csproj" />
-    <ProjectReference Include="../../Source/Security/Craft.Permissions.Generators/Craft.Permissions.Generators.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
+    <ProjectReference Include="../Craft.Catalog.Interactive/Craft.Catalog.Interactive.csproj" />
     <ProjectReference Include="../../Source/Data/Craft.Outbox/Craft.Outbox.csproj" />
     <ProjectReference Include="../../Source/Security/Craft.Auditing/Craft.Auditing.csproj" />
   </ItemGroup>

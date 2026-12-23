@@ -1,4 +1,8 @@
 using System.Net;
+using System.Net.Http.Json;
+using System.Text.Json;
+using Craft.Blazor;
+using Craft.Catalog.Interactive.Security;
 using System.Text.RegularExpressions;
 using Craft.Catalog.Security;
 using Craft.Identity.Models;
@@ -160,6 +164,94 @@ public sealed class BrowserTests
             Assert.False(denied.Headers.TryGetValues("Set-Cookie", out IEnumerable<string>? cookies)
                 && cookies.Any(value => value.StartsWith("__Host-CatalogBrowser=", StringComparison.Ordinal)));
         }
+    }
+
+    [Fact]
+    public async Task InteractiveApi_RequiresLiveTicketMembershipPermissionAndAntiforgery()
+    {
+        CancellationToken cancellationToken = TestContext.Current.CancellationToken;
+        await using CatalogSession catalog = await CatalogSession.StartAsync(authenticated: false, cancellationToken: cancellationToken);
+        await ConfigureAccountAsync(catalog, "1", reader: true);
+        BrowserClient browser = new(catalog.Client);
+
+        using HttpResponseMessage anonymous = await browser.GetAsync("/browser/api/main/access");
+        Assert.Equal(HttpStatusCode.Unauthorized, anonymous.StatusCode);
+        using HttpResponseMessage login = await browser.GetAsync("/browser/sign-in");
+        using HttpResponseMessage signedIn = await browser.PostAsync("/browser/session/sign-in",
+            ("userName", "catalog-demo"), ("password", Password), Token(await ReadTokenAsync(login)));
+        Assert.Equal(HttpStatusCode.Redirect, signedIn.StatusCode);
+
+        using HttpResponseMessage server = await browser.GetAsync("/browser/interactive/main/server");
+        Assert.Equal(HttpStatusCode.OK, server.StatusCode);
+        Assert.Contains("\"type\":\"server\"", await server.Content.ReadAsStringAsync(cancellationToken));
+        using HttpResponseMessage wasm = await browser.GetAsync("/browser/interactive/main/wasm");
+        Assert.Equal(HttpStatusCode.OK, wasm.StatusCode);
+        string session = ReadBrowserMarkerSession(await wasm.Content.ReadAsStringAsync(cancellationToken));
+
+        using HttpResponseMessage missing = await browser.GetAsync("/browser/api/main/access");
+        Assert.Equal(HttpStatusCode.Conflict, missing.StatusCode);
+        catalog.Client.DefaultRequestHeaders.Add(BrowserHttpMessageHandler.SessionHeader, session);
+        using HttpResponseMessage accessed = await browser.GetAsync("/browser/api/main/access");
+        Assert.Equal(HttpStatusCode.OK, accessed.StatusCode);
+        Assert.True(accessed.Headers.CacheControl!.NoStore);
+        BrowserAccessSnapshot access = (await accessed.Content.ReadFromJsonAsync<BrowserAccessSnapshot>(cancellationToken))!;
+        Assert.Equal(session, access.Session);
+        Assert.Equal("main", access.Tenant);
+        Assert.Equal("1", access.UserId);
+        Assert.True(access.ToDisplayPrincipal().IsInRole("catalog-reader"));
+        Assert.True(CatalogAuthorization.Catalog.HasPermission(access.Permissions, CatalogProductPermissions.Approve, PermissionScope.Tenant));
+
+        using HttpResponseMessage noToken = await browser.PostAsync("/browser/api/main/approve");
+        Assert.Equal(HttpStatusCode.BadRequest, noToken.StatusCode);
+        catalog.Client.DefaultRequestHeaders.Add(BrowserHttpMessageHandler.AntiforgeryHeader, "invalid");
+        using HttpResponseMessage badToken = await browser.PostAsync("/browser/api/main/approve");
+        Assert.Equal(HttpStatusCode.BadRequest, badToken.StatusCode);
+        catalog.Client.DefaultRequestHeaders.Remove(BrowserHttpMessageHandler.AntiforgeryHeader);
+        catalog.Client.DefaultRequestHeaders.Add(BrowserHttpMessageHandler.AntiforgeryHeader, access.AntiforgeryToken);
+        using HttpResponseMessage approved = await browser.PostAsync("/browser/api/main/approve");
+        Assert.Equal(HttpStatusCode.NoContent, approved.StatusCode);
+        using HttpResponseMessage crossTenant = await browser.GetAsync("/browser/api/other/access");
+        Assert.Equal(HttpStatusCode.Forbidden, crossTenant.StatusCode);
+
+        IPermissionProvisioner<long, long> provisioner = catalog.Services.GetRequiredService<IPermissionProvisioner<long, long>>();
+        Assert.True((await provisioner.AssignTenantRoleAsync(1, 1, "catalog.viewer", cancellationToken)).IsSuccess);
+        Assert.True((await provisioner.RevokeTenantRoleAsync(1, 1, "catalog.admin", cancellationToken)).IsSuccess);
+        Assert.True((await provisioner.RevokeTenantRoleAsync(1, 1, "catalog.operator", cancellationToken)).IsSuccess);
+        using HttpResponseMessage viewer = await browser.GetAsync("/browser/api/main/access");
+        BrowserAccessSnapshot reduced = (await viewer.Content.ReadFromJsonAsync<BrowserAccessSnapshot>(cancellationToken))!;
+        Assert.False(CatalogAuthorization.Catalog.HasPermission(reduced.Permissions, CatalogProductPermissions.Approve, PermissionScope.Tenant));
+        using HttpResponseMessage denied = await browser.PostAsync("/browser/api/main/approve");
+        Assert.Equal(HttpStatusCode.Forbidden, denied.StatusCode);
+
+        using HttpResponseMessage signedOut = await browser.PostAsync("/browser/api/main/sign-out");
+        Assert.Equal(HttpStatusCode.NoContent, signedOut.StatusCode);
+        using HttpResponseMessage afterLogout = await browser.GetAsync("/browser/api/main/access");
+        Assert.Equal(HttpStatusCode.Unauthorized, afterLogout.StatusCode);
+
+        catalog.Client.DefaultRequestHeaders.Remove(BrowserHttpMessageHandler.AntiforgeryHeader);
+        using HttpResponseMessage loginAgain = await browser.GetAsync("/browser/sign-in");
+        using HttpResponseMessage newLogin = await browser.PostAsync("/browser/session/sign-in",
+            ("userName", "catalog-demo"), ("password", Password), Token(await ReadTokenAsync(loginAgain)));
+        Assert.Equal(HttpStatusCode.Redirect, newLogin.StatusCode);
+        using HttpResponseMessage staleTab = await browser.GetAsync("/browser/api/main/access");
+        Assert.Equal(HttpStatusCode.Conflict, staleTab.StatusCode);
+    }
+
+    private static string ReadBrowserMarkerSession(string html)
+    {
+        foreach (Match match in Regex.Matches(html, "<!--Blazor:(.*?)-->"))
+        {
+            using JsonDocument marker = JsonDocument.Parse(match.Groups[1].Value);
+            if (marker.RootElement.TryGetProperty("type", out JsonElement type) && type.GetString() == "webassembly")
+            {
+                string encoded = marker.RootElement.GetProperty("parameterValues").GetString()!;
+                using JsonDocument parameters = JsonDocument.Parse(Convert.FromBase64String(encoded));
+                return parameters.RootElement.EnumerateArray().Select(value => value.GetString()!)
+                    .Single(value => Guid.TryParseExact(value, "N", out _));
+            }
+        }
+
+        throw new InvalidOperationException("WebAssembly render marker was not found.");
     }
 
     private static async Task ConfigureAccountAsync(CatalogSession catalog, string id, bool reader = false)

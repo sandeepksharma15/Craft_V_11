@@ -49,6 +49,5 @@ button does not protect an endpoint.
 The in-process Craft.Catalog sample uses static server rendering, native Identity
 cookies, request-bound permission and tenant evaluation, and antiforgery-protected
 POSTs. See its README. Static SSR can use request services; interactive circuits cannot
-reuse the request-bound permission evaluator or an EF request context. Interactive
-Server/WASM authentication, refresh and authorized API transport are a separate
-milestone. This library's presentational components do not require a render mode.
+reuse the request-bound permission evaluator or an EF request context. The P3.2 reference also demonstrates both Interactive Server and WebAssembly,
+with request-bound cookie/antiforgery API transport through optional Craft.Blazor. This library's presentational components do not require a render mode.

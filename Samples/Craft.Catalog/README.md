@@ -220,9 +220,34 @@ Test accounts receive passwords only inside isolated tests. MFA-enabled accounts
 denied rather than bypassing MFA. Local cookie logout clears the browser cookie;
 it is not global account/session revocation.
 
-The Catalog remains an **in-process test-only sample**, not a listening browser app.
+The default Catalog remains an **in-process test-only sample**.
 Do not deploy its demo authentication, sample throttling or ephemeral keys. Production
 hosts must choose their Identity/MFA or external OIDC flow, shared protected Data
 Protection keys, HTTPS/proxy and antiforgery configuration, durable session/revocation
-policy, authorized tenant switching, and distributed throttling. Interactive circuits,
-HTTP clients for interactive controls and full feature screens are subsequent work.
+policy, authorized tenant switching, and distributed throttling. Full feature screens remain subsequent work.
+
+### P3.2 Interactive Server and WebAssembly reference
+
+The Catalog links to two explicit interactive render modes (prerendering disabled).
+The same component and typed HTTP service live in Craft.Catalog.Interactive; no
+server assembly, EF context or request-bound permission evaluator runs in the
+browser or circuit. Craft.Blazor supplies the bounded same-origin browser
+transport. The real browser cookie authenticates every request; an opaque
+identifier binds the component to the cookie session that opened it. It is not
+a credential. Native antiforgery is required on every write. Read and Approve
+are independently enforced server-side. Native role and compact permission
+snapshot display are refreshed every 15 seconds or explicitly, cleared before
+refresh and on rejection; late results cannot restore obsolete access. Server
+circuits also revalidate account/stamp/role/expiry every 15 seconds. A new
+cookie session, even for the same user, cannot operate an old component.
+Local POST logout clears the cookie, but does not revoke a copied ticket
+before expiry/stamp change.
+
+The optional published-host verification command starts HTTPS on an ephemeral
+loopback port, uses ephemeral test credentials and disables demo authentication.
+The ordinary sample remains TestServer; neither mode is production-configured.
+Run the CI browser smoke test with the published Catalog assembly to exercise
+actual Server and WebAssembly rendering, role/capability controls, approval,
+ticket replacement and logout. The sample disables WebAssembly trimming for the
+reflection-based JSON client; AOT/trimming and production Identity MFA/OIDC,
+durable session revocation, proxy and shared key configuration are not claimed.

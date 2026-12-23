@@ -702,3 +702,20 @@ jobs:
           CRAFT_REQUIRE_REDIS: '1'
           CRAFT_TEST_REDIS: '127.0.0.1:6379,abortConnect=true'
         run: dotnet test --project Tests/Infrastructure/Craft.Cache.Tests/Craft.Cache.Tests.csproj --configuration Release
+
+  interactive-hosts:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: '11.0.101'
+      - name: Publish both interactive render modes
+        run: dotnet publish Samples/Craft.Catalog/Craft.Catalog.csproj --configuration Release --output artifacts/catalog-interactive
+      - name: Install browser verification tools
+        run: |
+          python3 -m pip install playwright==1.62.0
+          python3 -m playwright install --with-deps chromium
+      - name: Verify both published hosts
+        run: python3 .github/scripts/verify-interactive-hosts.py artifacts/catalog-interactive/Craft.Catalog.dll

@@ -7,9 +7,6 @@ using Craft.MultiTenant;
 
 namespace Craft.Catalog.Security;
 
-[PermissionResource("catalog.products", "Read", "Create", "Update", "Delete", "Approve", Group = "Products")]
-public static partial class CatalogProductPermissions;
-
 public static class CatalogAuthorization
 {
     public static PermissionCatalog Catalog { get; } = new(GeneratedPermissionCatalog.Definitions,

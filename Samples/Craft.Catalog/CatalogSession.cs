@@ -17,6 +17,7 @@ using Craft.Catalog.Controllers;
 using Craft.Catalog.Data;
 using Craft.Catalog.Models;
 using Craft.Catalog.Jobs;
+using Craft.Jobs;
 using Craft.Catalog.Emails;
 using Craft.Emails;
 using Craft.Notifications;

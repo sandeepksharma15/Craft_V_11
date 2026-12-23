@@ -67,7 +67,7 @@ Accepted direction, 30 October 2026: Craft.Core is independent of EF/ASP.NET. Ap
 - [ ] Keep deployment migrations, distributed migration coordination and seed orchestration in hosting/deployment tooling. Prefer EF native seeding/factories over competing Craft abstractions.
 - [x] Keep query specifications in Craft.QuerySpec and EF execution in Craft.Repositories.
 - [ ] Define tenant predicates, audit behavior and soft-delete semantics before introducing bulk APIs.
-- [ ] Add outbox/domain-event delivery separately: callbacks in the save pipeline must never publish externally before commit.
+- [x] P2.5: optional transactional domain-event outbox stages explicitly in the same context/transaction, dispatches only committed rows in separately authorized worker scopes; no external publication in save callbacks.
 - [ ] Add provider execution-strategy helpers only with fresh-context replay and application idempotency/ambiguous-commit contracts. Context pooling requires a separately designed resettable tenant/feature lifetime model and is currently unsupported.
 
 - [x] Run the existing Data and Repositories provider smoke tests against disposable PostgreSQL 17 with stable Npgsql 11.0.0. Keep production packages provider-neutral and leave broader compatibility covered by the separate relational validation item.
@@ -137,3 +137,7 @@ Accepted direction, 30 October 2026: Craft.Core is independent of EF/ASP.NET. Ap
 
 - [x] P2.4: optional Craft.Logging native host-owned Serilog configuration and scoped ILogger, provider-neutral Craft.AspNetCore correlation and metadata-only completion events; shared exception diagnostics omit raw exception content; Catalog correlation regression and dependency/coverage gates.
 - [ ] Logging deployment: select sinks, verify filtering/redaction of third-party/application logs, retention/access controls, backpressure/outage/flush and rotation/remote credentials; configure standard distributed tracing/metrics across save/job/delivery paths. No automatic body/header/identity capture, audit persistence or custom logger framework.
+
+
+- [x] P2.5: optional Craft.Outbox, explicit IDomainEvent enqueue, atomic relational writes, validated global/tenant scope, conditional expiring leases with attempt limits/backoff, dead-letter metadata/replay and bounded published retention; Catalog additive migration and price-change delivery, SQLite/SQL Server/PostgreSQL tests and dependency/coverage gates.
+- [ ] Outbox deployment: select and run trusted polling/scheduling for authorized tenants and routed databases; implement destination-specific idempotency/inbox, retry/lease timeout and clock policies, dead-letter authorization/alerts, backlog metrics, retention, database controls and outage/recovery drills. No exactly-once, strict ordering, automatic aggregate scanning, or guaranteed delivery after exhaustion. Build cache invalidation, jobs, email and notification adapters on this foundation.

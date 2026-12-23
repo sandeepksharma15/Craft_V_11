@@ -21,6 +21,7 @@
     <ProjectReference Include="../../Source/Web/Craft.HttpServices/Craft.HttpServices.csproj" />
     <ProjectReference Include="../../Source/Security/Craft.MultiTenant/Craft.MultiTenant.csproj" />
     <ProjectReference Include="../../Source/Data/Craft.IdentityEF.Security/Craft.IdentityEF.Security.csproj" />
+    <ProjectReference Include="../../Source/Data/Craft.Outbox/Craft.Outbox.csproj" />
     <ProjectReference Include="../../Source/Security/Craft.Auditing/Craft.Auditing.csproj" />
   </ItemGroup>
 </Project>

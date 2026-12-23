@@ -16,6 +16,8 @@
 
 [Craft.Logging: optional Serilog and native logging](Source/Infrastructure/Craft.Logging/README.md)
 
+[Craft.Outbox: transactional delivery foundation](Source/Data/Craft.Outbox/README.md)
+
 [Craft.IdentityEF.Security: durable accounts, memberships and sessions](Source/Data/Craft.IdentityEF.Security/README.md)
 
 [Craft.MultiTenant: scoped tenant resolution and database routing](Source/Security/Craft.MultiTenant/README.md)

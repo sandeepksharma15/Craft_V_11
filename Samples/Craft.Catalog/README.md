@@ -133,3 +133,17 @@ validated request metadata without route values/body/query/headers, and check au
 See [Craft.Logging](../../Source/Infrastructure/Craft.Logging/README.md) and
 [Craft.AspNetCore](../../Source/Web/Craft.AspNetCore/README.md#request-logging-p24) for opt-in setup;
 the sample's credentials, sinks and policies are not production deployment recommendations.
+
+
+## Transactional outbox (P2.5)
+
+The existing Product controller stages a versioned `ProductPriceChanged` domain event when an
+authorized price update is accepted, before the tracked repository saves. A new additive EF
+migration creates only the outbox table/index. The same business transaction persists the
+product, event and audit; a stale ETag cannot enqueue another change. The sample enables
+`UseTenantOutbox<long>()` and registers a scoped dispatcher and demonstration publisher.
+Program.cs establishes its trusted demo tenant in a new worker scope, then dispatches one
+batch. The publisher only logs metadata in this in-process reference app; it is not an actual
+broker or notification delivery. Tests demonstrate no cross-tenant delivery or duplicate
+dispatch after acknowledgement. See [Craft.Outbox](../../Source/Data/Craft.Outbox/README.md)
+for real publisher, idempotency, scheduling, lease and deployment responsibilities.

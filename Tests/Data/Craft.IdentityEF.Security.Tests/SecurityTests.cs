@@ -95,7 +95,7 @@ public sealed class SecurityTests
         Assert.Single(events, row => row.Kind == SecurityEventKind.SignedOut && row.FamilyId == initial.FamilyId);
         Assert.All(events.Where(row => row.Kind is SecurityEventKind.SignInDenied or SecurityEventKind.RefreshDenied),
             row => Assert.Null(row.FamilyId));
-        Assert.Empty(await context.Database.SqlQueryRaw<string>("SELECT TokenHash AS Value FROM CraftRefreshTokens").ToListAsync(token));
+        Assert.Empty(await context.Database.SqlQueryRaw<string>("SELECT \"TokenHash\" AS \"Value\" FROM \"CraftRefreshTokens\"").ToListAsync(token));
     }
 
     [Fact]

@@ -222,9 +222,29 @@ if (tree.findall(".//ProjectReference") or tree.findall(".//FrameworkReference")
     raise SystemExit("Craft.Blazor.Primitives must remain independent of hosting, transport, permissions and UI providers")
 print("Craft.Blazor.Primitives: boundary verified")
 
+components = source / "UI/Craft.Blazor.Components/Craft.Blazor.Components.csproj"
+adapter = source / "UI/Craft.Blazor.MudBlazor/Craft.Blazor.MudBlazor.csproj"
+for project, expected_refs, expected_packages in (
+    (components, {"Craft.Core"}, {"Microsoft.AspNetCore.Components.Web"}),
+    (adapter, {"Craft.Blazor.Components", "Craft.HttpServices"},
+     {"Microsoft.AspNetCore.Components.Web", "Microsoft.Extensions.Localization", "MudBlazor"}),
+):
+    tree = ET.parse(project)
+    refs = {(project.parent / ref.attrib["Include"]).resolve().stem for ref in tree.findall(".//ProjectReference")}
+    packages = {ref.attrib["Include"] for ref in tree.findall(".//PackageReference")}
+    if refs != expected_refs or packages != expected_packages or tree.findall(".//FrameworkReference"):
+        raise SystemExit(f"{project.stem}: optional UI boundary violated")
+for project in source.rglob("*.csproj"):
+    if project != adapter and any(
+        (project.parent / ref.attrib["Include"].replace("\\", "/")).resolve() == adapter
+        for ref in ET.parse(project).findall(".//ProjectReference")
+    ):
+        raise SystemExit(f"{project.stem}: MudBlazor adapter must remain opt-in")
+print("Craft.Blazor.Components and Craft.Blazor.MudBlazor: boundaries verified")
+
 interactive = root / "Samples/Craft.Catalog.Interactive/Craft.Catalog.Interactive.csproj"
 tree = ET.parse(interactive)
 refs = {(interactive.parent / ref.attrib["Include"]).resolve().stem for ref in tree.findall(".//ProjectReference")}
-if refs != {"Craft.Blazor", "Craft.Blazor.Primitives", "Craft.Permissions.Blazor", "Craft.HttpServices", "Craft.Permissions.Generators"} or tree.findall(".//FrameworkReference"):
+if refs != {"Craft.Blazor", "Craft.Blazor.Primitives", "Craft.Blazor.Components", "Craft.Blazor.MudBlazor", "Craft.Permissions.Blazor", "Craft.HttpServices", "Craft.Permissions.Generators"} or tree.findall(".//FrameworkReference"):
     raise SystemExit("Catalog WebAssembly client must remain independent of server projects")
 print("Craft.Catalog.Interactive: boundary verified")

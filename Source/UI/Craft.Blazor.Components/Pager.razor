@@ -1,0 +1,17 @@
+<nav aria-label="Pagination">
+    <button type="button" disabled="@(Disabled || !Pagination.HasPreviousPage)" @onclick="Previous">Previous</button>
+    <span aria-live="polite">@Pagination.From–@Pagination.To of @Pagination.TotalCount</span>
+    <button type="button" disabled="@(Disabled || !Pagination.HasNextPage)" @onclick="Next">Next</button>
+</nav>
+
+@code {
+    [Parameter, EditorRequired] public PageInfo Pagination { get; set; } = default!;
+    [Parameter] public bool Disabled { get; set; }
+    [Parameter] public EventCallback<long> PageChanged { get; set; }
+
+    private Task Previous() => Disabled || !Pagination.HasPreviousPage
+        ? Task.CompletedTask : PageChanged.InvokeAsync(Pagination.CurrentPage - 1);
+
+    private Task Next() => Disabled || !Pagination.HasNextPage
+        ? Task.CompletedTask : PageChanged.InvokeAsync(Pagination.CurrentPage + 1);
+}

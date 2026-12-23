@@ -1,0 +1,96 @@
+@using Craft.Core.Results
+@using Craft.HttpServices.Models
+@using System.Net
+@typeparam TModel where TModel : class
+@typeparam TResponse
+@implements IDisposable
+
+<EditForm Model="@Model" OnValidSubmit="SaveAsync">
+    <DataAnnotationsValidator />
+    <ValidationSummary />
+    <fieldset disabled="@(_busy || _conflict)">
+        @Fields(Model)
+        <MudButton ButtonType="ButtonType.Submit" Disabled="@(_busy || _conflict)">Save</MudButton>
+    </fieldset>
+    @if (_error is not null)
+    {
+        <p role="alert">@_error</p>
+    }
+</EditForm>
+
+@code {
+    private TModel? _previousModel;
+    private CancellationTokenSource? _pending;
+    private bool _busy;
+    private bool _conflict;
+    private string? _error;
+
+    [Parameter, EditorRequired] public TModel Model { get; set; } = default!;
+    [Parameter, EditorRequired] public RenderFragment<TModel> Fields { get; set; } = default!;
+    [Parameter, EditorRequired] public Func<TModel, CancellationToken, Task<HttpResult<TResponse>>> Submit { get; set; } = default!;
+    [Parameter] public EventCallback<TResponse> Saved { get; set; }
+    [Parameter] public EventCallback<HttpResult<TResponse>> Failed { get; set; }
+
+    protected override void OnParametersSet()
+    {
+        if (ReferenceEquals(Model, _previousModel)) return;
+        _previousModel = Model;
+        Cancel();
+        _conflict = false;
+        _error = null;
+    }
+
+    private async Task SaveAsync()
+    {
+        if (_busy || _conflict) return;
+        CancellationTokenSource operation = new();
+        _pending = operation;
+        _busy = true;
+        _error = null;
+        try
+        {
+            HttpResult<TResponse> result = await Submit(Model, operation.Token);
+            if (!ReferenceEquals(_pending, operation)) return;
+            if (result.Outcome.IsSuccess)
+                await Saved.InvokeAsync(result.Outcome.Value);
+            else
+            {
+                _conflict = result.Response.StatusCode is HttpStatusCode.Conflict or HttpStatusCode.PreconditionFailed
+                    || result.Outcome.Errors.Any(error => error.Kind is ErrorKind.Conflict or ErrorKind.Timeout or ErrorKind.Unavailable)
+                    || result.Response.StatusCode is null || (int)result.Response.StatusCode >= 500
+                    || (int)result.Response.StatusCode is >= 200 and < 300;
+                _error = _conflict ? "The item changed or the save outcome is uncertain. Reload before saving again."
+                    : "Unable to save. Review the form and try again.";
+                await Failed.InvokeAsync(result);
+            }
+        }
+        catch (OperationCanceledException) when (operation.IsCancellationRequested) { }
+        catch (HttpRequestException)
+        {
+            if (ReferenceEquals(_pending, operation))
+            {
+                _conflict = true;
+                _error = "The save outcome is uncertain. Reload before saving again.";
+            }
+        }
+        finally
+        {
+            if (ReferenceEquals(_pending, operation))
+            {
+                _pending = null;
+                _busy = false;
+            }
+            operation.Dispose();
+        }
+    }
+
+    private void Cancel()
+    {
+        CancellationTokenSource? pending = _pending;
+        _pending = null;
+        _busy = false;
+        pending?.Cancel();
+    }
+
+    public void Dispose() => Cancel();
+}

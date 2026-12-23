@@ -5,6 +5,7 @@ using Craft.Blazor;
 using Craft.Identity.Models;
 using Craft.MultiTenant;
 using Craft.Permissions;
+using MudBlazor.Services;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Components.Authorization;
@@ -26,6 +27,7 @@ internal static class CatalogBrowser
         services.AddRazorComponents().AddInteractiveServerComponents().AddInteractiveWebAssemblyComponents();
         services.AddScoped<AuthenticationStateProvider, CatalogRevalidatingAuthenticationStateProvider>();
         services.AddCascadingAuthenticationState();
+        services.AddMudServices();
         services.AddDataProtection().UseEphemeralDataProtectionProvider();
         services.AddAntiforgery(options =>
         {

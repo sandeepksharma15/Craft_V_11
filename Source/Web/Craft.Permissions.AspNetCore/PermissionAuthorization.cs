@@ -24,20 +24,31 @@ public sealed class RequireCraftRoleAttribute(string code, PermissionScope scope
     public IEnumerable<IAuthorizationRequirement> GetRequirements() => [new PermissionRequirement(code, scope, true)];
 }
 
-internal sealed class PermissionHandler(IPermissionEvaluator evaluator, IHttpContextAccessor accessor) : AuthorizationHandler<PermissionRequirement>
+internal sealed class PermissionHandler(IPermissionEvaluator evaluator, IHttpContextAccessor accessor) : IAuthorizationHandler
 {
-    protected override async Task HandleRequirementAsync(AuthorizationHandlerContext context, PermissionRequirement requirement)
+    public async Task HandleAsync(AuthorizationHandlerContext context)
     {
         if (accessor.HttpContext is not HttpContext http || !ReferenceEquals(context.User, http.User)
             || !context.User.Identities.Any(identity => identity.IsAuthenticated))
             return;
 
-        CancellationToken token = http.RequestAborted;
-        bool allowed = requirement.IsRole
-            ? await evaluator.HasRoleAsync(requirement.Code, requirement.Scope, token)
-            : await evaluator.CanAsync(requirement.Code, requirement.Scope, token);
-        if (allowed)
-            context.Succeed(requirement);
+        foreach (IGrouping<PermissionScope, PermissionRequirement> group in context.PendingRequirements
+                     .OfType<PermissionRequirement>().GroupBy(requirement => requirement.Scope))
+        {
+            PermissionAccess? access = await evaluator.GetAccessAsync(group.Key, http.RequestAborted);
+            if (access is null || (group.Key != PermissionScope.None && access.Scope != group.Key))
+                continue;
+
+            foreach (PermissionRequirement requirement in group)
+            {
+                bool allowed = requirement.IsRole
+                    ? access.Roles.Contains(requirement.Code)
+                    : access.Permissions.Contains(requirement.Code);
+
+                if (allowed)
+                    context.Succeed(requirement);
+            }
+        }
     }
 }
 

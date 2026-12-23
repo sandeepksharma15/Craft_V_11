@@ -1,3 +1,4 @@
+using Craft.AspNetCore.Authorization;
 using Craft.Domain.Abstractions;
 using Craft.Repositories;
 using MapsterMapper;
@@ -63,6 +64,7 @@ public abstract class EntityController<TEntity, TResponse, TCreate, TUpdate, TKe
     }
 
     [HttpPost]
+    [CrudAction(CrudOperation.Create)]
     public virtual async Task<ActionResult<TResponse>> CreateAsync([FromBody] TCreate model, CancellationToken cancellationToken = default)
     {
         TEntity entity = CreateEntity(model);
@@ -76,6 +78,7 @@ public abstract class EntityController<TEntity, TResponse, TCreate, TUpdate, TKe
     }
 
     [HttpPost("batch")]
+    [CrudAction(CrudOperation.Create)]
     public virtual async Task<ActionResult<IReadOnlyList<TResponse>>> CreateBatchAsync([FromBody] IReadOnlyList<TCreate> models, CancellationToken cancellationToken = default)
     {
         if (CheckBatch(models.Count) is { } error)
@@ -91,6 +94,7 @@ public abstract class EntityController<TEntity, TResponse, TCreate, TUpdate, TKe
     }
 
     [HttpDelete("items/{id}")]
+    [CrudAction(CrudOperation.Delete)]
     public virtual async Task<IActionResult> DeleteAsync([FromRoute] TKey id, CancellationToken cancellationToken = default)
     {
         TEntity? entity = await Repository.LoadForUpdateAsync(id, cancellationToken: cancellationToken);
@@ -108,6 +112,7 @@ public abstract class EntityController<TEntity, TResponse, TCreate, TUpdate, TKe
     }
 
     [HttpPost("batch/delete")]
+    [CrudAction(CrudOperation.Delete)]
     public virtual async Task<IActionResult> DeleteBatchAsync([FromBody] IReadOnlyList<EntityReference<TKey>> references, CancellationToken cancellationToken = default)
     {
         (List<TEntity> entities, ActionResult? error) = await LoadBatchAsync(references, EntityOperation.Delete, cancellationToken);
@@ -119,6 +124,7 @@ public abstract class EntityController<TEntity, TResponse, TCreate, TUpdate, TKe
     }
 
     [HttpPut("items/{id}")]
+    [CrudAction(CrudOperation.Update)]
     public virtual async Task<ActionResult<TResponse>> UpdateAsync([FromRoute] TKey id, [FromBody] TUpdate model, CancellationToken cancellationToken = default)
     {
         TEntity? entity = await Repository.LoadForUpdateAsync(id, cancellationToken: cancellationToken);
@@ -138,6 +144,7 @@ public abstract class EntityController<TEntity, TResponse, TCreate, TUpdate, TKe
     }
 
     [HttpPut("batch")]
+    [CrudAction(CrudOperation.Update)]
     public virtual async Task<ActionResult<IReadOnlyList<TResponse>>> UpdateBatchAsync([FromBody] IReadOnlyList<EntityUpdate<TKey, TUpdate>> models, CancellationToken cancellationToken = default)
     {
         (List<TEntity> entities, ActionResult? error) = await LoadBatchAsync([.. models.Select(m => new EntityReference<TKey>(m.Id, m.IfMatch))], EntityOperation.Update, cancellationToken);

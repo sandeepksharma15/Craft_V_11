@@ -1,3 +1,4 @@
+using Craft.AspNetCore.Authorization;
 using Craft.Domain.Abstractions;
 using Craft.Repositories;
 using MapsterMapper;
@@ -15,6 +16,7 @@ public abstract class SoftDeleteEntityController<TEntity, TResponse, TCreate, TU
     where TKey : notnull
 {
     [HttpGet("items/{id}/deleted")]
+    [CrudAction(CrudOperation.Read)]
     public virtual async Task<ActionResult<TResponse>> GetDeletedAsync([FromRoute] TKey id, CancellationToken cancellationToken = default)
     {
         TEntity? entity = await Repository.LoadDeletedAsync(id, cancellationToken: cancellationToken);
@@ -28,6 +30,7 @@ public abstract class SoftDeleteEntityController<TEntity, TResponse, TCreate, TU
     }
 
     [HttpPost("items/{id}/restore")]
+    [CrudAction(CrudOperation.Restore)]
     public virtual async Task<ActionResult<TResponse>> RestoreAsync([FromRoute] TKey id, CancellationToken cancellationToken = default)
     {
         TEntity? entity = await Repository.LoadDeletedAsync(id, cancellationToken: cancellationToken);
@@ -45,6 +48,7 @@ public abstract class SoftDeleteEntityController<TEntity, TResponse, TCreate, TU
     }
 
     [HttpPost("batch/restore")]
+    [CrudAction(CrudOperation.Restore)]
     public virtual async Task<ActionResult<IReadOnlyList<TResponse>>> RestoreBatchAsync([FromBody] IReadOnlyList<EntityReference<TKey>> references, CancellationToken cancellationToken = default)
     {
         (List<TEntity> entities, ActionResult? error) = await LoadBatchAsync(references, EntityOperation.Restore, cancellationToken);

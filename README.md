@@ -81,5 +81,5 @@ The QuerySpec gate includes the core library and its repository, controller, HTT
 scoped roles and small versioned UI snapshots without a persistence or web dependency.
 [Craft.Permissions.IdentityEF](Source/Data/Craft.Permissions.IdentityEF/README.md) adds global
 relational storage and delegated administration; [Craft.Permissions.AspNetCore](Source/Web/Craft.Permissions.AspNetCore/README.md)
-adds native endpoint enforcement and opt-in administration routes. Use the optional source generator
+adds native endpoint enforcement, an opt-in controller-level CRUD convention, and administration routes. Use the optional source generator
 for stable constants and a permission manifest. Native Identity role-only applications need none of these.

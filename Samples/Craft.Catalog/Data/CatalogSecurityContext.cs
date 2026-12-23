@@ -12,9 +12,9 @@ public sealed class CatalogSecurityContext(DbContextOptions<CatalogSecurityConte
 public sealed class CatalogSecurityDesignTimeFactory : IDesignTimeDbContextFactory<CatalogSecurityContext>
 {
     public CatalogSecurityContext CreateDbContext(string[] args)
-        {
+    {
         DbContextOptionsBuilder<CatalogSecurityContext> options = new();
-        options.UseSqlite("Data Source=catalog-security-design.db").UseCraftPermissionStorage<CraftUser<long>, long, long>();
+        options.UseSqlite("Data Source=catalog-security-design.db").UseCraftPermissionStorage<long, long>();
         return new(options.Options);
     }
 }

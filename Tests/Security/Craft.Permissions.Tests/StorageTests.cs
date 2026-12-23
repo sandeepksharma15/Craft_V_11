@@ -168,7 +168,7 @@ public sealed class StorageTests
         private void Configure(DbContextOptionsBuilder builder)
         {
             configure(builder);
-            builder.UseCraftPermissionStorage<CraftUser<long>, long, long>();
+            builder.UseCraftPermissionStorage<long, long>();
         }
 
         public ServiceProvider Host(PermissionCatalog catalog)
@@ -178,7 +178,7 @@ public sealed class StorageTests
             services.AddSingleton<Actor>();
             services.AddScoped<ICurrentUser<long>>(provider => provider.GetRequiredService<Actor>());
             services.AddScoped<ICurrentTenant<long>>(provider => provider.GetRequiredService<Actor>());
-            services.AddCraftPermissions<TestContextDb, CraftUser<long>, CraftRole<long>, long, long>(catalog);
+            services.AddCraftPermissions<TestContextDb, long, long>(catalog);
             return services.BuildServiceProvider();
         }
 

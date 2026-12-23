@@ -11,6 +11,13 @@ public static class PermissionRegistration
         PermissionScope defaultScope = PermissionScope.Tenant) where TContext : CraftSecurityDbContext
         => services.AddCraftPermissions<TContext, CraftUser, CraftRole, KeyType, KeyType>(catalog, defaultScope);
 
+    public static IServiceCollection AddCraftPermissions<TContext, TUserKey, TTenantKey>(this IServiceCollection services,
+        PermissionCatalog catalog, PermissionScope defaultScope = PermissionScope.Tenant)
+        where TContext : CraftSecurityDbContext<CraftUser<TUserKey>, CraftRole<TUserKey>, TUserKey, TTenantKey>
+        where TUserKey : notnull, IEquatable<TUserKey>
+        where TTenantKey : notnull
+        => services.AddCraftPermissions<TContext, CraftUser<TUserKey>, CraftRole<TUserKey>, TUserKey, TTenantKey>(catalog, defaultScope);
+
     public static IServiceCollection AddCraftPermissions<TContext, TUser, TRole, TUserKey, TTenantKey>(this IServiceCollection services,
         PermissionCatalog catalog, PermissionScope defaultScope = PermissionScope.Tenant)
         where TContext : CraftSecurityDbContext<TUser, TRole, TUserKey, TTenantKey>

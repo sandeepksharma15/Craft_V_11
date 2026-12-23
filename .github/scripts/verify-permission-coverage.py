@@ -8,7 +8,7 @@ expected = {
         "Craft.Permissions.IdentityEF": (0.88, 0.70),
         "Craft.Permissions.Generators": (0.85, 0.50),
     },
-    "web": {"Craft.Permissions.AspNetCore": (0.95, 0.60)},
+    "web": {"Craft.Permissions.AspNetCore": (0.98, 0.95)},
 }[sys.argv[2]]
 reports = list(Path(sys.argv[1]).rglob("coverage.cobertura*.xml"))
 if len(reports) != 1:

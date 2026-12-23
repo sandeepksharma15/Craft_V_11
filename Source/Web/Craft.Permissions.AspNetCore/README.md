@@ -39,8 +39,40 @@ Map with your existing authentication, HTTPS, exception, request-size and rate-l
 For cookie-authenticated hosts add the host's antiforgery protections before mapping writes;
 the Catalog uses bearer authentication or its isolated test authentication scheme.
 
-For generic controllers apply permission metadata to read, query/count/any, write and batch
-operations. The Catalog uses class-level Read and explicit action attributes on mutations
-(Create, Update, Delete, Restore); read is deliberately required for all its operations.
-Other apps can choose independent read/write policies. Keep row-level filtering and
-resource-specific checks in the domain/repository and controller, not in the bitmap.
+## Generic CRUD controllers
+
+Reference the optional permission adapter and apply one controller attribute; no action overrides
+are needed just to attach permission metadata:
+
+```csharp
+[RequireTenant]
+[RequireCrudPermissions(OrderPermissions.Read, OrderPermissions.Create,
+    OrderPermissions.Update, OrderPermissions.Delete)]
+public sealed class OrdersController(IRepository<Order> repository,
+    IOptions<RepositoryOptions> options, IMapper mapper)
+    : SoftDeleteEntityController<Order, OrderDto, CreateOrder, UpdateOrder>(repository, options, mapper)
+{
+    protected override void ApplyUpdate(UpdateOrder model, Order entity)
+        => Mapper.Map(model, entity);
+}
+```
+
+The Craft base actions carry provider-neutral CRUD metadata. Read covers item, deleted-item,
+page, existence, count, any, and all query actions (including POST searches). Create, Update,
+and Delete cover single and batch actions. Restore uses Update by default; set the attribute's
+`Restore` property for a separate capability. By default each operation requires only its own
+permission. Set `RequireReadForWrites = true` if every inherited mutation also requires Read,
+as Catalog does. For read-only bases, `[RequireCrudPermissions(OrderPermissions.Read)]` is enough.
+
+The convention adds native authorization metadata for endpoint-routed MVC (`MapControllers`).
+An inherited action without a valid configured permission, an unclassified action without its
+own `[RequirePermission]` or `[RequireCraftRole]`, or an `[AllowAnonymous]` attribute on a protected
+controller/action fails MVC action discovery. Overriding an inherited action preserves its
+operation classification; add further requirements rather than reclassifying it. Use separate controllers for anonymous routes;
+do not apply endpoint conventions which bypass authorization. Custom capability actions,
+such as Approve, still declare their own explicit policies and scope. Any other native
+authorization or resource restrictions remain additive.
+
+Multiple requirements for the same declared scope are checked against one authoritative access
+read in a single native authorization evaluation, not a shared or cross-request cache.
+Keep row-level filtering and resource-specific checks in the domain/repository and controller.

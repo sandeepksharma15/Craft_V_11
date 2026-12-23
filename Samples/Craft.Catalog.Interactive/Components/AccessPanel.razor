@@ -148,7 +148,11 @@
 
         Uri address = new(new Uri(Navigation.BaseUri), $"browser/api/{Uri.EscapeDataString(Tenant)}/");
         _handler = new(JavaScript, address, Session);
-        _client = new(new BrowserAuthorizationObserver(_handler, status => _ = InvokeAsync(() => AuthorizationDenied(status)))) { BaseAddress = address };
+        _client = new(new BrowserAuthorizationObserver(_handler, status => _ = InvokeAsync(() =>
+        {
+            AuthorizationDenied(status);
+            StateHasChanged();
+        }))) { BaseAddress = address };
         _service = new BrowserAccessService(_client);
         _state = new(_service, Session, Tenant);
 
@@ -288,7 +292,6 @@
         ClearDisplay();
         _message = status is HttpStatusCode.Unauthorized or HttpStatusCode.Conflict
             ? "Session changed or expired. Sign in again." : "Access unavailable.";
-        StateHasChanged();
     }
 
     private void ClearDisplay()

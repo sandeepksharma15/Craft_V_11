@@ -174,9 +174,14 @@ def verify(origin, password):
             page.get_by_role("link", name="Inbox", exact=True).click()
             inbox = page.get_by_role("region", name="Notification inbox")
             expect(inbox.get_by_text("Browser verification notice.", exact=True)).to_be_visible(timeout=90_000)
+            title = inbox.locator("article h3").inner_text()
             inbox.get_by_role("button", name="Mark read").click()
             expect(inbox.get_by_role("button", name="Mark read")).to_have_count(0)
-            inbox.get_by_role("button", name="Dismiss notification").click()
+            with page.expect_response(lambda response: "/browser/api/main/notifications/" in response.url
+                                      and response.request.method == "DELETE") as dismissed:
+                inbox.get_by_role("button", name="Dismiss notification").click()
+            assert dismissed.value.status == 204
+            expect(inbox.get_by_role("heading", name=title, exact=True)).to_have_count(0)
             expect(inbox.get_by_test_id("unread-notices")).to_have_text("1 unread" if mode == "Server" else "0 unread")
             print(f"{mode}: persisted inbox read and dismiss passed", flush=True)
             page.close()

@@ -96,11 +96,11 @@ public sealed class BrowserHttpMessageHandler : HttpMessageHandler
                 using CancellationTokenSource cleanup = new(TimeSpan.FromSeconds(1));
                 await _javascript.InvokeVoidAsync("craftBrowserApi.abort", cleanup.Token, id);
             }
-            catch (Exception exception) when (exception is JSException or OperationCanceledException) { }
+            catch (Exception exception) when (exception is JSException or JSDisconnectedException or OperationCanceledException) { }
 
             throw;
         }
-        catch (JSException)
+        catch (Exception exception) when (exception is JSException or JSDisconnectedException)
         {
             throw new HttpRequestException("The browser API request could not be completed.");
         }

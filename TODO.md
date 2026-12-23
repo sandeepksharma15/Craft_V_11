@@ -53,7 +53,7 @@ Accepted direction, 30 October 2026: Craft.Core is independent of EF/ASP.NET. Ap
 - [ ] Add Blazor integration later using validated framework authentication state and protected cookies/OIDC as appropriate. Never authenticate ReadJwtToken output, pass tokens in URLs, block on AuthenticationStateProvider, or expose GET sign-in/sign-out. Define antiforgery, safe local redirects, circuit revalidation and sign-out semantics.
 - [ ] Add explicit external OIDC/provider integration separately. Local JWT issuance in Craft.Authentication is optional and is not an authorization-server implementation.
 - [ ] Add trusted-origin token acquisition/forwarding only where needed; never forward an incoming cookie token to arbitrary HTTP destinations.
-- [ ] Hosts must apply authorization, login throttling/lockout, MFA policy, callback allowlists, trusted proxy/IP handling and safe error responses. Account DTO attributes alone do not provide these controls.
+- [ ] Hosts must configure authorization, deployment-wide throttling, MFA enrollment/recovery policy, callback allowlists, trusted proxy/IP handling, TLS and safe error handling. P1.5 supplies local bearer endpoints, lockout, TOTP verification and local throttling.
 
 ## Craft.Data rewrite (16 November 2026)
 
@@ -62,7 +62,7 @@ Accepted direction, 30 October 2026: Craft.Core is independent of EF/ASP.NET. Ap
 - [ ] Verify production tenant directory/storage, provider-specific key collation and per-tenant DB provisioning/migration deployment; configure unique canonical IDs and optional database-level isolation.
 - [x] Keep globally unique Identity accounts and durable tenant directory/memberships in Craft.IdentityEF.Security. Global account tables are intentionally not tenant-isolated.
 - [ ] Design a separate store/uniqueness policy only if host requirements need duplicate per-tenant usernames.
-- [x] Implement the existing refresh-session persistence contract atomically in Craft.IdentityEF.Security, including replay/family revocation and concurrent rotation tests. No legacy raw-token entity or refresh endpoint is reinstated.
+- [x] Implement the existing refresh-session persistence contract atomically in Craft.IdentityEF.Security, including replay/family revocation and concurrent rotation tests. The P1.5 refresh endpoint uses opaque rotating secrets; no legacy raw-token entity is reinstated.
 - [ ] Put provider-specific tuning, connection validation, materialized views and provider health checks in optional provider/hosting integrations. Do not install SQL Server, PostgreSQL, MySQL or Aspire packages in base Craft.Data.
 - [ ] Keep deployment migrations, distributed migration coordination and seed orchestration in hosting/deployment tooling. Prefer EF native seeding/factories over competing Craft abstractions.
 - [x] Keep query specifications in Craft.QuerySpec and EF execution in Craft.Repositories.
@@ -121,4 +121,5 @@ Accepted direction, 30 October 2026: Craft.Core is independent of EF/ASP.NET. Ap
 - [x] P1.2: optional Craft.MultiTenant; explicit HTTP membership gate, tenant scope, database routing and catalog/provider isolation regression tests.
 - [x] P1.3: optional durable Identity/security integration; tenant memberships, refresh-session rotation/replay, access-token and family revocation; patched dependencies and reference catalog.
 - [ ] P1.4: permission contracts and tenant-aware server authorization, permission administration and consistent endpoint policy.
-- [ ] Security operations: define authorized account/tenant administration, complete MFA/credential sign-in/refresh/logout endpoint policy, expired-session/revocation cleanup, production database migration/backup/recovery and rate limiting. No production login endpoints are provided.
+- [x] P1.5: optional password/authenticator sign-in, refresh and bearer-only logout routes; Identity lockout, uniform failure responses, endpoint throttling, durable security operation events and bounded retention cleanup.
+- [ ] Security operations: authorized account/tenant administration, authenticator enrollment/recovery and other MFA providers, distributed throttling/proxy and TLS hardening, audit retention/access policy, and production database migration/backup/recovery. Browser cookies/antiforgery and external OIDC remain separate.

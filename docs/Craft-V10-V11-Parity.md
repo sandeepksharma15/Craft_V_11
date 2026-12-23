@@ -30,7 +30,7 @@ exists; it is not a claim of exhaustively identical behavior or production certi
 | Auditing | Craft.Auditing + Craft.Data pipeline — available | Preserve audit opt-in and atomic same-database saves; management endpoints/UI later. |
 | CryptKey | Craft.CryptKey — available | Reversible public IDs, not cryptography or authorization. |
 | MultiTenant | Craft.MultiTenant — P1.2 available | Scoped trusted HTTP/job context, immutable directory, policy and database routing. Durable directory/membership available via Craft.IdentityEF.Security (P1.3); provisioning and distributed cache invalidation remain deployment integrations. |
-| Security | Craft.Authentication + Craft.Identity + Craft.IdentityEF.Security — P1.3 | Global accounts/memberships, durable JWT/family revocation, rotation and security stamp checks. Host sign-in/MFA, administration, cleanup and external providers remain. |
+| Security | Craft.Authentication + Craft.Identity + Craft.IdentityEF.Security — P1.5 | Global accounts/memberships, durable JWT/family revocation, rotation, security stamp checks, opt-in bearer sign-in/MFA/logout, endpoint throttling, audit events and cleanup. Administration, MFA enrollment/recovery, distributed controls and external providers remain. |
 | Permissions | Pending P1 | App-defined codes, server authority, optional persistence and UI integration. |
 | Controllers | Craft.Controllers — available | Shared Result/Domain error mapping and explicit native host policies available P1.1. |
 | HttpServices | Craft.HttpServices — available | Core Result outcomes plus HTTP metadata; host auth and streaming contracts later. |

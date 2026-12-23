@@ -97,10 +97,61 @@ Administrative deactivation/reactivation or credential recovery should update th
 to avoid re-enabling previous sessions. Access denial on lockout is deliberately checked live.
 
 Session history is retained while a family can still be used (otherwise replay detection is
-weakened). Schedule controlled cleanup of expired families and expired access revocation keys as
-a deployment task; this milestone does not automatically delete rows or run background jobs.
+weakened). Schedule controlled cleanup with ISecurityRetention as a deployment task; no background job starts automatically.
 Use one authoritative database across validating instances; no eventual-consistency replica or
 cache is used for these checks.
+
+## Optional local bearer endpoints (P1.5)
+
+The existing AddCraftIdentitySecurity registration now also provides ISecurityLifecycle,
+ISecurityRetention and named, endpoint-specific rate-limit policies. Apply a new migration
+for CraftSecurityEvents before enabling the lifecycle. To expose the JSON routes explicitly:
+
+```csharp
+app.UseRouting();
+app.UseRateLimiter();
+app.UseAuthentication();
+app.UseCraftMultiTenant();
+app.UseAuthorization();
+app.MapCraftSecurityEndpoints(); // optionally supply a different route prefix
+```
+
+Use POST /security/sign-in with userName, password, optional authenticatorCode and
+tenantIdentifier; POST /security/refresh with refreshToken and optional tenantIdentifier;
+POST /security/sign-out with a currently validated CraftBearer access token. The first two
+return the issued session or uniform 401 ProblemDetails, with no-store caching. Logout
+revokes the whole family and returns 204. The endpoints do not issue cookies, accept credentials
+in URLs or authenticate via a host's unrelated cookie/demo scheme.
+
+Password verification and authenticator codes use native ASP.NET Core Identity; accounts
+must be active, not deleted, lockout-enabled and satisfy configured account confirmation.
+When TwoFactorEnabled is set, an authenticator code is mandatory in the same request; no
+partial session is issued. Incorrect or missing factors after password verification count
+toward lockout. MFA enrollment, recovery codes, email/SMS MFA and account administration are
+application-owned; update security stamps after credential/MFA changes. Native TOTP has a
+short replay window; this is not a phishing-resistant MFA or OAuth/OIDC authorization server.
+Uniform HTTP errors do not guarantee identical password verification timings.
+
+By default the sign-in and refresh policies allow 10 and 30 attempts per minute respectively
+per connection IP, per process, without queuing. Forwarded headers are never parsed here;
+configure trusted proxy forwarding before routing. Use a shared gateway/distributed limiter
+for multi-instance deployments, enforce HTTPS and a small request-body limit at the host/proxy,
+exclude credential bodies and tokens from request logging, and configure safe exception handling.
+An 8 KiB endpoint request-size metadata limit is included where supported by the host.
+No rate-limit state is persisted; Identity lockout counts are stored in the global database.
+
+SecurityEvents records durable success/denial/logout outcomes in the global context, with
+UTC ticks and a verified family ID where known. It does not store credentials, raw tokens,
+MFA codes, attempted usernames or IP addresses. Event writes are separate from session
+transactions; a failed audit write prevents delivery of a successful token response but
+does not undo an already committed rotation or revocation. Rate-limited requests do not
+reach the audit writer. Hosts own audit access, retention and operational alerting.
+
+Call ISecurityRetention.CleanAsync(batchSize: 500) from a trusted scheduled task, repeating
+as needed. Each call deletes at most the chosen number (1–1000) of expired families (and
+their dependent token hashes) and expired access revocation entries, with one hour of
+additional retention for clock differences. Unexpired revoked families remain intact.
+Audit events are not deleted by this routine. No maintenance HTTP endpoint is exposed.
 
 ## Verification and deployment
 

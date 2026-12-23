@@ -84,12 +84,14 @@ public sealed class CatalogSession : IAsyncDisposable
                     {
                         app.UseExceptionHandler();
                         app.UseRouting();
+                        app.UseRateLimiter();
                         app.UseAuthentication();
                         app.UseCraftMultiTenant<long>();
                         app.UseAuthorization();
                         app.UseEndpoints(endpoints =>
                         {
                             endpoints.MapControllers();
+                            endpoints.MapCraftSecurityEndpoints();
                             endpoints.MapCatalogQuotes();
                             endpoints.MapOpenApi().RequireAuthorization();
                         });

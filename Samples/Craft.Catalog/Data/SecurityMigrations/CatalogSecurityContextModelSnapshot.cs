@@ -15,7 +15,7 @@ partial class CatalogSecurityContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261222125411_CatalogSecurity";
+    public override string LastMigrationId => "20261223014117_CatalogSecurityLifecycle";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -202,6 +202,27 @@ partial class CatalogSecurityContextModelSnapshot : ModelSnapshot
                     .IsUnique();
 
                 b.ToTable("CraftRefreshTokens");
+            });
+
+        modelBuilder.Entity("Craft.IdentityEF.Security.SecurityAuditEvent", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("TEXT");
+
+                b.Property<Guid?>("FamilyId")
+                    .HasColumnType("TEXT");
+
+                b.Property<int>("Kind")
+                    .HasColumnType("INTEGER");
+
+                b.Property<long>("OccurredAtUtcTicks")
+                    .HasColumnType("INTEGER");
+
+                b.HasKey("Id");
+
+                b.HasIndex("OccurredAtUtcTicks");
+
+                b.ToTable("CraftSecurityEvents");
             });
 
         modelBuilder.Entity("Craft.IdentityEF.Security.SecurityTenant<long>", b =>

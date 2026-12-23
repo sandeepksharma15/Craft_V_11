@@ -30,7 +30,7 @@ internal sealed class EfRefreshSessionStore<TContext, TUser, TRole, TUserKey, TT
 
         await using TContext context = await factory.CreateDbContextAsync(cancellationToken);
         if (!await IsAccountValidAsync(context, session.UserId, session.SecurityStamp, now, cancellationToken))
-            throw new InvalidOperationException("Account is not eligible for a session.");
+            throw new SessionAccountIneligibleException();
 
         context.Set<RefreshFamily<TUserKey>>().Add(new()
         {

@@ -3,6 +3,7 @@ using Craft.Identity.Models;
 using Craft.Identity.Sessions;
 using Craft.MultiTenant;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 
@@ -43,7 +44,8 @@ public static class IdentitySecurityRegistration
                 throw new InvalidOperationException("Register durable security once; do not mix with other token or tenant stores.");
 
             services.AddDbContextFactory<TContext>(configureDatabase);
-            services.AddIdentityCore<TUser>().AddRoles<TRole>().AddEntityFrameworkStores<TContext>();
+            services.AddIdentityCore<TUser>().AddRoles<TRole>().AddEntityFrameworkStores<TContext>()
+                .AddSignInManager().AddTokenProvider<AuthenticatorTokenProvider<TUser>>(TokenOptions.DefaultAuthenticatorProvider);
             services.AddCraftAuthentication(configureJwt);
             services.AddOptions<IdentitySessionOptions>().Configure(configureSessions ?? (_ => { }))
                 .Validate(IdentitySessionOptions.IsValid, "Invalid session configuration.").ValidateOnStart();
@@ -58,6 +60,12 @@ public static class IdentitySecurityRegistration
             services.AddSingleton<ITokenPrincipalValidator>(provider => provider.GetRequiredService<EfRefreshSessionStore<TContext, TUser, TRole, TUserKey, TTenantKey>>());
             services.AddSingleton<ITokenRevocationStore, EfTokenRevocationStore<TContext>>();
             services.AddSingleton<IIdentitySessions<TUserKey>, IdentitySessions<TUserKey, TTenantKey>>();
+
+            services.AddSingleton<SecurityOperations<TContext, TUserKey>>();
+            services.AddSingleton<ISecurityOperations>(provider => provider.GetRequiredService<SecurityOperations<TContext, TUserKey>>());
+            services.AddSingleton<ISecurityRetention>(provider => provider.GetRequiredService<SecurityOperations<TContext, TUserKey>>());
+            services.AddScoped<ISecurityLifecycle, SecurityLifecycle<TUser, TUserKey>>();
+            SecurityEndpoints.AddSecurityRateLimits(services);
 
             return services;
         }

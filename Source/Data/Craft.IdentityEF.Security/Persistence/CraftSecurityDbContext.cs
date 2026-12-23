@@ -15,6 +15,8 @@ public abstract class CraftSecurityDbContext<TUser, TRole, TUserKey, TTenantKey>
     public DbSet<SecurityTenant<TTenantKey>> Tenants => Set<SecurityTenant<TTenantKey>>();
     public DbSet<TenantMembership<TUserKey, TTenantKey>> Memberships => Set<TenantMembership<TUserKey, TTenantKey>>();
 
+    public DbSet<SecurityAuditEvent> SecurityEvents => Set<SecurityAuditEvent>();
+
     protected sealed override void ConfigureModel(ModelBuilder model)
     {
         EntityTypeBuilder<SecurityTenant<TTenantKey>> tenant = model.Entity<SecurityTenant<TTenantKey>>();
@@ -51,6 +53,12 @@ public abstract class CraftSecurityDbContext<TUser, TRole, TUserKey, TTenantKey>
         revocation.HasKey(row => row.Key);
         revocation.Property(row => row.Key).HasMaxLength(64);
         revocation.HasIndex(row => row.RetainUntilUtcTicks);
+
+        EntityTypeBuilder<SecurityAuditEvent> audit = model.Entity<SecurityAuditEvent>();
+        audit.ToTable("CraftSecurityEvents");
+        audit.HasKey(row => row.Id);
+        audit.Property(row => row.Id).ValueGeneratedNever();
+        audit.HasIndex(row => row.OccurredAtUtcTicks);
 
         ConfigureSecurityModel(model);
     }

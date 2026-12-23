@@ -33,7 +33,7 @@ internal static class QuoteEndpoints
                 .ToHttpResult();
 
         // The current authorized product is read first; pricing changes select a different derived entry.
-        string key = FormattableString.Invariant($"quote:v1:{id}:{quantity}:{product.PriceInCents}");
+        string key = ProductQuote.CacheKey(id, quantity, product.PriceInCents);
         ProductQuote quote = await cache.GetOrCreateAsync(key,
             _ => Task.FromResult(new ProductQuote(id, quantity, (long)product.PriceInCents * quantity)),
             cancellationToken: cancellationToken);

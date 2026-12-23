@@ -5,7 +5,8 @@ using Craft.Catalog.Models;
 using Craft.Core.Pagination;
 using Craft.HttpServices.Models;
 using Craft.MultiTenant;
-using Craft.Outbox;
+using Craft.Jobs;
+using Craft.Catalog.Jobs;
 using Craft.QuerySpec;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -41,8 +42,13 @@ HttpResult<ProductDto> changed = await products.UpdateAsync(created.Id, new("Stu
 if (changed.Outcome.IsFailure)
     throw new InvalidOperationException("Price update failed.");
 
-await using AsyncServiceScope worker = catalog.Services.CreateAsyncScope();
-worker.ServiceProvider.GetRequiredService<ITenantContextInitializer<long>>().Establish(new(1, "main"));
-IOutboxDispatcher<CatalogDbContext> dispatcher = worker.ServiceProvider.GetRequiredService<IOutboxDispatcher<CatalogDbContext>>();
-OutboxDispatchResult delivery = await dispatcher.DispatchAsync();
-Console.WriteLine($"Committed price-change messages delivered: {delivery.Published}");
+await using (AsyncServiceScope producer = catalog.Services.CreateAsyncScope())
+{
+    producer.ServiceProvider.GetRequiredService<ITenantContextInitializer<long>>().Establish(new(1, "main"));
+    producer.ServiceProvider.GetRequiredService<IJobScheduler<CatalogDbContext>>()
+        .Schedule<InvalidateQuoteJob, InvalidateQuoteArguments>(new(created.Id, 1, restored.Outcome.Value.PriceInCents));
+    await producer.ServiceProvider.GetRequiredService<CatalogDbContext>().SaveChangesAsync();
+}
+
+JobPollResult delivery = await catalog.Services.GetRequiredService<IJobWorker<CatalogDbContext>>().RunOnceAsync();
+Console.WriteLine($"Committed events and jobs delivered: {delivery.Delivery.Published}");

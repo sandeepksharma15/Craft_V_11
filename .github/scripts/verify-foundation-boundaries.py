@@ -107,10 +107,23 @@ tree = ET.parse(outbox)
 refs = {(outbox.parent / ref.attrib["Include"]).resolve().stem for ref in tree.findall(".//ProjectReference")}
 if refs != {"Craft.Data", "Craft.Core"} or tree.findall(".//PackageReference") or tree.findall(".//FrameworkReference"):
     raise SystemExit("Craft.Outbox must remain independent of web, providers, auditing, brokers and jobs")
+jobs = source / "Infrastructure/Craft.Jobs/Craft.Jobs.csproj"
 for project in source.rglob("*.csproj"):
-    if project != outbox and any(
+    if project not in {outbox, jobs} and any(
         (project.parent / ref.attrib["Include"].replace("\\", "/")).resolve() == outbox
         for ref in ET.parse(project).findall(".//ProjectReference")
     ):
         raise SystemExit(f"{project.stem}: outbox must remain opt-in")
 print("Craft.Outbox: boundary verified")
+
+tree = ET.parse(jobs)
+refs = {(jobs.parent / ref.attrib["Include"]).resolve().stem for ref in tree.findall(".//ProjectReference")}
+if refs != {"Craft.Outbox", "Craft.MultiTenant"} or tree.findall(".//PackageReference") or tree.findall(".//FrameworkReference"):
+    raise SystemExit("Craft.Jobs must remain optional and provider/broker independent")
+for project in source.rglob("*.csproj"):
+    if project != jobs and any(
+        (project.parent / ref.attrib["Include"].replace("\\", "/")).resolve() == jobs
+        for ref in ET.parse(project).findall(".//ProjectReference")
+    ):
+        raise SystemExit(f"{project.stem}: jobs must remain opt-in")
+print("Craft.Jobs: boundary verified")

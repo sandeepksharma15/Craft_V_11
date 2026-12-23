@@ -248,6 +248,22 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
+      - name: Verify durable jobs coverage
+        run: |
+          dotnet test --project Tests/Infrastructure/Craft.Jobs.Tests/Craft.Jobs.Tests.csproj --configuration Release --no-build \
+            --coverlet --results-directory artifacts/jobs-coverage --coverlet-output-format cobertura \
+            --coverlet-include "[Craft.Jobs]*"
+          python3 .github/scripts/verify-jobs-coverage.py artifacts/jobs-coverage
+
+      - name: Upload jobs coverage
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: jobs-coverage-${{ matrix.os }}
+          path: artifacts/jobs-coverage/**/coverage.*.xml
+          if-no-files-found: error
+          retention-days: 7
+
       - name: Verify logging registration coverage
         run: |
           dotnet test --project Tests/Infrastructure/Craft.Logging.Tests/Craft.Logging.Tests.csproj --configuration Release --no-build \
@@ -496,6 +512,9 @@ jobs:
       - name: Build cache with GUID default keys
         run: dotnet build Source/Infrastructure/Craft.Cache/Craft.Cache.csproj --configuration Release -p:CraftDefaultKeyType=System.Guid
 
+      - name: Test jobs with GUID default keys
+        run: dotnet test --project Tests/Infrastructure/Craft.Jobs.Tests/Craft.Jobs.Tests.csproj --configuration Release -p:CraftDefaultKeyType=System.Guid
+
   guid-key-cryptkey:
     runs-on: ubuntu-latest
     steps:
@@ -531,6 +550,8 @@ jobs:
         run: dotnet test --project Tests/Data/Craft.Repositories.Tests/Craft.Repositories.Tests.csproj --configuration Release
       - name: Test SQL Server outbox
         run: dotnet test --project Tests/Data/Craft.Outbox.Tests/Craft.Outbox.Tests.csproj --configuration Release
+      - name: Test SQL Server jobs
+        run: dotnet test --project Tests/Infrastructure/Craft.Jobs.Tests/Craft.Jobs.Tests.csproj --configuration Release
       - name: Test SQL Server durable identity security
         run: dotnet test --project Tests/Data/Craft.IdentityEF.Security.Tests/Craft.IdentityEF.Security.Tests.csproj --configuration Release
 
@@ -574,6 +595,13 @@ jobs:
         run: |
           export CRAFT_TEST_POSTGRESQL="Host=127.0.0.1;Port=5432;Database=craft_test_outbox_postgresql;Username=craft;Password=$CRAFT_POSTGRESQL_TEST_PASSWORD;SSL Mode=Disable"
           dotnet test --project Tests/Data/Craft.Outbox.Tests/Craft.Outbox.Tests.csproj --configuration Release
+      - name: Test PostgreSQL jobs
+        env:
+          CRAFT_REQUIRE_POSTGRESQL: '1'
+        shell: bash
+        run: |
+          export CRAFT_TEST_POSTGRESQL="Host=127.0.0.1;Port=5432;Database=craft_test_jobs_postgresql;Username=craft;Password=$CRAFT_POSTGRESQL_TEST_PASSWORD;SSL Mode=Disable"
+          dotnet test --project Tests/Infrastructure/Craft.Jobs.Tests/Craft.Jobs.Tests.csproj --configuration Release
       - name: Test PostgreSQL durable identity security
         env:
           CRAFT_REQUIRE_POSTGRESQL: '1'

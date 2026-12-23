@@ -30,7 +30,8 @@ Accepted direction, 30 October 2026: Craft.Core is independent of EF/ASP.NET. Ap
 - [x] Implement read-only HTTP ICurrentUser<TKey> in Craft.Authentication, with explicit generic registration and missing/malformed identity handling.
 - [x] Implement trusted scoped ICurrentTenant<TKey> resolution for authenticated HTTP endpoints, host-controlled non-HTTP scope establishment, and concurrent cross-request isolation.
 - [x] Connect tenant directory and access policy to global durable account memberships with activation/expiry.
-- [ ] Integrate authorization of background job metadata in Jobs.
+- [x] Establish trusted system job tenant scope and revalidate active tenant/key before execution (P2.6).
+- [ ] Define optional actor-specific job authorization metadata and reauthorization policy; system jobs do not impersonate users.
 - [ ] Keep JWT/token access, claims/roles/permissions, profile lookup and trusted identity establishment in explicit Security contracts; no SetCurrentUserId on Core's read interface.
 - [x] Separate tenant selection, authoritative directory activation, and membership policy; retain server-side authorization.
 - [x] Add durable tenant membership policy for authenticated global accounts.
@@ -140,4 +141,7 @@ Accepted direction, 30 October 2026: Craft.Core is independent of EF/ASP.NET. Ap
 
 
 - [x] P2.5: optional Craft.Outbox, explicit IDomainEvent enqueue, atomic relational writes, validated global/tenant scope, conditional expiring leases with attempt limits/backoff, dead-letter metadata/replay and bounded published retention; Catalog additive migration and price-change delivery, SQLite/SQL Server/PostgreSQL tests and dependency/coverage gates.
-- [ ] Outbox deployment: select and run trusted polling/scheduling for authorized tenants and routed databases; implement destination-specific idempotency/inbox, retry/lease timeout and clock policies, dead-letter authorization/alerts, backlog metrics, retention, database controls and outage/recovery drills. No exactly-once, strict ordering, automatic aggregate scanning, or guaranteed delivery after exhaustion. Build cache invalidation, jobs, email and notification adapters on this foundation.
+- [ ] Outbox deployment: select and run trusted polling/scheduling for authorized tenants and routed databases; implement destination-specific idempotency/inbox, retry/lease timeout and clock policies, dead-letter authorization/alerts, backlog metrics, retention, database controls and outage/recovery drills. No exactly-once, strict ordering, automatic aggregate scanning, or guaranteed delivery after exhaustion. Build email and notification adapters on this foundation; P2.6 provides optional native polling and a Catalog cache invalidation job.
+
+- [x] P2.6: optional Craft.Jobs, typed stable registrations, immediate and delayed atomic scheduling over Craft.Outbox, native/manual bounded polling, fresh job scopes with authoritative tenant checks, retry/dead-letter reuse, Catalog tenant cache eviction and provider/coverage tests. No extra job table or migration.
+- [ ] Jobs deployment/parity: application-owned recurring triggers and occurrence IDs, authorized tenant paging/routing, system job idempotency, timeouts/monitoring and recovery. Native recurrence, pending-job cancellation/deletion, optional Hangfire integration/dashboard and actor-specific authorization remain separate.

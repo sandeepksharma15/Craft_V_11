@@ -26,6 +26,10 @@ public static class OutboxExtensions
     {
         /// <summary>Stage an event in the same unit of work. SaveChanges commits it alongside business data.</summary>
         public void EnqueueOutbox(IDomainEvent domainEvent)
+            => context.EnqueueOutbox(domainEvent, DateTimeOffset.UnixEpoch);
+
+        /// <summary>Stage an event that becomes eligible for delivery no earlier than the supplied instant.</summary>
+        public void EnqueueOutbox(IDomainEvent domainEvent, DateTimeOffset notBefore)
         {
             ArgumentNullException.ThrowIfNull(domainEvent);
             string partition = OutboxFeature.Require(context).Partition;
@@ -48,7 +52,7 @@ public static class OutboxExtensions
                 OccurredOnUtc = occurred,
                 Payload = payload,
                 Partition = partition,
-                AvailableOnUtc = DateTime.UnixEpoch
+                AvailableOnUtc = notBefore.UtcDateTime
             });
         }
     }

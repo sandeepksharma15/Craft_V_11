@@ -26,8 +26,18 @@ public sealed class SmtpTransportTests
         SubjectAlternativeNameBuilder names = new();
         names.AddDnsName("localhost");
         certificateRequest.CertificateExtensions.Add(names.Build());
-        using X509Certificate2 certificate = certificateRequest.CreateSelfSigned(DateTimeOffset.UtcNow.AddDays(-1),
+        certificateRequest.CertificateExtensions.Add(new X509BasicConstraintsExtension(false, false, 0, true));
+        certificateRequest.CertificateExtensions.Add(new X509KeyUsageExtension(
+            X509KeyUsageFlags.DigitalSignature | X509KeyUsageFlags.KeyEncipherment, true));
+        certificateRequest.CertificateExtensions.Add(new X509EnhancedKeyUsageExtension(
+            new OidCollection { new("1.3.6.1.5.5.7.3.1") }, false));
+        using X509Certificate2 generated = certificateRequest.CreateSelfSigned(DateTimeOffset.UtcNow.AddDays(-1),
             DateTimeOffset.UtcNow.AddDays(1));
+
+        // Schannel needs an imported server private key rather than the transient RSA handle.
+        // The user key is temporary and will be removed when the certificate is disposed.
+        using X509Certificate2 certificate = X509CertificateLoader.LoadPkcs12(generated.Export(X509ContentType.Pkcs12),
+            null, OperatingSystem.IsWindows() ? X509KeyStorageFlags.UserKeySet : X509KeyStorageFlags.EphemeralKeySet);
         using TcpListener listener = new(IPAddress.Loopback, 0);
         listener.Start();
 
@@ -58,7 +68,19 @@ public sealed class SmtpTransportTests
         };
         Guid id = Guid.NewGuid();
 
-        await provider.SendAsync(message, id, client, token);
+        try
+        {
+            await provider.SendAsync(message, id, client, token);
+        }
+        catch
+        {
+            // Report the test server's original failure rather than only the client's connection error.
+            if (server.IsFaulted)
+                await server;
+
+            throw;
+        }
+
         ReceivedMail received = await server;
 
         Assert.Contains(received.Commands, command => command.Contains("RCPT TO:<bcc@example.test>", StringComparison.OrdinalIgnoreCase));

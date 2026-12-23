@@ -47,9 +47,13 @@ capture. A component `@ref` is not an HTML `ElementReference`. When a native
 DOM reference is needed, use `CaptureElementReference="true"` before first
 render and read the component's `Element` after interactive rendering; no
 reference is captured by default. This API is not usable during static SSR.
-Interactive reference lifecycle and typed event/form conventions have their
-own validation milestone. Native HTML inputs, bindings and framework form
-components remain usable unchanged.
+The primitives forward native Razor event directives (such as `@onclick`,
+`@oninput`) through attribute splatting. Razor HTML event modifiers cannot be combined with the corresponding directive on a component (RZ10010); use explicit `PreventDefault="onclick"` or `StopPropagation="onclick"` parameters, or ordinary native markup when several distinct event modifiers are needed. Use native
+`EditForm` and its InputBase-derived controls for typed binding/validation;
+a semantic `Input` is deliberately not an InputBase implementation.
+Native component directives are not all equivalent to HTML directives: for
+static SSR named forms use native HTML forms or EditForm, not a semantic Form
+wrapper with a component-level `@formname`.
 
 ## Maintainer workflow
 
@@ -124,3 +128,26 @@ accepts null as empty. Use ordinary typed case data for Switch instead of
 a hidden registration phase; only the selected fragment executes. Use native
 control flow rather than generating very large component trees; range sizes and
 collection limits belong to the caller.
+
+## Native events and forms
+
+```razor
+<Label for="name">Name</Label>
+<Input id="name" value="@Name" @oninput="NameChanged" />
+<Button type="button" @onclick="SaveAsync">Save</Button>
+
+<EditForm Model="@Model" OnValidSubmit="SaveAsync">
+    <DataAnnotationsValidator />
+    <Label for="product">Product</Label>
+    <InputText id="product" @bind-Value="Model.Name" />
+    <ValidationMessage For="@(() => Model.Name)" />
+    <Button type="submit">Save</Button>
+</EditForm>
+```
+
+For a native input event use ChangeEventArgs; use InputText/InputNumber/
+InputCheckbox/InputSelect and `@bind-Value` for typed EditContext integration.
+No separate OnClick alias, inferred input type or automatic form submission.
+Preserve native label association, element roles and boolean attributes. The
+host remains responsible for accessible labels, keyboard behavior, validation
+and independently authorizing operations.

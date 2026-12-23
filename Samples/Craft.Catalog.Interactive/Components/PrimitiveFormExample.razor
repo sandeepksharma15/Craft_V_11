@@ -1,0 +1,57 @@
+@namespace Craft.Catalog.Interactive.Components
+@using System.ComponentModel.DataAnnotations
+@using Craft.Blazor.Primitives
+@using Microsoft.AspNetCore.Components
+@using Microsoft.AspNetCore.Components.Forms
+@using Microsoft.AspNetCore.Components.Web
+
+<Section aria-label="Primitive form example">
+    <H2>Semantic form example</H2>
+    <Label for="raw-name">Raw name</Label>
+    <Input id="raw-name" value="@_rawValue" @oninput="RawChanged" CaptureElementReference="true" @ref="_rawInput" />
+    <Button type="button" @onclick="FocusAsync">Focus raw name</Button>
+    <P data-testid="raw-value">@_rawValue</P>
+    <EditForm Model="@_model" OnValidSubmit="ValidSubmit" FormName="primitive-example">
+        <DataAnnotationsValidator />
+        <Label for="validated-name">Validated name</Label>
+        <InputText id="validated-name" @bind-Value="_model.Name" />
+        <ValidationMessage For="@(() => _model.Name)" />
+        <Button type="submit">Validate name</Button>
+    </EditForm>
+    <P data-testid="validated-value">@_validated</P>
+    <Div @onclick="ParentClicked">
+        <A href="#primitive-example" @onclick="LinkClicked" PreventDefault="onclick" StopPropagation="onclick">Prevent link navigation</A>
+    </Div>
+    <P data-testid="link-clicks">@_linkClicks</P>
+    <P data-testid="parent-clicks">@_parentClicks</P>
+</Section>
+
+@code {
+    private Input? _rawInput;
+    private string _rawValue = string.Empty;
+    private readonly ExampleModel _model = new();
+    private string _validated = string.Empty;
+    private int _linkClicks;
+    private int _parentClicks;
+
+    private void RawChanged(ChangeEventArgs args)
+        => _rawValue = args.Value?.ToString() ?? string.Empty;
+
+    private async Task FocusAsync()
+    {
+        if (_rawInput is not null)
+            await _rawInput.Element.FocusAsync();
+    }
+
+    private void ValidSubmit() => _validated = _model.Name;
+
+    private void LinkClicked() => _linkClicks++;
+
+    private void ParentClicked() => _parentClicks++;
+
+    private sealed class ExampleModel
+    {
+        [Required]
+        public string Name { get; set; } = string.Empty;
+    }
+}

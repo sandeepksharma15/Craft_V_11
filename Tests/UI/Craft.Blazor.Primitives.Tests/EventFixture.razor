@@ -1,0 +1,20 @@
+@namespace Craft.Blazor.Primitives.Tests
+@using Craft.Blazor.Primitives
+@using Microsoft.AspNetCore.Components
+@using Microsoft.AspNetCore.Components.Web
+
+<Label for="native-name">Name</Label>
+<Input id="native-name" value="@Value" @oninput="OnInput" CaptureElementReference="true" @ref="_input" />
+<Button type="button" @onclick="Click" PreventDefault="onclick" StopPropagation="onclick">Click</Button>
+<button type="button" @onclick="Click" @onclick:preventDefault="true" @onclick:stopPropagation="true">Click</button>
+
+@code {
+    private Input? _input;
+
+    [Parameter]
+    public string Value { get; set; } = string.Empty;
+
+    private void OnInput(ChangeEventArgs args) => Value = args.Value?.ToString() ?? string.Empty;
+
+    private void Click() { }
+}

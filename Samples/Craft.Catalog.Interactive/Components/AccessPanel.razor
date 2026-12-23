@@ -40,7 +40,8 @@
     <button disabled="@_busy" @onclick="SignOutAsync">Sign out</button>
 }
 
-<button disabled="@(_busy || _invalidated)" @onclick="RefreshAsync">Refresh access</button>
+<Button disabled="@(_busy || _invalidated)" type="button" @onclick="RefreshAsync">Refresh access</Button>
+<PrimitiveFormExample />
 <a href="/browser/sign-in" data-enhance-nav="false">Sign in again</a>
 
 @code {

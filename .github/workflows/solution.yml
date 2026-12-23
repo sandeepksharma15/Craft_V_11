@@ -31,6 +31,9 @@ jobs:
       - name: Verify foundation dependencies
         run: python3 .github/scripts/verify-foundation-boundaries.py
 
+      - name: Verify generated semantic elements
+        run: python3 .github/scripts/generate-blazor-primitives.py --check
+
       - name: Restore
         run: dotnet restore Craft_V_11.slnx
 

@@ -8,6 +8,8 @@
 
 [Runnable reference catalog](Samples/Craft.Catalog/README.md)
 
+[Craft.Cache: scoped native caching](Source/Infrastructure/Craft.Cache/README.md)
+
 [Craft.Configuration: validated native options](Source/Infrastructure/Craft.Configuration/README.md)
 
 [Craft.IdentityEF.Security: durable accounts, memberships and sessions](Source/Data/Craft.IdentityEF.Security/README.md)

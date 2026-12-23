@@ -225,6 +225,22 @@ jobs:
             --coverlet-include "[Craft.Configuration]*"
           python3 .github/scripts/verify-configuration-coverage.py artifacts/configuration-coverage
 
+      - name: Verify isolated cache coverage
+        run: |
+          dotnet test --project Tests/Infrastructure/Craft.Cache.Tests/Craft.Cache.Tests.csproj --configuration Release --no-build \
+            --coverlet --results-directory artifacts/cache-coverage --coverlet-output-format cobertura \
+            --coverlet-include "[Craft.Cache]*"
+          python3 .github/scripts/verify-cache-coverage.py artifacts/cache-coverage
+
+      - name: Upload cache coverage
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: cache-coverage-${{ matrix.os }}
+          path: artifacts/cache-coverage/**/coverage.*.xml
+          if-no-files-found: error
+          retention-days: 7
+
       - name: Upload configuration coverage
         if: always()
         uses: actions/upload-artifact@v7
@@ -427,6 +443,8 @@ jobs:
         run: dotnet build Source/Core/Craft.Domain/Craft.Domain.csproj --configuration Release -p:CraftDefaultKeyType=System.Guid
       - name: Build durable security with GUID default keys
         run: dotnet build Source/Data/Craft.IdentityEF.Security/Craft.IdentityEF.Security.csproj --configuration Release -p:CraftDefaultKeyType=System.Guid
+      - name: Build cache with GUID default keys
+        run: dotnet build Source/Infrastructure/Craft.Cache/Craft.Cache.csproj --configuration Release -p:CraftDefaultKeyType=System.Guid
 
   guid-key-cryptkey:
     runs-on: ubuntu-latest
@@ -504,3 +522,26 @@ jobs:
         run: |
           export CRAFT_TEST_POSTGRESQL="Host=127.0.0.1;Port=5432;Database=craft_test_identity_security_postgresql;Username=craft;Password=$CRAFT_POSTGRESQL_TEST_PASSWORD;SSL Mode=Disable"
           dotnet test --project Tests/Data/Craft.IdentityEF.Security.Tests/Craft.IdentityEF.Security.Tests.csproj --configuration Release
+
+
+  cache-provider-redis:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: '11.0.101'
+      - name: Start disposable Redis
+        shell: bash
+        run: |
+          docker run -d --name craft-redis -p 127.0.0.1:6379:6379 redis:7.4
+          for i in $(seq 1 30); do
+            if docker exec craft-redis redis-cli ping | grep -q PONG; then break; fi
+            if [ "$i" = 30 ]; then exit 1; fi
+            sleep 1
+          done
+      - name: Test cross-instance native Redis caching
+        env:
+          CRAFT_REQUIRE_REDIS: '1'
+          CRAFT_TEST_REDIS: '127.0.0.1:6379,abortConnect=true'
+        run: dotnet test --project Tests/Infrastructure/Craft.Cache.Tests/Craft.Cache.Tests.csproj --configuration Release

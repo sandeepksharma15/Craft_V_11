@@ -94,3 +94,5 @@
 
 - 2026-12-22: P1.3 optional Craft.IdentityEF.Security uses a global factory-backed Identity context (not tenant-routed), globally unique accounts, tenant membership with activation/expiry, hashed refresh entries and a serialized family row. JWT validation checks family/stamp and token revocation; only fully verified sign-in may start sessions. Keep base IdentityEF free from JWT/tenancy. Retain family history until expiry; do not automatically retry refresh.
 - 2026-12-22: Patch Microsoft .NET 11 packages/runtime to 11.0.1 and use SDK 11.0.101 or later supported patch; direct Microsoft.Bcl.Cryptography 11.0.1 resolves prior transitive advisory. Do not suppress NuGet audit warnings.
+
+- 2026-12-23: Craft.Configuration is optional native required-section binding, strict validation/startup and reload; no V10 secret-wrapper/cloud-provider stubs. Craft.Cache uses one native backend with explicit global/tenant/user/combined scopes from read-only Core identity contracts; SHA-256 typed/partitioned keys, absolute TTL and exact invalidation. No automatic caching, wildcard erase, authorization cache or hidden local distributed layer.

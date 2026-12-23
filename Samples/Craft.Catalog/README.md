@@ -1,4 +1,4 @@
-# Reference catalog (P0 / P1.1–P1.3 / P1.5 / P2.1)
+# Reference catalog (P0 / P1.1–P1.3 / P1.5 / P2.1 / P2.2)
 
 A small product catalog with a category field and prices in integer cents. Run from the repository
 root with the .NET 11 SDK:
@@ -96,3 +96,13 @@ CatalogSession obtains repository limits from its host configuration via
 sample provider supplies a maximum page size of 50; a real host can use its normal JSON,
 environment or other configured providers. Existing repository validation still applies.
 See [Craft.Configuration](../../Source/Infrastructure/Craft.Configuration/README.md).
+
+## P2.2 partitioned cache
+
+The Catalog registers a private in-process cache and ITenantCache using the established
+tenant context. The quote endpoint reads the currently authorized product before caching a
+derived quote keyed by the current price, quantity and ID. The sample's tests verify price
+changes, missing/deleted products and cross-tenant isolation. This deliberately shows
+versioned cache-aside without adding repository interceptors or automatically caching requests.
+See [Craft.Cache](../../Source/Infrastructure/Craft.Cache/README.md) for the native
+distributed provider option and explicit invalidation boundaries.

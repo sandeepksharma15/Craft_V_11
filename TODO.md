@@ -128,3 +128,6 @@ Accepted direction, 30 October 2026: Craft.Core is independent of EF/ASP.NET. Ap
 
 - [x] P2.1: optional Craft.Configuration, native required-section binding, strict keys, startup/annotation/custom validation, named options and reload semantics; Catalog integration and configuration-specific dependency/coverage gates.
 - [ ] Configuration deployment: migrate legacy ENC:/KeySafe values to protected secret stores; verify app-specific provider credentials, precedence, rotation/outages, and source-generated/AOT configuration in target hosts. No cloud placeholders or custom decryption provider.
+
+- [x] P2.2: optional Craft.Cache; private bounded memory cache and explicit native distributed backend, global/tenant/user/tenant-user typed partitions, async cache-aside, exact invalidation and Catalog regression. Native Redis provider and dependency/coverage CI gates.
+- [ ] Cache deployment: design outbox/versioned invalidation for consistency-sensitive projections and queries; verify production provider security, limits, observability and any required native HybridCache/distributed coordination. No wildcard scans, automatic repository/HTTP/auth cache or hidden local layer.

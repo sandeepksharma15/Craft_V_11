@@ -1,4 +1,5 @@
 using Craft.AspNetCore.Results;
+using Craft.Cache;
 using Craft.Catalog.Models;
 using Craft.Core.Results;
 using Craft.Repositories;
@@ -20,7 +21,7 @@ internal static class QuoteEndpoints
     }
 
     private static async Task<Microsoft.AspNetCore.Http.IResult> QuoteAsync(int id, int quantity,
-        IReadRepository<Product, int> repository, CancellationToken cancellationToken)
+        IReadRepository<Product, int> repository, ITenantCache cache, CancellationToken cancellationToken)
     {
         if (quantity is < 1 or > 100)
             return Result<ProductQuote>.Failure(new Error("quote.quantity", "Quantity must be between 1 and 100.",
@@ -31,7 +32,11 @@ internal static class QuoteEndpoints
             return Result<ProductQuote>.Failure(new Error("quote.product_missing", "Product not found.", ErrorKind.NotFound))
                 .ToHttpResult();
 
-        ProductQuote quote = new(id, quantity, (long)product.PriceInCents * quantity);
+        // The current authorized product is read first; pricing changes select a different derived entry.
+        string key = FormattableString.Invariant($"quote:v1:{id}:{quantity}:{product.PriceInCents}");
+        ProductQuote quote = await cache.GetOrCreateAsync(key,
+            _ => Task.FromResult(new ProductQuote(id, quantity, (long)product.PriceInCents * quantity)),
+            cancellationToken: cancellationToken);
 
         return Result<ProductQuote>.Success(quote).ToHttpResult();
     }

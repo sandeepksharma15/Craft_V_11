@@ -120,3 +120,16 @@ inspection. The in-process host creates a unique temporary storage root and clea
 No production identity, malware scanning, storage quota, multipart or resumable upload is implied.
 See [Craft.Files](../../Source/Infrastructure/Craft.Files/README.md) for stream ownership,
 provider/deployment constraints and registration.
+
+## Logging (P2.4)
+
+CatalogSession registers optional Craft.Logging with a native Serilog console sink (host-configured
+Error level) and places provider-neutral Craft request logging before exception handling/routing.
+A caller can supply an explicit logger configuration callback for in-process testing.
+The sample uses the server TraceIdentifier in its existing audit context; response correlation
+headers, ProblemDetails traceId, request events and authorized audit attribution agree without
+any logging/EF/audit package coupling. Dedicated tests capture real Serilog events, assert
+validated request metadata without route values/body/query/headers, and check audit correlation.
+See [Craft.Logging](../../Source/Infrastructure/Craft.Logging/README.md) and
+[Craft.AspNetCore](../../Source/Web/Craft.AspNetCore/README.md#request-logging-p24) for opt-in setup;
+the sample's credentials, sinks and policies are not production deployment recommendations.

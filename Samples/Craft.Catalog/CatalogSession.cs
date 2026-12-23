@@ -25,7 +25,7 @@ using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
-using Microsoft.Extensions.Logging;
+using Serilog;
 
 namespace Craft.Catalog;
 
@@ -70,7 +70,11 @@ public sealed class CatalogSession : IAsyncDisposable
 
     #region Methods
 
-    public static async Task<CatalogSession> StartAsync(bool authenticated = true, CancellationToken cancellationToken = default)
+    public static Task<CatalogSession> StartAsync(bool authenticated = true, CancellationToken cancellationToken = default)
+        => StartAsync(null, authenticated, cancellationToken);
+
+    public static async Task<CatalogSession> StartAsync(Action<LoggerConfiguration>? configureLogging, bool authenticated = true,
+        CancellationToken cancellationToken = default)
     {
         SqliteConnection connection = new("Data Source=:memory:");
         SqliteConnection securityConnection = new($"Data Source=catalog-security-{Guid.NewGuid():N};Mode=Memory;Cache=Shared");
@@ -83,13 +87,23 @@ public sealed class CatalogSession : IAsyncDisposable
             await securityConnection.OpenAsync(cancellationToken);
             host = await new HostBuilder()
                 .ConfigureAppConfiguration(configuration => configuration.AddInMemoryCollection(
-                    new Dictionary<string, string?> { ["Catalog:Repository:MaximumPageSize"] = "50" }))
-                .ConfigureLogging(logging => logging.AddConsole().SetMinimumLevel(LogLevel.Error))
+                    new Dictionary<string, string?>
+                    {
+                        ["Catalog:Repository:MaximumPageSize"] = "50",
+                        ["Serilog:MinimumLevel:Default"] = "Error",
+                        ["Serilog:MinimumLevel:Override:Microsoft"] = "Error",
+                        ["Serilog:MinimumLevel:Override:System"] = "Error",
+                        ["Serilog:Using:0"] = "Serilog.Sinks.Console",
+                        ["Serilog:WriteTo:0:Name"] = "Console",
+                        ["Serilog:WriteTo:0:Args:restrictedToMinimumLevel"] = "Error"
+                    }))
+                .ConfigureServices((context, services) => services.AddCraftSerilog(context.Configuration, configureLogging))
                 .ConfigureWebHost(web => web.UseTestServer()
                     .ConfigureServices((context, services) =>
                         ConfigureServices(services, context.Configuration, connection, securityConnection.ConnectionString, fileRoot))
                     .Configure(app =>
                     {
+                        app.UseCraftRequestLogging();
                         app.UseExceptionHandler();
                         app.UseRouting();
                         app.UseRateLimiter();
@@ -128,6 +142,7 @@ public sealed class CatalogSession : IAsyncDisposable
     private static void ConfigureServices(IServiceCollection services, IConfiguration configuration, SqliteConnection connection, string securityConnection, string fileRoot)
     {
         services.AddHttpContextAccessor();
+        services.AddCraftRequestLogging();
         services.AddCraftHttpTenancy<long>("catalog_tenant");
         services.AddCraftMemoryCache("reference-catalog").AddCraftTenantCache<long>();
         services.AddCraftTenantLocalFiles<long>(fileRoot, options => options.UploadTypes.Add("documents",

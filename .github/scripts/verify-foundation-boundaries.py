@@ -64,3 +64,11 @@ refs = {(security.parent / ref.attrib["Include"]).resolve().stem for ref in tree
 if refs != {"Craft.IdentityEF", "Craft.Authentication", "Craft.MultiTenant"} or tree.findall(".//PackageReference"):
     raise SystemExit("Durable identity integration must remain provider neutral")
 print("Craft.IdentityEF.Security: boundary verified")
+
+configuration = source / "Infrastructure/Craft.Configuration/Craft.Configuration.csproj"
+tree = ET.parse(configuration)
+packages = {ref.attrib["Include"] for ref in tree.findall(".//PackageReference")}
+if (packages != {"Microsoft.Extensions.Options.ConfigurationExtensions", "Microsoft.Extensions.Options.DataAnnotations"}
+        or tree.findall(".//ProjectReference") or tree.findall(".//FrameworkReference")):
+    raise SystemExit("Craft.Configuration must remain host, cloud, persistence and Craft package independent")
+print("Craft.Configuration: boundary verified")

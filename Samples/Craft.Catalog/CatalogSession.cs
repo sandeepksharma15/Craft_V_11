@@ -5,6 +5,8 @@ using Craft.Auditing.Abstractions;
 using Craft.Auditing.Configuration;
 using Craft.Auditing.Persistence;
 using Craft.Catalog.Client;
+using Craft.Configuration;
+using Microsoft.Extensions.Configuration;
 using Craft.Catalog.Controllers;
 using Craft.Catalog.Data;
 using Craft.Catalog.Models;
@@ -77,9 +79,12 @@ public sealed class CatalogSession : IAsyncDisposable
             await connection.OpenAsync(cancellationToken);
             await securityConnection.OpenAsync(cancellationToken);
             host = await new HostBuilder()
+                .ConfigureAppConfiguration(configuration => configuration.AddInMemoryCollection(
+                    new Dictionary<string, string?> { ["Catalog:Repository:MaximumPageSize"] = "50" }))
                 .ConfigureLogging(logging => logging.AddConsole().SetMinimumLevel(LogLevel.Error))
                 .ConfigureWebHost(web => web.UseTestServer()
-                    .ConfigureServices(services => ConfigureServices(services, connection, securityConnection.ConnectionString))
+                    .ConfigureServices((context, services) =>
+                        ConfigureServices(services, context.Configuration, connection, securityConnection.ConnectionString))
                     .Configure(app =>
                     {
                         app.UseExceptionHandler();
@@ -114,7 +119,7 @@ public sealed class CatalogSession : IAsyncDisposable
         }
     }
 
-    private static void ConfigureServices(IServiceCollection services, SqliteConnection connection, string securityConnection)
+    private static void ConfigureServices(IServiceCollection services, IConfiguration configuration, SqliteConnection connection, string securityConnection)
     {
         services.AddHttpContextAccessor();
         services.AddCraftHttpTenancy<long>("catalog_tenant");
@@ -131,8 +136,8 @@ public sealed class CatalogSession : IAsyncDisposable
         services.AddCraftAuditing();
         services.AddCraftDbContext<CatalogDbContext>(options => options.UseSqlite(connection),
             features => features.UseMultiTenancy<long>().UseSoftDelete().UseConcurrency().UseAuditing());
-        services.AddCraftRepositories<CatalogDbContext>(repositories => repositories.AddQuery<Product, int>(),
-            options => options.MaximumPageSize = 50);
+        services.AddCraftOptions<RepositoryOptions>(configuration, "Catalog:Repository");
+        services.AddCraftRepositories<CatalogDbContext>(repositories => repositories.AddQuery<Product, int>());
 
         TypeAdapterConfig mapping = new();
         mapping.NewConfig<ProductInput, Product>()

@@ -167,3 +167,15 @@ credentials or additional migration are used. The integration test checks that a
 tenant's dispatcher cannot deliver the email.
 See [Craft.Emails](../../Source/Infrastructure/Craft.Emails/README.md) and
 [Craft.Emails.Jobs](../../Source/Infrastructure/Craft.Emails.Jobs/README.md).
+
+## Notifications (P2.8)
+
+Catalog opts into tenant notification storage with an additive migration, registers the in-app
+provider and fake email adapter, then composes notification jobs with the existing worker.
+Program opts into email through authenticated self-service preferences, stages one request with
+two channels, commits, polls and reads the inbox. No network mail is sent.
+
+`/api/v1/catalog/notifications` exposes authenticated tenant-scoped list/unread, mark-read,
+dismiss and exact default/category preference GET/PUT. No user/tenant ID or arbitrary destination
+is accepted by these endpoints; no public producer exists. The demo resolver supports only the
+known demo user in its own tenant. See [Craft.Notifications.Jobs](../../Source/Infrastructure/Craft.Notifications.Jobs/README.md).

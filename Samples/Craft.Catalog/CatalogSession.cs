@@ -13,6 +13,7 @@ using Craft.Catalog.Models;
 using Craft.Catalog.Jobs;
 using Craft.Catalog.Emails;
 using Craft.Emails;
+using Craft.Notifications;
 using Craft.Controllers;
 using Craft.Data;
 using Craft.MultiTenant;
@@ -120,6 +121,7 @@ public sealed class CatalogSession : IAsyncDisposable
                             endpoints.MapCraftSecurityEndpoints();
                             endpoints.MapCatalogQuotes();
                             endpoints.MapCatalogFiles();
+                            endpoints.MapCatalogNotifications();
                             endpoints.MapOpenApi().RequireAuthorization();
                         });
                     }))
@@ -163,13 +165,17 @@ public sealed class CatalogSession : IAsyncDisposable
         services.AddScoped<IAuditContext, CatalogAuditContext>();
         services.AddCraftAuditing();
         services.AddCraftDbContext<CatalogDbContext>(options => options.UseSqlite(connection),
-            features => features.UseMultiTenancy<long>().UseSoftDelete().UseConcurrency().UseAuditing().UseTenantOutbox<long>());
+            features => features.UseMultiTenancy<long>().UseSoftDelete().UseConcurrency().UseAuditing().UseTenantOutbox<long>().UseTenantNotifications<long>());
         services.AddSingleton<CatalogEmailCapture>();
         services.AddCraftEmails<CatalogEmailProvider>();
+        services.AddCraftNotifications<long>(channels => channels.AddInApp<CatalogDbContext, long>().AddEmail());
+        services.AddCraftNotificationStorage<CatalogDbContext, long>();
+        services.AddScoped<INotificationEmailRecipient<long>, CatalogNotificationRecipient>();
         services.AddCraftTenantJobs<CatalogDbContext, long, CatalogOutboxPublisher>(jobs => jobs
             .Add<InvalidateQuoteJob, InvalidateQuoteArguments>("catalog.quote.invalidate.v1")
-            .AddEmailDelivery());
+            .AddEmailDelivery().AddNotificationDelivery<CatalogDbContext, long>());
         services.AddCraftEmailQueue<CatalogDbContext>();
+        services.AddCraftNotificationQueue<CatalogDbContext, long>();
         services.AddCraftTenantJobWorker<CatalogDbContext, long, CatalogJobTenantSource>(runHosted: false);
         services.AddCraftOptions<RepositoryOptions>(configuration, "Catalog:Repository");
         services.AddCraftRepositories<CatalogDbContext>(repositories => repositories.AddQuery<Product, int>());

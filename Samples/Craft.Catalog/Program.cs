@@ -10,6 +10,8 @@ using Craft.Catalog.Jobs;
 using Craft.Catalog.Emails;
 using Craft.Emails;
 using Craft.Core.Results;
+using Craft.Notifications;
+using System.Net.Http.Json;
 using Craft.QuerySpec;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -45,6 +47,10 @@ HttpResult<ProductDto> changed = await products.UpdateAsync(created.Id, new("Stu
 if (changed.Outcome.IsFailure)
     throw new InvalidOperationException("Price update failed.");
 
+using HttpResponseMessage consent = await catalog.Client.PutAsJsonAsync("/api/v1/catalog/notifications/preferences",
+    new NotificationPreference(NotificationChannel.InApp | NotificationChannel.Email));
+consent.EnsureSuccessStatusCode();
+
 await using (AsyncServiceScope producer = catalog.Services.CreateAsyncScope())
 {
     producer.ServiceProvider.GetRequiredService<ITenantContextInitializer<long>>().Establish(new(1, "main"));
@@ -56,10 +62,19 @@ await using (AsyncServiceScope producer = catalog.Services.CreateAsyncScope())
     if (queued.IsFailure)
         throw new InvalidOperationException("Demo email staging failed.");
 
+    Result<Guid> notice = producer.ServiceProvider.GetRequiredService<INotificationQueue<CatalogDbContext, long>>()
+        .Queue(new(1, "catalog.product", "Product updated", changed.Outcome.Value.Name)
+        {
+            Channels = NotificationChannel.InApp | NotificationChannel.Email
+        });
+    if (notice.IsFailure)
+        throw new InvalidOperationException("Demo notification staging failed.");
+
     await producer.ServiceProvider.GetRequiredService<CatalogDbContext>().SaveChangesAsync();
 }
 
 JobPollResult delivery = await catalog.Services.GetRequiredService<IJobWorker<CatalogDbContext>>().RunOnceAsync();
 Console.WriteLine($"Committed events and jobs delivered: {delivery.Delivery.Published}");
 
+Console.WriteLine($"Unread notifications: {await catalog.Client.GetFromJsonAsync<long>("/api/v1/catalog/notifications/unread")}");
 Console.WriteLine($"Demo email acceptances (no external mail): {catalog.Services.GetRequiredService<CatalogEmailCapture>().Accepted.Count}");

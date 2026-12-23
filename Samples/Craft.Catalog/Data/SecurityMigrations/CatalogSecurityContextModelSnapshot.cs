@@ -15,7 +15,7 @@ partial class CatalogSecurityContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261223014117_CatalogSecurityLifecycle";
+    public override string LastMigrationId => "20261223122031_CatalogPermissions";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -254,6 +254,11 @@ partial class CatalogSecurityContextModelSnapshot : ModelSnapshot
                 b.Property<long>("TenantId")
                     .HasColumnType("INTEGER");
 
+                b.Property<Guid>("AuthorizationEpoch")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("TEXT")
+                    .HasDefaultValue(new Guid("00000000-0000-0000-0000-000000000000"));
+
                 b.Property<long?>("ExpiresAtUtcTicks")
                     .HasColumnType("INTEGER");
 
@@ -281,6 +286,203 @@ partial class CatalogSecurityContextModelSnapshot : ModelSnapshot
                 b.HasIndex("RetainUntilUtcTicks");
 
                 b.ToTable("CraftTokenRevocations");
+            });
+
+        modelBuilder.Entity("Craft.Permissions.AuthorizationAudit", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("Actor")
+                    .IsRequired()
+                    .HasMaxLength(256)
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("Details")
+                    .IsRequired()
+                    .HasColumnType("TEXT");
+
+                b.Property<long>("OccurredAtUtcTicks")
+                    .HasColumnType("INTEGER");
+
+                b.Property<string>("Operation")
+                    .IsRequired()
+                    .HasMaxLength(40)
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("Partition")
+                    .IsRequired()
+                    .HasMaxLength(66)
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("Target")
+                    .IsRequired()
+                    .HasMaxLength(256)
+                    .HasColumnType("TEXT");
+
+                b.HasKey("Id");
+
+                b.HasIndex("Partition", "OccurredAtUtcTicks");
+
+                b.ToTable("CraftAuthorizationAudit");
+            });
+
+        modelBuilder.Entity("Craft.Permissions.AuthorizationState", b =>
+            {
+                b.Property<int>("Id")
+                    .HasColumnType("INTEGER");
+
+                b.Property<string>("CatalogVersion")
+                    .IsRequired()
+                    .HasMaxLength(64)
+                    .HasColumnType("TEXT");
+
+                b.Property<long>("Revision")
+                    .IsConcurrencyToken()
+                    .HasColumnType("INTEGER");
+
+                b.HasKey("Id");
+
+                b.ToTable("CraftAuthorizationState");
+            });
+
+        modelBuilder.Entity("Craft.Permissions.GlobalRoleAssignment<long>", b =>
+            {
+                b.Property<long>("UserId")
+                    .HasColumnType("INTEGER");
+
+                b.Property<int>("Scope")
+                    .HasColumnType("INTEGER");
+
+                b.Property<Guid>("RoleId")
+                    .HasColumnType("TEXT");
+
+                b.HasKey("UserId", "Scope", "RoleId");
+
+                b.HasIndex("RoleId");
+
+                b.ToTable("CraftGlobalRoleAssignments");
+            });
+
+        modelBuilder.Entity("Craft.Permissions.PermissionRecord", b =>
+            {
+                b.Property<string>("Code")
+                    .HasMaxLength(128)
+                    .HasColumnType("TEXT");
+
+                b.Property<bool>("Delegable")
+                    .HasColumnType("INTEGER");
+
+                b.Property<string>("Group")
+                    .HasMaxLength(200)
+                    .HasColumnType("TEXT");
+
+                b.Property<bool>("IsActive")
+                    .HasColumnType("INTEGER");
+
+                b.Property<string>("Name")
+                    .IsRequired()
+                    .HasMaxLength(200)
+                    .HasColumnType("TEXT");
+
+                b.Property<int>("Scopes")
+                    .HasColumnType("INTEGER");
+
+                b.HasKey("Code");
+
+                b.ToTable("CraftPermissionDefinitions");
+            });
+
+        modelBuilder.Entity("Craft.Permissions.RoleGrant", b =>
+            {
+                b.Property<Guid>("RoleId")
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("Code")
+                    .HasMaxLength(128)
+                    .HasColumnType("TEXT");
+
+                b.HasKey("RoleId", "Code");
+
+                b.HasIndex("Code");
+
+                b.ToTable("CraftRolePermissions");
+            });
+
+        modelBuilder.Entity("Craft.Permissions.RoleRecord", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("Code")
+                    .IsRequired()
+                    .HasMaxLength(128)
+                    .HasColumnType("TEXT");
+
+                b.Property<bool>("Delegable")
+                    .HasColumnType("INTEGER");
+
+                b.Property<bool>("IsActive")
+                    .HasColumnType("INTEGER");
+
+                b.Property<bool>("IsCustom")
+                    .HasColumnType("INTEGER");
+
+                b.Property<string>("Name")
+                    .IsRequired()
+                    .HasMaxLength(200)
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("Owner")
+                    .IsRequired()
+                    .HasMaxLength(66)
+                    .HasColumnType("TEXT");
+
+                b.Property<int>("Scope")
+                    .HasColumnType("INTEGER");
+
+                b.HasKey("Id");
+
+                b.HasIndex("Scope", "Owner", "Code")
+                    .IsUnique();
+
+                b.ToTable("CraftRoles");
+            });
+
+        modelBuilder.Entity("Craft.Permissions.ScopeRevision", b =>
+            {
+                b.Property<string>("Partition")
+                    .HasMaxLength(66)
+                    .HasColumnType("TEXT");
+
+                b.Property<long>("Revision")
+                    .IsConcurrencyToken()
+                    .HasColumnType("INTEGER");
+
+                b.HasKey("Partition");
+
+                b.ToTable("CraftAuthorizationRevisions");
+            });
+
+        modelBuilder.Entity("Craft.Permissions.TenantRoleAssignment<long, long>", b =>
+            {
+                b.Property<long>("UserId")
+                    .HasColumnType("INTEGER");
+
+                b.Property<long>("TenantId")
+                    .HasColumnType("INTEGER");
+
+                b.Property<Guid>("RoleId")
+                    .HasColumnType("TEXT");
+
+                b.Property<Guid>("MembershipEpoch")
+                    .HasColumnType("TEXT");
+
+                b.HasKey("UserId", "TenantId", "RoleId");
+
+                b.HasIndex("RoleId");
+
+                b.ToTable("CraftTenantRoleAssignments");
             });
 
         modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRoleClaim<long>", b =>
@@ -412,6 +614,51 @@ partial class CatalogSecurityContextModelSnapshot : ModelSnapshot
                     .WithMany()
                     .HasForeignKey("UserId")
                     .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+            });
+
+        modelBuilder.Entity("Craft.Permissions.GlobalRoleAssignment<long>", b =>
+            {
+                b.HasOne("Craft.Permissions.RoleRecord", null)
+                    .WithMany()
+                    .HasForeignKey("RoleId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
+                b.HasOne("Craft.Identity.Models.CraftUser<long>", null)
+                    .WithMany()
+                    .HasForeignKey("UserId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+            });
+
+        modelBuilder.Entity("Craft.Permissions.RoleGrant", b =>
+            {
+                b.HasOne("Craft.Permissions.PermissionRecord", null)
+                    .WithMany()
+                    .HasForeignKey("Code")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
+                b.HasOne("Craft.Permissions.RoleRecord", null)
+                    .WithMany()
+                    .HasForeignKey("RoleId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+            });
+
+        modelBuilder.Entity("Craft.Permissions.TenantRoleAssignment<long, long>", b =>
+            {
+                b.HasOne("Craft.Permissions.RoleRecord", null)
+                    .WithMany()
+                    .HasForeignKey("RoleId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
+                b.HasOne("Craft.IdentityEF.Security.TenantMembership<long, long>", null)
+                    .WithMany()
+                    .HasForeignKey("UserId", "TenantId")
+                    .OnDelete(DeleteBehavior.Cascade)
                     .IsRequired();
             });
 

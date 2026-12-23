@@ -1,5 +1,7 @@
 using System.Security.Cryptography;
 using Craft.Identity.Models;
+using Craft.Permissions;
+using Craft.Catalog.Security;
 using Craft.IdentityEF.Security;
 using Craft.Auditing.Abstractions;
 using Craft.Auditing.Configuration;
@@ -119,6 +121,7 @@ public sealed class CatalogSession : IAsyncDisposable
                         {
                             endpoints.MapControllers();
                             endpoints.MapCraftSecurityEndpoints();
+                            endpoints.MapCatalogPermissions();
                             endpoints.MapCatalogQuotes();
                             endpoints.MapCatalogFiles();
                             endpoints.MapCatalogNotifications();
@@ -154,13 +157,16 @@ public sealed class CatalogSession : IAsyncDisposable
         services.AddCraftTenantLocalFiles<long>(fileRoot, options => options.UploadTypes.Add("documents",
             new() { MaximumBytes = 1024 * 1024, AllowedExtensions = [".txt", ".pdf"] }));
         services.AddCraftIdentitySecurity<CatalogSecurityContext, CraftUser<long>, CraftRole<long>, long, long>(
-            options => options.UseSqlite(securityConnection), options =>
+            options => options.UseSqlite(securityConnection).UseCraftPermissionStorage<CraftUser<long>, long, long>(), options =>
             {
                 options.Issuer = "catalog-test";
                 options.Audience = "catalog-api";
                 options.ActiveKeyId = "ephemeral";
                 options.SigningKeys = new() { ["ephemeral"] = Convert.ToBase64String(RandomNumberGenerator.GetBytes(32)) };
             }, options => options.TenantClaimType = "catalog_tenant");
+
+        services.AddCraftPermissions<CatalogSecurityContext, CraftUser<long>, CraftRole<long>, long, long>(CatalogAuthorization.Catalog)
+            .AddCraftPermissionAuthorization();
 
         services.AddScoped<IAuditContext, CatalogAuditContext>();
         services.AddCraftAuditing();
@@ -214,6 +220,14 @@ public sealed class CatalogSession : IAsyncDisposable
             new() { Id = 3, Identifier = "inactive", IsActive = false });
         context.Memberships.AddRange(new() { UserId = 1, TenantId = 1 }, new() { UserId = 2, TenantId = 2 });
         await context.SaveChangesAsync(cancellationToken);
+
+        IPermissionProvisioner<long, long> provisioner = services.GetRequiredService<IPermissionProvisioner<long, long>>();
+        PermissionCatalogPlan plan = await provisioner.PlanAsync(cancellationToken);
+        if (!(await provisioner.ApplyAsync(plan, cancellationToken)).IsSuccess
+            || !(await provisioner.AssignTenantRoleAsync(1, 1, "catalog.admin", cancellationToken)).IsSuccess
+            || !(await provisioner.AssignTenantRoleAsync(1, 1, "catalog.operator", cancellationToken)).IsSuccess
+            || !(await provisioner.AssignTenantRoleAsync(2, 2, "catalog.operator", cancellationToken)).IsSuccess)
+            throw new InvalidOperationException("Unable to provision sample permissions.");
     }
 
     public async ValueTask DisposeAsync()

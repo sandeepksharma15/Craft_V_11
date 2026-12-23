@@ -179,3 +179,14 @@ two channels, commits, polls and reads the inbox. No network mail is sent.
 dismiss and exact default/category preference GET/PUT. No user/tenant ID or arbitrary destination
 is accepted by these endpoints; no public producer exists. The demo resolver supports only the
 known demo user in its own tenant. See [Craft.Notifications.Jobs](../../Source/Infrastructure/Craft.Notifications.Jobs/README.md).
+
+## Scoped permissions
+
+Catalog declares product Read/Create/Update/Delete/Approve using the optional source generator.
+Its security database migration adds scoped permissions; the isolated sample explicitly provisions
+the catalog and tenant roles. /api/v1/catalog/permissions/snapshot returns the current user's
+compact UI snapshot; /api/v1/catalog/permissions/roles and related routes enforce delegated
+administration. /api/v1/catalog/access/page illustrates role-only access, and /approve
+under that group illustrates custom permission access. Product routes enforce server-side read
+and mutation capabilities (including batch operations and queries). These demonstration roles,
+accounts and provisioning are not a production deployment policy.

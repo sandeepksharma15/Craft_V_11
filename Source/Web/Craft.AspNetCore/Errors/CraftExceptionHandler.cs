@@ -57,7 +57,8 @@ internal sealed class CraftExceptionHandler(
         }
 
         if (problem.Status >= 500)
-            logger.LogError(exception, "Request failed with status {StatusCode}; trace {TraceId}", problem.Status, context.TraceIdentifier);
+            logger.LogError("Request failed with status {StatusCode}; correlation {CorrelationId}; exception type {ExceptionType}",
+                problem.Status, context.TraceIdentifier, exception.GetType().Name);
 
         await ProblemResponse.WriteAsync(context, problem, cancellationToken);
 

@@ -88,3 +88,16 @@ refs = {(files.parent / ref.attrib["Include"]).resolve().stem for ref in tree.fi
 if refs != {"Craft.Core"} or tree.findall(".//PackageReference") or tree.findall(".//FrameworkReference"):
     raise SystemExit("Craft.Files must remain independent of ASP.NET, EF, Blazor and cloud libraries")
 print("Craft.Files: boundary verified")
+
+logging = source / "Infrastructure/Craft.Logging/Craft.Logging.csproj"
+tree = ET.parse(logging)
+packages = {ref.attrib["Include"] for ref in tree.findall(".//PackageReference")}
+if (packages != {"Serilog.Extensions.Hosting", "Serilog.Settings.Configuration"}
+        or tree.findall(".//ProjectReference") or tree.findall(".//FrameworkReference")):
+    raise SystemExit("Craft.Logging must remain independent of persistence, auditing and ASP.NET")
+for project in source.rglob("*.csproj"):
+    if project != logging:
+        for reference in ET.parse(project).findall(".//ProjectReference"):
+            if (project.parent / reference.attrib["Include"].replace("\\", "/")).resolve() == logging:
+                raise SystemExit(f"{project.stem}: optional Serilog integration must remain host-owned")
+print("Craft.Logging: boundary verified")

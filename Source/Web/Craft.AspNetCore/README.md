@@ -118,3 +118,59 @@ describe success/error response metadata on minimal endpoints returning IResult,
 [reference catalog](../../../Samples/Craft.Catalog/README.md). Generated OpenAPI schemas are tested
 against actual catalog controller and minimal API DTOs. Native AOT/source-generated JSON for each
 consumer still requires separate publish validation.
+
+## Request logging (P2.4)
+
+Opt in independently of the logger provider. With the normal ASP.NET host, no separate provider is required:
+
+```csharp
+builder.Services.AddCraftAspNetCore();
+builder.Services.AddCraftRequestLogging(); // optional settings
+var app = builder.Build();
+app.UseCraftRequestLogging(); // before exception handling, routing, authorization and endpoints
+app.UseExceptionHandler();
+app.UseRouting();
+// Authentication, tenancy, authorization and endpoint mappings.
+```
+
+The middleware reuses the server's existing `HttpContext.TraceIdentifier` (or generates a new
+opaque ID if it cannot safely be used). It ignores an incoming X-Correlation-ID rather than
+trusting a caller-supplied identifier. The response's X-Correlation-ID, the existing Craft
+ProblemDetails traceId, and nested ILogger scopes share this ID. The host must not replace the
+identifier later in the pipeline. Native W3C Activity trace/span IDs are not rewritten:
+the scope additionally records DistributedTraceId/DistributedSpanId when available. They
+identify distributed telemetry, not authorization or an audit identity. Use standard tracing for
+outbound propagation; no custom correlation header is automatically sent by HttpServices.
+A browser reading the custom response header needs an explicit CORS exposed-header policy.
+
+A single structured completion event (CraftRequestCompleted, event ID 2400) records only the
+normalized HTTP method, bounded server-declared route template (never raw path or route values),
+selected response status, pipeline duration in milliseconds, outcome and correlation ID.
+Unmatched or unavailable templates use a fixed placeholder. 1xx–3xx are Information, 4xx Warning,
+5xx Error; escaping exceptions are Error and request aborts without a failure status Information.
+An escaping fault/abort before response start has null status rather than a fabricated HTTP 500.
+Handled exceptions report their actual selected status. The event measures the middleware pipeline,
+not guaranteed delivery to the client. It never reads or replaces a request/response stream and
+does not record bodies, raw headers, query values, claims, tenant IDs, filenames or exception details.
+The shared exception handler emits status, correlation and exception type, not the raw exception
+object/message. Specialized diagnostics and stack traces require deliberate secure host policy.
+
+```csharp
+builder.Services.AddCraftRequestLogging(options =>
+{
+    options.LogSuccessfulRequests = false;
+    options.IncludeRouteTemplate = false;
+    options.EmitCorrelationHeader = false;
+});
+```
+
+These switches are independent; the scope remains available even when successful completion
+events or the response header are disabled. Use the host's native category/severity filters to
+disable all completion events (`Craft.AspNetCore.Logging.RequestLoggingMiddleware`).
+Do not enable overlapping ASP.NET HTTP body logging or Serilog request-logging middleware if
+you want exactly one safe completion event. The opt-in Craft events do not sanitize other framework,
+database, third-party or application log messages or configured activity baggage/enrichers.
+The host owns those filters, sink redaction, authentication, log retention and access controls.
+
+The separate optional [Craft.Logging](../../Infrastructure/Craft.Logging/README.md) package
+configures Serilog, without forcing it on consumers of controllers, tenancy or identity.

@@ -14,6 +14,8 @@
 
 [Craft.Files: private streaming file storage](Source/Infrastructure/Craft.Files/README.md)
 
+[Craft.Logging: optional Serilog and native logging](Source/Infrastructure/Craft.Logging/README.md)
+
 [Craft.IdentityEF.Security: durable accounts, memberships and sessions](Source/Data/Craft.IdentityEF.Security/README.md)
 
 [Craft.MultiTenant: scoped tenant resolution and database routing](Source/Security/Craft.MultiTenant/README.md)

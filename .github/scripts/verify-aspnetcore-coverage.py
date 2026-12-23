@@ -12,6 +12,9 @@ expected = {
     "Craft.AspNetCore.Errors.ProblemResponse",
     "Craft.AspNetCore.Results.ResultHttpExtensions",
     "Microsoft.Extensions.DependencyInjection.AspNetCoreRegistration",
+    "Craft.AspNetCore.Logging.RequestLoggingMiddleware",
+    "Microsoft.AspNetCore.Builder.RequestLoggingExtensions",
+    "Microsoft.Extensions.DependencyInjection.RequestLoggingRegistration",
 }
 reported = {item.attrib["name"] for item in classes}
 if not expected <= reported:

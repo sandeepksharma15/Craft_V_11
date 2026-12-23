@@ -15,7 +15,7 @@ partial class CatalogDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261223090630_CatalogOutbox";
+    public override string LastMigrationId => "20261223103826_CatalogNotifications";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -123,6 +123,86 @@ partial class CatalogDbContextModelSnapshot : ModelSnapshot
                 b.HasIndex("TenantId");
 
                 b.ToTable("Products");
+            });
+
+        modelBuilder.Entity("Craft.Notifications.NotificationPreferenceRecord", b =>
+            {
+                b.Property<string>("Partition")
+                    .HasMaxLength(66)
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("Recipient")
+                    .HasMaxLength(64)
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("Category")
+                    .HasMaxLength(64)
+                    .HasColumnType("TEXT");
+
+                b.Property<int>("EnabledChannels")
+                    .HasColumnType("INTEGER");
+
+                b.Property<int>("MinimumPriority")
+                    .HasColumnType("INTEGER");
+
+                b.HasKey("Partition", "Recipient", "Category");
+
+                b.ToTable("CraftNotificationPreferences");
+            });
+
+        modelBuilder.Entity("Craft.Notifications.NotificationRecord", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("Category")
+                    .IsRequired()
+                    .HasMaxLength(64)
+                    .HasColumnType("TEXT");
+
+                b.Property<DateTime>("CreatedOnUtc")
+                    .HasColumnType("TEXT");
+
+                b.Property<Guid>("DeliveryId")
+                    .HasColumnType("TEXT");
+
+                b.Property<DateTime?>("DismissedOnUtc")
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("Message")
+                    .IsRequired()
+                    .HasMaxLength(4000)
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("Partition")
+                    .IsRequired()
+                    .HasMaxLength(66)
+                    .HasColumnType("TEXT");
+
+                b.Property<int>("Priority")
+                    .HasColumnType("INTEGER");
+
+                b.Property<DateTime?>("ReadOnUtc")
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("Recipient")
+                    .IsRequired()
+                    .HasMaxLength(64)
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("Title")
+                    .IsRequired()
+                    .HasMaxLength(200)
+                    .HasColumnType("TEXT");
+
+                b.Property<int>("Type")
+                    .HasColumnType("INTEGER");
+
+                b.HasKey("Id");
+
+                b.HasIndex("Partition", "Recipient", "DismissedOnUtc", "ReadOnUtc", "CreatedOnUtc");
+
+                b.ToTable("CraftNotifications");
             });
 
         modelBuilder.Entity("Craft.Outbox.OutboxRecord", b =>

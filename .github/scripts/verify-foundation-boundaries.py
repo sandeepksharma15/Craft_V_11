@@ -121,8 +121,11 @@ refs = {(jobs.parent / ref.attrib["Include"]).resolve().stem for ref in tree.fin
 if refs != {"Craft.Outbox", "Craft.MultiTenant"} or tree.findall(".//PackageReference") or tree.findall(".//FrameworkReference"):
     raise SystemExit("Craft.Jobs must remain optional and provider/broker independent")
 email_bridge = source / "Infrastructure/Craft.Emails.Jobs/Craft.Emails.Jobs.csproj"
+notification_jobs = source / "Infrastructure/Craft.Notifications.Jobs/Craft.Notifications.Jobs.csproj"
+notification_emails = source / "Infrastructure/Craft.Notifications.Emails/Craft.Notifications.Emails.csproj"
+notifications = source / "Infrastructure/Craft.Notifications/Craft.Notifications.csproj"
 for project in source.rglob("*.csproj"):
-    if project not in {jobs, email_bridge} and any(
+    if project not in {jobs, email_bridge, notification_jobs} and any(
         (project.parent / ref.attrib["Include"].replace("\\", "/")).resolve() == jobs
         for ref in ET.parse(project).findall(".//ProjectReference")
     ):
@@ -143,9 +146,26 @@ refs = {(email_bridge.parent / ref.attrib["Include"]).resolve().stem for ref in 
 if refs != {"Craft.Emails", "Craft.Jobs"} or tree.findall(".//PackageReference") or tree.findall(".//FrameworkReference"):
     raise SystemExit("Durable email must compose only email and jobs")
 for project in source.rglob("*.csproj"):
-    if project not in {emails, email_bridge} and any(
+    if project not in {emails, email_bridge, notification_emails} and any(
         (project.parent / ref.attrib["Include"].replace("\\", "/")).resolve() in {emails, email_bridge}
         for ref in ET.parse(project).findall(".//ProjectReference")
     ):
         raise SystemExit(f"{project.stem}: email must remain opt-in")
 print("Craft.Emails.Jobs: boundary verified")
+
+for project, expected in (
+    (notifications, {"Craft.Core"}),
+    (notification_jobs, {"Craft.Notifications", "Craft.Jobs"}),
+    (notification_emails, {"Craft.Notifications", "Craft.Emails"}),
+):
+    tree = ET.parse(project)
+    refs = {(project.parent / ref.attrib["Include"]).resolve().stem for ref in tree.findall(".//ProjectReference")}
+    if refs != expected or tree.findall(".//PackageReference") or tree.findall(".//FrameworkReference"):
+        raise SystemExit(f"{project.stem}: unexpected notification dependency")
+    print(f"{project.stem}: boundary verified")
+for project in source.rglob("*.csproj"):
+    if project not in {notifications, notification_jobs, notification_emails} and any(
+        (project.parent / ref.attrib["Include"].replace("\\", "/")).resolve() in {notifications, notification_jobs, notification_emails}
+        for ref in ET.parse(project).findall(".//ProjectReference")
+    ):
+        raise SystemExit(f"{project.stem}: notifications must remain opt-in")

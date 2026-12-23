@@ -41,6 +41,9 @@
     <Project Path="Source/Infrastructure/Craft.Emails/Craft.Emails.csproj" />
     <Project Path="Source/Infrastructure/Craft.Emails.Jobs/Craft.Emails.Jobs.csproj" />
     <Project Path="Source/Infrastructure/Craft.Jobs/Craft.Jobs.csproj" />
+    <Project Path="Source/Infrastructure/Craft.Notifications.Emails/Craft.Notifications.Emails.csproj" />
+    <Project Path="Source/Infrastructure/Craft.Notifications.Jobs/Craft.Notifications.Jobs.csproj" />
+    <Project Path="Source/Infrastructure/Craft.Notifications/Craft.Notifications.csproj" />
     <Project Path="Source/Infrastructure/Craft.Logging/Craft.Logging.csproj" />
   </Folder>
   <Folder Name="/Source/Security/">
@@ -77,6 +80,7 @@
     <Project Path="Tests/Infrastructure/Craft.Emails.Tests/Craft.Emails.Tests.csproj" />
     <Project Path="Tests/Infrastructure/Craft.Emails.Jobs.Tests/Craft.Emails.Jobs.Tests.csproj" />
     <Project Path="Tests/Infrastructure/Craft.Jobs.Tests/Craft.Jobs.Tests.csproj" />
+    <Project Path="Tests/Infrastructure/Craft.Notifications.Tests/Craft.Notifications.Tests.csproj" />
     <Project Path="Tests/Infrastructure/Craft.Logging.Tests/Craft.Logging.Tests.csproj" />
   </Folder>
   <Folder Name="/Tests/Samples/">

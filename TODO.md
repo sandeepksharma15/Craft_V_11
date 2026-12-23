@@ -101,7 +101,7 @@ Accepted direction, 30 October 2026: Craft.Core is independent of EF/ASP.NET. Ap
 - [x] Document trusted handler lifetimes, CORS, cookie/antiforgery requirements and metadata-based serialization setup.
 - [ ] Server contract required: conditional-read caching cannot use the current no-store/write-only ETag contract. Define representation versions and user/tenant cache partitioning first.
 - [ ] Server contract required: automatic write retries need durable idempotency-key/replay handling to avoid duplicate committed writes after timeouts.
-- [ ] Endpoint contract required: streaming needs actual upload/download routes, authorization, limits and partial-transfer semantics; the current API exposes bounded JSON only.
+- [ ] Streaming client contract required: P2.3 Catalog exposes authenticated bounded raw uploads and attachment downloads; generic HttpServices remains bounded JSON. Design explicit stream ownership, request/response limits and partial-transfer semantics before adding streaming clients.
 - [ ] Host integration required: authentication/antiforgery handlers need the selected browser/server identity and token flow, trusted origins and circuit/request ownership. Do not guess credentials or singleton token storage.
 - [x] Shared server schema: Craft.AspNetCore emits errorCodes for selected 4xx application errors and standard field validation errors. HttpServices preserves extensions. Typed client interpretation of untrusted codes remains application-owned.
 - [ ] Application publish validation required: Native AOT needs complete DTO metadata and AOT-compatible mapping, verified in a consuming application. JsonOptions already accepts a generated resolver; this is not a claim of end-to-end AOT support.
@@ -131,3 +131,6 @@ Accepted direction, 30 October 2026: Craft.Core is independent of EF/ASP.NET. Ap
 
 - [x] P2.2: optional Craft.Cache; private bounded memory cache and explicit native distributed backend, global/tenant/user/tenant-user typed partitions, async cache-aside, exact invalidation and Catalog regression. Native Redis provider and dependency/coverage CI gates.
 - [ ] Cache deployment: design outbox/versioned invalidation for consistency-sensitive projections and queries; verify production provider security, limits, observability and any required native HybridCache/distributed coordination. No wildcard scans, automatic repository/HTTP/auth cache or hidden local layer.
+
+- [x] P2.3: optional Craft.Files; private local streaming storage and trusted provider contracts, explicit upload type/byte limits, opaque IDs, actual SHA-256 metadata, tenant isolation, cancellation cleanup, download/delete and Catalog HTTP regressions. No Blazor, EF or cloud SDK dependency.
+- [ ] Files deployment: select application-owned content validation/quarantine and malware scanning policy, fine-grained file authorization, storage quotas/request limits, ACLs, retention/crash recovery and backup/restore. Plan V10 file/metadata migration and database attachment/outbox consistency. Provider-specific signed URLs, cloud adapters, thumbnails, Blazor UI, multipart/range/resumable transfers and production provider tests remain separate.

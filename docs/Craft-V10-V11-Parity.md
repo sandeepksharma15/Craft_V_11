@@ -23,7 +23,7 @@ exists; it is not a claim of exhaustively identical behavior or production certi
 | Cache | Craft.Cache — P2.2 | Native memory/distributed cache-aside; explicit global/tenant/user/combined scopes, typed keys, bounded entries and exact invalidation. Provider deployment and durable invalidation remain host-owned. |
 | Configuration | Craft.Configuration — P2.1 | Native required-section options, strict binding, startup validation, named options and reload. Secret migration and real external providers remain app-specific. |
 | Emails | Pending P2 | Mail providers/templates; durable delivery after commit. |
-| Files | Pending P2 | Storage/validation/authorization independent of Blazor. |
+| Files | Craft.Files — P2.3 | Bounded streaming local storage and optional trusted provider contracts, named upload policies, opaque IDs, SHA-256 metadata, tenant scope and authenticated Catalog file routes. Content scanning, V10 migration, attachments, cloud adapters and deployment controls remain separate. |
 | Jobs | Pending P2 | Worker scheduling, tenant scope and optional Hangfire integration. |
 | Logging | Pending P2 | Standard ILogger and optional Serilog configuration. |
 | Notifications | Pending P2 | Delivery preferences, channels and optional persistence. |

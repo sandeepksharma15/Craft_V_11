@@ -78,6 +78,9 @@ internal static class CatalogBrowser
         RouteGroupBuilder sessions = endpoints.MapGroup("/browser/session")
             .WithMetadata(new RequestSizeLimitAttribute(8192));
 
+        // Interactive Razor routing supplies a GET fallback; preserve the POST-only session contract.
+        sessions.MapMethods("/sign-in", [HttpMethods.Get, HttpMethods.Head], RejectSessionGet).AllowAnonymous();
+        sessions.MapMethods("/sign-out", [HttpMethods.Get, HttpMethods.Head], RejectSessionGet).AllowAnonymous();
         sessions.MapPost("/sign-in", SignInAsync).AllowAnonymous().RequireRateLimiting("Catalog.BrowserSignIn");
         sessions.MapPost("/sign-out", async ([FromForm] IFormCollection _, SignInManager<CraftUser<long>> signIn) =>
         {
@@ -87,6 +90,12 @@ internal static class CatalogBrowser
 
         endpoints.MapPost("/browser/approve/{tenant}", ([FromForm] IFormCollection _) => Results.NoContent())
             .RequireTenant().RequirePermission(CatalogProductPermissions.Approve);
+    }
+
+    private static IResult RejectSessionGet(HttpContext context)
+    {
+        context.Response.Headers.Allow = HttpMethods.Post;
+        return Results.StatusCode(StatusCodes.Status405MethodNotAllowed);
     }
 
     private static async Task<IResult> SignInAsync([FromForm] string userName, [FromForm] string password, [FromForm] string? tenant,

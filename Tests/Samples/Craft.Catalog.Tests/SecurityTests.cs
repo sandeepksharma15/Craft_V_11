@@ -1,5 +1,7 @@
 using System.Net;
 using System.Net.Http.Headers;
+using System.Net.Http.Json;
+using Microsoft.AspNetCore.Identity;
 using Craft.Catalog.Data;
 using Craft.Catalog.Models;
 using Craft.Identity.Models;
@@ -21,9 +23,17 @@ public sealed class SecurityTests
         IDbContextFactory<CatalogSecurityContext> factory = catalog.Services.GetRequiredService<IDbContextFactory<CatalogSecurityContext>>();
 
         await using CatalogSecurityContext security = await factory.CreateDbContextAsync(token);
-        CraftUser<long> user = await security.Users.SingleAsync(row => row.Id == 1, token);
-        // Test harness stands in for the host's verified account sign-in.
-        IssuedIdentitySession first = (await sessions.StartAsync(user.Id, user.SecurityStamp!, "main", token))!;
+        // Only the isolated test account receives a password.
+        await using (AsyncServiceScope scope = catalog.Services.CreateAsyncScope())
+        {
+            UserManager<CraftUser<long>> users = scope.ServiceProvider.GetRequiredService<UserManager<CraftUser<long>>>();
+            CraftUser<long> account = (await users.FindByIdAsync("1"))!;
+            Assert.True((await users.AddPasswordAsync(account, "Catalog-Test-123!")).Succeeded);
+        }
+        using HttpResponseMessage signedIn = await catalog.Client.PostAsJsonAsync("/security/sign-in",
+            new SecuritySignInRequest("catalog-demo", "Catalog-Test-123!", TenantIdentifier: "main"), token);
+        Assert.Equal(HttpStatusCode.OK, signedIn.StatusCode);
+        IssuedIdentitySession first = (await signedIn.Content.ReadFromJsonAsync<IssuedIdentitySession>(token))!;
         Assert.NotNull(first);
         catalog.Client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", first.AccessToken);
 
@@ -38,7 +48,10 @@ public sealed class SecurityTests
         Assert.Equal(HttpStatusCode.Unauthorized,
             (await catalog.Products.GetAsync(product.Outcome.Value.Id, cancellationToken: token)).Response.StatusCode);
 
-        IssuedIdentitySession next = (await sessions.StartAsync(user.Id, user.SecurityStamp!, "main", token))!;
+        using HttpResponseMessage secondSignIn = await catalog.Client.PostAsJsonAsync("/security/sign-in",
+            new SecuritySignInRequest("catalog-demo", "Catalog-Test-123!", TenantIdentifier: "main"), token);
+        Assert.Equal(HttpStatusCode.OK, secondSignIn.StatusCode);
+        IssuedIdentitySession next = (await secondSignIn.Content.ReadFromJsonAsync<IssuedIdentitySession>(token))!;
         catalog.Client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", next.AccessToken);
         TenantMembership<long, long> membership = await security.Memberships.SingleAsync(row => row.UserId == 1 && row.TenantId == 1, token);
         membership.IsActive = false;

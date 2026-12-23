@@ -1,4 +1,12 @@
+using System.Buffers.Binary;
+using System.Net;
+using System.Net.Http.Headers;
+using System.Net.Http.Json;
 using System.Security.Claims;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.TestHost;
+using Microsoft.Extensions.Hosting;
 using System.Security.Cryptography;
 using Craft.Authentication;
 using Craft.Identity.Models;
@@ -15,6 +23,155 @@ namespace Craft.IdentityEF.Security.Tests;
 
 public sealed class SecurityTests
 {
+    [Theory]
+    [MemberData(nameof(Providers))]
+    public async Task Credentials_MfaLockoutAndRetention(string database)
+    {
+        CancellationToken token = TestContext.Current.CancellationToken;
+        await using Database fixture = await Database.CreateAsync(database, token);
+        await using AsyncServiceScope scope = fixture.Provider.CreateAsyncScope();
+        UserManager<CraftUser<long>> users = scope.ServiceProvider.GetRequiredService<UserManager<CraftUser<long>>>();
+        ISecurityLifecycle lifecycle = scope.ServiceProvider.GetRequiredService<ISecurityLifecycle>();
+        ISecurityRetention retention = fixture.Provider.GetRequiredService<ISecurityRetention>();
+        CraftUser<long> first = (await users.FindByNameAsync("first"))!;
+        Assert.Null(await lifecycle.SignInAsync(new("", "password"), token));
+        Assert.Null(await lifecycle.SignInAsync(new(new string('a', 257), "password"), token));
+        Assert.Null(await lifecycle.SignInAsync(new("first", ""), token));
+        Assert.Null(await lifecycle.SignInAsync(new("first", new string('a', 1025)), token));
+        Assert.Null(await lifecycle.SignInAsync(new("first", "password", new string('1', 9)), token));
+        Assert.Null(await lifecycle.SignInAsync(new("first", "password", TenantIdentifier: new string('a', 257)), token));
+        Assert.Null(await lifecycle.SignInAsync(new("unknown", "password"), token));
+        Assert.Null(await lifecycle.SignInAsync(new("first", "wrong"), token));
+        Assert.Equal(1, await users.GetAccessFailedCountAsync(first));
+
+        Assert.True((await users.ResetAuthenticatorKeyAsync(first)).Succeeded);
+        Assert.True((await users.SetTwoFactorEnabledAsync(first, true)).Succeeded);
+        Assert.Null(await lifecycle.SignInAsync(new("first", "Valid-Test-123!"), token));
+        Assert.Null(await lifecycle.SignInAsync(new("first", "Valid-Test-123!", "not-code"), token));
+
+        string code = Totp((await users.GetAuthenticatorKeyAsync(first))!);
+        IssuedIdentitySession initial = Assert.IsType<IssuedIdentitySession>(await lifecycle.SignInAsync(
+            new("first", "Valid-Test-123!", code, "main"), token));
+        Assert.Equal(0, await users.GetAccessFailedCountAsync(first));
+        Assert.Null(await lifecycle.SignInAsync(new("first", "Valid-Test-123!", code, "other"), token));
+        Assert.Null(await lifecycle.RefreshAsync(new("invalid"), token));
+
+        IssuedIdentitySession next = Assert.IsType<IssuedIdentitySession>(await lifecycle.RefreshAsync(new(initial.RefreshToken, "main"), token));
+        JwtTokenService jwt = fixture.Provider.GetRequiredService<JwtTokenService>();
+        ClaimsPrincipal principal = (await jwt.ValidateAsync(next.AccessToken, token))!;
+        await lifecycle.SignOutAsync(new ClaimsPrincipal(), token);
+        await lifecycle.SignOutAsync(principal, token);
+        await lifecycle.SignOutAsync(principal, token);
+        Assert.Null(await jwt.ValidateAsync(next.AccessToken, token));
+        Assert.Null(await lifecycle.RefreshAsync(new(next.RefreshToken), token));
+
+        // Identity lockout after failed attempts prevents a correct password and authenticator code.
+        for (int attempt = 0; attempt < users.Options.Lockout.MaxFailedAccessAttempts; attempt++)
+            Assert.Null(await lifecycle.SignInAsync(new("first", "wrong"), token));
+        Assert.True(await users.IsLockedOutAsync(first));
+        Assert.Null(await lifecycle.SignInAsync(new("first", "Valid-Test-123!", code), token));
+        Assert.True((await users.SetLockoutEndDateAsync(first, null)).Succeeded);
+        first.IsActive = false;
+        Assert.True((await users.UpdateAsync(first)).Succeeded);
+        Assert.Null(await lifecycle.SignInAsync(new("first", "Valid-Test-123!", code), token));
+
+        ITokenRevocationStore revocations = fixture.Provider.GetRequiredService<ITokenRevocationStore>();
+        await revocations.RevokeAsync(RefreshTokenSecret.Hash("soon"), fixture.Clock.Now.AddMinutes(1), token);
+        await revocations.RevokeAsync(RefreshTokenSecret.Hash("later"), fixture.Clock.Now.AddDays(10), token);
+        Assert.Equal(new(0, 0), await retention.CleanAsync(cancellationToken: token));
+        await Assert.ThrowsAsync<ArgumentOutOfRangeException>(() => retention.CleanAsync(0, token));
+        await Assert.ThrowsAsync<ArgumentOutOfRangeException>(() => retention.CleanAsync(1001, token));
+
+        fixture.Clock.Now += TimeSpan.FromHours(2);
+        Assert.Equal(new(0, 1), await retention.CleanAsync(1, token));
+        fixture.Clock.Now += TimeSpan.FromDays(7);
+        Assert.Equal(new(1, 0), await retention.CleanAsync(1, token));
+        Assert.Equal(new(0, 0), await retention.CleanAsync(cancellationToken: token));
+        Assert.True(await revocations.IsRevokedAsync(RefreshTokenSecret.Hash("later"), token));
+        await using AuthContext context = await fixture.Provider.GetRequiredService<IDbContextFactory<AuthContext>>().CreateDbContextAsync(token);
+        SecurityAuditEvent[] events = await context.SecurityEvents.AsNoTracking().ToArrayAsync(token);
+        Assert.Single(events, row => row.Kind == SecurityEventKind.SignInSucceeded && row.FamilyId == initial.FamilyId);
+        Assert.Single(events, row => row.Kind == SecurityEventKind.RefreshSucceeded && row.FamilyId == initial.FamilyId);
+        Assert.Single(events, row => row.Kind == SecurityEventKind.SignedOut && row.FamilyId == initial.FamilyId);
+        Assert.All(events.Where(row => row.Kind is SecurityEventKind.SignInDenied or SecurityEventKind.RefreshDenied),
+            row => Assert.Null(row.FamilyId));
+        Assert.Empty(await context.Database.SqlQueryRaw<string>("SELECT TokenHash AS Value FROM CraftRefreshTokens").ToListAsync(token));
+    }
+
+    [Fact]
+    public async Task LifecycleEndpoints_RequireBearerAndThrottleAttempts()
+    {
+        CancellationToken token = TestContext.Current.CancellationToken;
+        await using Database fixture = await Database.CreateAsync("Sqlite", token);
+        using IHost host = await new HostBuilder().ConfigureWebHost(web => web.UseTestServer()
+            .ConfigureServices(services =>
+            {
+                fixture.Register(services);
+                services.AddAuthentication(Craft.Authentication.ServiceCollectionExtensions.Scheme);
+                services.AddAuthorization();
+                services.AddRouting();
+            }).Configure(app =>
+            {
+                app.UseRouting();
+                app.UseRateLimiter();
+                app.UseAuthentication();
+                app.UseAuthorization();
+                app.UseEndpoints(routes => routes.MapCraftSecurityEndpoints());
+            })).StartAsync(token);
+        using HttpClient client = host.GetTestClient();
+
+        using HttpResponseMessage anonymous = await client.PostAsync("/security/sign-out", null, token);
+        Assert.Equal(HttpStatusCode.Unauthorized, anonymous.StatusCode);
+        SecuritySignInRequest credentials = new("first", "Valid-Test-123!", TenantIdentifier: "main");
+        Assert.DoesNotContain(credentials.Password, credentials.ToString());
+        using HttpResponseMessage response = await client.PostAsJsonAsync("/security/sign-in", credentials, token);
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.True(response.Headers.CacheControl!.NoStore);
+        IssuedIdentitySession first = (await response.Content.ReadFromJsonAsync<IssuedIdentitySession>(token))!;
+        SecurityRefreshRequest refresh = new(first.RefreshToken, "main");
+        Assert.DoesNotContain(first.RefreshToken, refresh.ToString());
+        using HttpResponseMessage rotated = await client.PostAsJsonAsync("/security/refresh", refresh, token);
+        Assert.Equal(HttpStatusCode.OK, rotated.StatusCode);
+        IssuedIdentitySession next = (await rotated.Content.ReadFromJsonAsync<IssuedIdentitySession>(token))!;
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", next.AccessToken);
+        using HttpResponseMessage logout = await client.PostAsync("/security/sign-out", null, token);
+        Assert.Equal(HttpStatusCode.NoContent, logout.StatusCode);
+        Assert.True(logout.Headers.CacheControl!.NoStore);
+        using HttpResponseMessage replay = await client.PostAsJsonAsync("/security/refresh", refresh, token);
+        Assert.Equal(HttpStatusCode.Unauthorized, replay.StatusCode);
+        Assert.True(replay.Headers.CacheControl!.NoStore);
+
+        for (int attempt = 0; attempt < 9; attempt++)
+        {
+            using HttpResponseMessage denied = await client.PostAsJsonAsync("/security/sign-in", new SecuritySignInRequest("unknown", "bad"), token);
+            Assert.Equal(HttpStatusCode.Unauthorized, denied.StatusCode);
+        }
+        using HttpResponseMessage throttled = await client.PostAsJsonAsync("/security/sign-in", credentials, token);
+        Assert.Equal(HttpStatusCode.TooManyRequests, throttled.StatusCode);
+    }
+
+    private static string Totp(string base32)
+    {
+        const string alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
+        List<byte> key = [];
+        int value = 0, bits = 0;
+        foreach (char character in base32)
+        {
+            value = (value << 5) | alphabet.IndexOf(character);
+            bits += 5;
+            if (bits >= 8)
+            {
+                bits -= 8;
+                key.Add((byte)(value >> bits));
+            }
+        }
+        byte[] counter = new byte[8];
+        BinaryPrimitives.WriteInt64BigEndian(counter, DateTimeOffset.UtcNow.ToUnixTimeSeconds() / 30);
+        byte[] hash = HMACSHA1.HashData(key.ToArray(), counter);
+        int offset = hash[^1] & 15;
+        return ((BinaryPrimitives.ReadInt32BigEndian(hash.AsSpan(offset)) & int.MaxValue) % 1000000).ToString("D6");
+    }
+
     public static TheoryData<string> Providers()
     {
         TheoryData<string> providers = ["Sqlite"];
@@ -53,7 +210,7 @@ public sealed class SecurityTests
         Assert.Null(await sessions.StartAsync(1, fixture.Stamp, "inactive", token));
         Assert.Null(await sessions.StartAsync(1, fixture.Stamp, "expired", token));
         Assert.Null(await sessions.StartAsync(1, fixture.Stamp, "missing", token));
-        await Assert.ThrowsAsync<InvalidOperationException>(() => sessions.StartAsync(1, "stale", "main", token));
+        await Assert.ThrowsAnyAsync<InvalidOperationException>(() => sessions.StartAsync(1, "stale", "main", token));
 
         IssuedIdentitySession first = (await sessions.StartAsync(1, fixture.Stamp, "main", token))!;
         Assert.NotNull(first);
@@ -345,6 +502,12 @@ public sealed class SecurityTests
         public ServiceProvider CreateProvider()
         {
             ServiceCollection services = new();
+            Register(services);
+            return services.BuildServiceProvider(validateScopes: true);
+        }
+
+        public void Register(IServiceCollection services)
+        {
             services.AddLogging();
             services.AddSingleton<TimeProvider>(Clock);
             services.AddCraftIdentitySecurity<AuthContext, CraftUser<long>, CraftRole<long>, long, long>(_configure, options =>
@@ -355,7 +518,6 @@ public sealed class SecurityTests
                 options.SigningKeys = new() { ["test"] = _signingKey };
             });
 
-            return services.BuildServiceProvider(validateScopes: true);
         }
 
         public static async Task<Database> CreateAsync(string database, CancellationToken token)

@@ -19,6 +19,7 @@ public static class CatalogAuthorization
              CatalogProductPermissions.Create, CatalogProductPermissions.Update, CatalogProductPermissions.Delete, CatalogProductPermissions.Approve]),
         new("catalog.operator", "Catalog operator", PermissionScope.Tenant,
             [CatalogProductPermissions.Read, CatalogProductPermissions.Create, CatalogProductPermissions.Update, CatalogProductPermissions.Delete], true),
+        new("catalog.viewer", "Catalog viewer", PermissionScope.Tenant, [CatalogProductPermissions.Read], true),
         new("catalog.approver", "Catalog approver", PermissionScope.Tenant, [CatalogProductPermissions.Approve], true)
     ]);
 

@@ -56,3 +56,12 @@ No unbounded get-all, permanent-delete endpoint, arbitrary query/filter bypass, 
 ## Query specifications
 
 See [Craft.QuerySpec](../../Core/Craft.QuerySpec/README.md) for repository registration, server projections and bounded HTTP search, count and existence.
+
+
+### Optional permissions
+
+All inherited actions declare provider-neutral operation metadata from Craft.AspNetCore.
+The Controllers package does not depend on Craft.Permissions. Applications opting into the
+[permission adapter](../Craft.Permissions.AspNetCore/README.md) can use
+`[RequireCrudPermissions(...)]` once on a concrete controller; ordinary native ASP.NET policy
+and resource-check hooks remain unchanged.

@@ -1,3 +1,4 @@
+using Craft.AspNetCore.Authorization;
 using Craft.Core.Pagination;
 using Craft.Domain.Abstractions;
 using Craft.Repositories;
@@ -73,14 +74,17 @@ public abstract class EntityReadController<TEntity, TResponse, TKey> : Controlle
     }
 
     [HttpGet("any")]
+    [CrudAction(CrudOperation.Read)]
     public virtual async Task<ActionResult<bool>> AnyAsync(CancellationToken cancellationToken = default)
         => Ok(await ReadRepository.AnyAsync(cancellationToken));
 
     [HttpGet("count")]
+    [CrudAction(CrudOperation.Read)]
     public virtual async Task<ActionResult<long>> CountAsync(CancellationToken cancellationToken = default)
         => Ok(await ReadRepository.GetCountAsync(cancellationToken));
 
     [HttpGet("items/{id}/exists")]
+    [CrudAction(CrudOperation.Read)]
     public virtual async Task<ActionResult<bool>> ExistsAsync([FromRoute] TKey id, CancellationToken cancellationToken = default)
     {
         TEntity? entity = await ReadRepository.GetAsync(id, cancellationToken: cancellationToken);
@@ -93,6 +97,7 @@ public abstract class EntityReadController<TEntity, TResponse, TKey> : Controlle
 
     [ActionName(nameof(GetAsync))]
     [HttpGet("items/{id}")]
+    [CrudAction(CrudOperation.Read)]
     public virtual async Task<ActionResult<TResponse>> GetAsync([FromRoute] TKey id, [FromQuery] bool includeDetails = false, CancellationToken cancellationToken = default)
     {
         TEntity? entity = await ReadRepository.GetAsync(id, includeDetails, cancellationToken);
@@ -106,6 +111,7 @@ public abstract class EntityReadController<TEntity, TResponse, TKey> : Controlle
     }
 
     [HttpGet]
+    [CrudAction(CrudOperation.Read)]
     public virtual async Task<ActionResult<Page<TResponse>>> GetPageAsync([FromQuery] long page = 1, [FromQuery] int? pageSize = null,
         [FromQuery] bool includeDetails = false, CancellationToken cancellationToken = default)
     {

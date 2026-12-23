@@ -100,6 +100,11 @@ public static class PermissionStorageOptions
         where TTenantKey : notnull
         => options.AddCraftDataFeature(new PermissionStorageFeature<TUser, TUserKey, TTenantKey>());
 
+    public static DbContextOptionsBuilder UseCraftPermissionStorage<TUserKey, TTenantKey>(this DbContextOptionsBuilder options)
+        where TUserKey : notnull, IEquatable<TUserKey>
+        where TTenantKey : notnull
+        => options.UseCraftPermissionStorage<CraftUser<TUserKey>, TUserKey, TTenantKey>();
+
     public static DbContextOptionsBuilder UseCraftPermissionStorage(this DbContextOptionsBuilder options)
         => options.UseCraftPermissionStorage<CraftUser, KeyType, KeyType>();
 }

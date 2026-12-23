@@ -1,4 +1,5 @@
 using System.Linq.Expressions;
+using Craft.AspNetCore.Authorization;
 using Craft.Core.Pagination;
 using Craft.Domain.Abstractions;
 using Craft.QuerySpec;
@@ -31,16 +32,19 @@ public abstract class QuerySoftDeleteEntityController<TEntity, TResponse, TCreat
     protected abstract Expression<Func<TEntity, TResponse>> Projection { get; }
 
     [HttpPost("query")]
+    [CrudAction(CrudOperation.Read)]
     public virtual Task<ActionResult<Page<TResponse>>> SearchAsync([FromBody] QueryRequest request,
         CancellationToken cancellationToken = default)
         => QueryEndpoints.SearchAsync(this, _queries, QueryPolicy, Projection, request, _maximumPageSize, cancellationToken);
 
     [HttpPost("query/count")]
+    [CrudAction(CrudOperation.Read)]
     public virtual Task<ActionResult<long>> QueryCountAsync([FromBody] QueryRequest request,
         CancellationToken cancellationToken = default)
         => QueryEndpoints.CountAsync(this, _queries, QueryPolicy, request, cancellationToken);
 
     [HttpPost("query/any")]
+    [CrudAction(CrudOperation.Read)]
     public virtual Task<ActionResult<bool>> QueryAnyAsync([FromBody] QueryRequest request,
         CancellationToken cancellationToken = default)
         => QueryEndpoints.AnyAsync(this, _queries, QueryPolicy, request, cancellationToken);

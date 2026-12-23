@@ -19,8 +19,16 @@ var result = await provisioner.ApplyAsync(plan, token);
 await provisioner.AssignTenantRoleAsync(userId, tenantId, "orders.admin", token);
 ```
 
-Use the same storage option in the design-time context factory. For custom user/tenant keys use
-the typed registration/options overloads (int, long, Guid or string). Default scope is Tenant;
+Use the same storage option in the design-time context factory. For built-in generic
+`CraftUser<TKey>` and `CraftRole<TKey>` with explicit user/tenant keys, use:
+
+```csharp
+options.UseSqlServer(connectionString).UseCraftPermissionStorage<long, long>();
+services.AddCraftPermissions<MySecurityContext, long, long>(catalog);
+```
+
+The full typed overloads remain available for custom user and role types (supported keys:
+int, long, Guid or string). Default scope is Tenant;
 non-tenant apps can opt into Application. Platform is distinct from both. App roles require
 explicit provisioning per scope; tenant grants require an active membership. Trusted global
 and tenant assign/revoke are available to deployment and onboarding tooling. Never expose

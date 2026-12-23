@@ -190,3 +190,9 @@ administration. /api/v1/catalog/access/page illustrates role-only access, and /a
 under that group illustrates custom permission access. Product routes enforce server-side read
 and mutation capabilities (including batch operations and queries). These demonstration roles,
 accounts and provisioning are not a production deployment policy.
+
+The product controller uses a single `RequireCrudPermissions` attribute with generated codes,
+plus its existing tenant requirement. No forwarding action overrides are required. The Catalog
+viewer role has Read only; tests exercise all inherited reads, queries, mutations and batches,
+including restoration. Catalog retains its original rule that writes also require Read.
+The permission schema and migrations are unchanged by this simplification.

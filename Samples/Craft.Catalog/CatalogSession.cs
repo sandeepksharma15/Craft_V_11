@@ -157,7 +157,7 @@ public sealed class CatalogSession : IAsyncDisposable
         services.AddCraftTenantLocalFiles<long>(fileRoot, options => options.UploadTypes.Add("documents",
             new() { MaximumBytes = 1024 * 1024, AllowedExtensions = [".txt", ".pdf"] }));
         services.AddCraftIdentitySecurity<CatalogSecurityContext, CraftUser<long>, CraftRole<long>, long, long>(
-            options => options.UseSqlite(securityConnection).UseCraftPermissionStorage<CraftUser<long>, long, long>(), options =>
+            options => options.UseSqlite(securityConnection).UseCraftPermissionStorage<long, long>(), options =>
             {
                 options.Issuer = "catalog-test";
                 options.Audience = "catalog-api";
@@ -165,7 +165,7 @@ public sealed class CatalogSession : IAsyncDisposable
                 options.SigningKeys = new() { ["ephemeral"] = Convert.ToBase64String(RandomNumberGenerator.GetBytes(32)) };
             }, options => options.TenantClaimType = "catalog_tenant");
 
-        services.AddCraftPermissions<CatalogSecurityContext, CraftUser<long>, CraftRole<long>, long, long>(CatalogAuthorization.Catalog)
+        services.AddCraftPermissions<CatalogSecurityContext, long, long>(CatalogAuthorization.Catalog)
             .AddCraftPermissionAuthorization();
 
         services.AddScoped<IAuditContext, CatalogAuditContext>();

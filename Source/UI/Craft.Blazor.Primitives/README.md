@@ -74,21 +74,53 @@ generated primitives in both interactive render modes. Component instances
 have a rendering cost; native markup is always valid, especially for
 large repeated tables.
 
-## Declarative flow (P3.3.3 – planned, not shipped)
+## Declarative flow
 
 - `If` and `Unless` conditionally render fragments; hidden branches are not
   rendered. `Fragment` adds no element.
 - `ForEach<T>` supports a typed item template and optional empty fragment.
   Keep item identity explicit using native `@key`.
 - `For` renders a finite integer range with inclusive start, exclusive end
-  and nonzero step (default 1); ascending and descending ranges, empty
-  ranges and overflow handling must be explicit and tested.
+  and nonzero step (default 1); ascending/descending ranges and empty
+  ranges follow the direction of the step. Integer overflow is avoided by widening the loop counter.
 - `Switch<T>` compares typed values, selects at most one branch (first
   matching case in declared order), and optionally renders a default.
   Use explicit ordered cases and a single render decision rather than
   mutable child registration or a multi-render discovery phase.
-  Decide the final concise Razor API with consumer markup tests.
+  The typed case values use the default equality comparer; no fall-through.
 
 These optional constructs supplement native Razor control flow. They must
 not wrap output in hidden DOM containers or replace framework constructs
 such as AuthorizeView, EditForm, Virtualize or native directives.
+
+```razor
+<If Condition="@IsLoading">
+    <Then><P>Loading...</P></Then>
+    <Else><P>Ready</P></Else>
+</If>
+<For EndExclusive="5" Context="index">
+    <P>Item @index</P>
+</For>
+<ForEach Items="@Products" Context="product">
+    <ItemTemplate><P @key="product.Id">@product.Name</P></ItemTemplate>
+    <EmptyContent><P>No products</P></EmptyContent>
+</ForEach>
+<Switch Value="@Status" Cases="@StatusCases">
+    <DefaultContent><P>Unknown</P></DefaultContent>
+</Switch>
+
+@code {
+    private IReadOnlyList<SwitchCase<string>> StatusCases =>
+    [
+        new("ready", @<P>Ready</P>),
+        new("busy", @<P>Busy</P>)
+    ];
+}
+```
+
+`If` also supports direct ChildContent when no named Then is needed.
+`Unless` and `Fragment` take direct child content. ForEach enumerates once and
+accepts null as empty. Use ordinary typed case data for Switch instead of
+a hidden registration phase; only the selected fragment executes. Use native
+control flow rather than generating very large component trees; range sizes and
+collection limits belong to the caller.

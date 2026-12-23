@@ -1,0 +1,32 @@
+@page "/browser/interactive/{Tenant}/{Mode}"
+@attribute [RequireTenant]
+@attribute [RequirePermission(CatalogProductPermissions.Read)]
+@using Craft.Catalog.Interactive.Components
+@using Microsoft.AspNetCore.Components.Web
+
+@if (HttpContext?.User.FindFirst(CatalogBrowserSession.SessionClaim)?.Value is { } session)
+{
+    if (Mode == "server")
+    {
+        <AccessPanel Tenant="@Tenant" Session="@session" @rendermode="@(new InteractiveServerRenderMode(prerender: false))" />
+    }
+    else if (Mode == "wasm")
+    {
+        <AccessPanel Tenant="@Tenant" Session="@session" @rendermode="@(new InteractiveWebAssemblyRenderMode(prerender: false))" />
+    }
+    else
+    {
+        <p>Choose Server or WebAssembly.</p>
+    }
+}
+
+@code {
+    [Parameter]
+    public string Tenant { get; set; } = string.Empty;
+
+    [Parameter]
+    public string Mode { get; set; } = string.Empty;
+
+    [CascadingParameter]
+    public HttpContext? HttpContext { get; set; }
+}

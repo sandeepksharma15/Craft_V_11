@@ -6,6 +6,10 @@
 
 <h1>Catalog access</h1>
 <p>Tenant: @Tenant</p>
+<nav>
+    <a href="@($"/browser/interactive/{Uri.EscapeDataString(Tenant)}/server")" data-enhance-nav="false">Interactive Server</a>
+    <a href="@($"/browser/interactive/{Uri.EscapeDataString(Tenant)}/wasm")" data-enhance-nav="false">Interactive WebAssembly</a>
+</nav>
 
 <AuthorizeView>
     <Authorized>

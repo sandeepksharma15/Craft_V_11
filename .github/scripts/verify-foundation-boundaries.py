@@ -201,3 +201,23 @@ for project in source.rglob("*.csproj"):
         for ref in ET.parse(project).findall(".//ProjectReference")
     ):
         raise SystemExit(f"{project.stem}: Blazor integration must remain opt-in")
+
+blazor = source / "UI/Craft.Blazor/Craft.Blazor.csproj"
+tree = ET.parse(blazor)
+if (tree.findall(".//ProjectReference") or tree.findall(".//FrameworkReference")
+        or {ref.attrib["Include"] for ref in tree.findall(".//PackageReference")} != {"Microsoft.AspNetCore.Components.Web"}):
+    raise SystemExit("Craft.Blazor must remain independent of host, persistence and permissions")
+for project in source.rglob("*.csproj"):
+    if project != blazor and any(
+        (project.parent / ref.attrib["Include"].replace("\\", "/")).resolve() == blazor
+        for ref in ET.parse(project).findall(".//ProjectReference")
+    ):
+        raise SystemExit(f"{project.stem}: browser integration must remain opt-in")
+print("Craft.Blazor: boundary verified")
+
+interactive = root / "Samples/Craft.Catalog.Interactive/Craft.Catalog.Interactive.csproj"
+tree = ET.parse(interactive)
+refs = {(interactive.parent / ref.attrib["Include"]).resolve().stem for ref in tree.findall(".//ProjectReference")}
+if refs != {"Craft.Blazor", "Craft.Permissions.Blazor", "Craft.HttpServices", "Craft.Permissions.Generators"} or tree.findall(".//FrameworkReference"):
+    raise SystemExit("Catalog WebAssembly client must remain independent of server projects")
+print("Craft.Catalog.Interactive: boundary verified")

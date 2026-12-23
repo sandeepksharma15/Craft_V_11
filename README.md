@@ -86,6 +86,8 @@ for stable constants and a permission manifest. Native Identity role-only applic
 
 ### Blazor
 
+[Craft.Blazor](Source/UI/Craft.Blazor/README.md) provides optional bounded same-origin browser HTTP transport for both interactive render modes.
+
 [Craft.Permissions.Blazor](Source/UI/Craft.Permissions.Blazor/README.md) adds a
 presentation-only capability view using the existing compact snapshot. Native role-only
 applications can use framework authorization without it. The Catalog TestServer

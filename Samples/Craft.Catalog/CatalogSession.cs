@@ -1,4 +1,6 @@
+using System.Net;
 using System.Security.Cryptography;
+using System.Security.Cryptography.X509Certificates;
 using Craft.Identity.Models;
 using Craft.Permissions;
 using Craft.Catalog.Security;
@@ -27,6 +29,8 @@ using MapsterMapper;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Hosting.Server;
+using Microsoft.AspNetCore.Hosting.Server.Features;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.TestHost;
@@ -51,14 +55,14 @@ public sealed class CatalogSession : IAsyncDisposable
 
     #region Constructors
 
-    private CatalogSession(IHost host, SqliteConnection connection, SqliteConnection securityConnection, string fileRoot, bool authenticated)
+    private CatalogSession(IHost host, SqliteConnection connection, SqliteConnection securityConnection, string fileRoot, bool authenticated, Uri? browserOrigin = null)
     {
         _host = host;
         _fileRoot = fileRoot;
         _connection = connection;
         _securityConnection = securityConnection;
-        Client = host.GetTestClient();
-        if (authenticated)
+        Client = browserOrigin is null ? host.GetTestClient() : new HttpClient { BaseAddress = browserOrigin };
+        if (authenticated && browserOrigin is null)
         {
             Client.DefaultRequestHeaders.Add("Catalog-Demo", "1");
             Client.DefaultRequestHeaders.Add("Catalog-Tenant", "main");
@@ -75,6 +79,8 @@ public sealed class CatalogSession : IAsyncDisposable
     public IProductsService Products { get; }
     public IServiceProvider Services => _host.Services;
 
+    internal Task WaitForShutdownAsync() => _host.WaitForShutdownAsync();
+
     #endregion
 
     #region Methods
@@ -82,8 +88,22 @@ public sealed class CatalogSession : IAsyncDisposable
     public static Task<CatalogSession> StartAsync(bool authenticated = true, CancellationToken cancellationToken = default)
         => StartAsync(null, authenticated, cancellationToken);
 
-    public static async Task<CatalogSession> StartAsync(Action<LoggerConfiguration>? configureLogging, bool authenticated = true,
+    public static Task<CatalogSession> StartAsync(Action<LoggerConfiguration>? configureLogging, bool authenticated = true,
         CancellationToken cancellationToken = default)
+        => StartCoreAsync(configureLogging, authenticated, null, null, cancellationToken);
+
+    internal static Task<CatalogSession> StartBrowserVerificationAsync(string password, X509Certificate2 certificate,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(certificate);
+        if (string.IsNullOrWhiteSpace(password) || password.Length < 16)
+            throw new ArgumentException("Supply a fresh test password of at least 16 characters.", nameof(password));
+
+        return StartCoreAsync(null, false, password, certificate, cancellationToken);
+    }
+
+    private static async Task<CatalogSession> StartCoreAsync(Action<LoggerConfiguration>? configureLogging, bool authenticated,
+        string? browserPassword, X509Certificate2? certificate, CancellationToken cancellationToken)
     {
         SqliteConnection connection = new("Data Source=:memory:");
         SqliteConnection securityConnection = new($"Data Source=catalog-security-{Guid.NewGuid():N};Mode=Memory;Cache=Shared");
@@ -107,9 +127,19 @@ public sealed class CatalogSession : IAsyncDisposable
                         ["Serilog:WriteTo:0:Args:restrictedToMinimumLevel"] = "Error"
                     }))
                 .ConfigureServices((context, services) => services.AddCraftSerilog(context.Configuration, configureLogging))
-                .ConfigureWebHost(web => web.UseTestServer()
-                    .ConfigureServices((context, services) =>
-                        ConfigureServices(services, context.Configuration, connection, securityConnection.ConnectionString, fileRoot))
+                .ConfigureWebHost(web =>
+                {
+                    web.UseSetting(WebHostDefaults.ApplicationKey, typeof(CatalogSession).Assembly.GetName().Name!);
+                    web.UseContentRoot(AppContext.BaseDirectory);
+                    web.UseStaticWebAssets();
+                    if (certificate is null)
+                        web.UseTestServer();
+                    else
+                        web.UseKestrel(options => options.Listen(IPAddress.Loopback, 0, listen => listen.UseHttps(certificate)));
+
+                    web.ConfigureServices((context, services) =>
+                        ConfigureServices(services, context.Configuration, connection, securityConnection.ConnectionString, fileRoot,
+                            browserVerification: certificate is not null))
                     .Configure(app =>
                     {
                         app.UseCraftRequestLogging();
@@ -128,6 +158,8 @@ public sealed class CatalogSession : IAsyncDisposable
                         app.UseAntiforgery();
                         app.UseEndpoints(endpoints =>
                         {
+                            if (File.Exists(Path.Combine(AppContext.BaseDirectory, "Craft.Catalog.staticwebassets.endpoints.json")))
+                                endpoints.MapStaticAssets("Craft.Catalog.staticwebassets.endpoints.json");
                             endpoints.MapControllers();
                             endpoints.MapCatalogBrowser();
                             endpoints.MapCraftSecurityEndpoints();
@@ -137,15 +169,26 @@ public sealed class CatalogSession : IAsyncDisposable
                             endpoints.MapCatalogNotifications();
                             endpoints.MapOpenApi().RequireAuthorization();
                         });
-                    }))
+                    });
+                })
                 .StartAsync(cancellationToken);
 
             await using AsyncServiceScope scope = host.Services.CreateAsyncScope();
             CatalogDbContext context = scope.ServiceProvider.GetRequiredService<CatalogDbContext>();
             await context.Database.MigrateAsync(cancellationToken);
-            await SeedSecurityAsync(scope.ServiceProvider, cancellationToken);
+            await SeedSecurityAsync(scope.ServiceProvider, cancellationToken, browserPassword);
 
-            return new CatalogSession(host, connection, securityConnection, fileRoot, authenticated);
+            Uri? origin = null;
+            if (certificate is not null)
+            {
+                IServerAddressesFeature addresses = host.Services.GetRequiredService<IServer>().Features.Get<IServerAddressesFeature>()
+                    ?? throw new InvalidOperationException("Missing browser verification address.");
+                origin = new Uri(addresses.Addresses.Single());
+                if (!origin.IsLoopback || origin.Scheme != Uri.UriSchemeHttps)
+                    throw new InvalidOperationException("The verification host must be HTTPS loopback only.");
+            }
+
+            return new CatalogSession(host, connection, securityConnection, fileRoot, authenticated, origin);
         }
         catch
         {
@@ -158,7 +201,7 @@ public sealed class CatalogSession : IAsyncDisposable
         }
     }
 
-    private static void ConfigureServices(IServiceCollection services, IConfiguration configuration, SqliteConnection connection, string securityConnection, string fileRoot)
+    private static void ConfigureServices(IServiceCollection services, IConfiguration configuration, SqliteConnection connection, string securityConnection, string fileRoot, bool browserVerification)
     {
         services.AddHttpContextAccessor();
         services.AddCraftRequestLogging();
@@ -208,25 +251,39 @@ public sealed class CatalogSession : IAsyncDisposable
 
         services.AddSingleton(mapping);
         services.AddScoped<IMapper, Mapper>();
-        services.AddAuthentication("CatalogTest")
+        AuthenticationBuilder authentication = services.AddAuthentication("CatalogTest")
             .AddPolicyScheme("CatalogTest", null, options => options.ForwardDefaultSelector = context =>
-                context.Request.Path.StartsWithSegments("/browser") ? IdentityConstants.ApplicationScheme
-                : context.Request.Headers.ContainsKey("Authorization") ? Craft.Authentication.ServiceCollectionExtensions.Scheme : "CatalogDemo")
-            .AddScheme<AuthenticationSchemeOptions, DemoAuthentication>("CatalogDemo", null);
+                (context.Request.Path.StartsWithSegments("/browser") || context.Request.Path.StartsWithSegments("/_blazor"))
+                    ? IdentityConstants.ApplicationScheme
+                    : browserVerification || context.Request.Headers.ContainsKey("Authorization")
+                        ? Craft.Authentication.ServiceCollectionExtensions.Scheme : "CatalogDemo");
+
+        if (!browserVerification)
+            authentication.AddScheme<AuthenticationSchemeOptions, DemoAuthentication>("CatalogDemo", null);
         services.AddAuthorization();
         services.AddCraftControllers().AddApplicationPart(typeof(ProductsController).Assembly);
         services.AddOpenApi();
     }
 
-    private static async Task SeedSecurityAsync(IServiceProvider services, CancellationToken cancellationToken)
+    private static async Task SeedSecurityAsync(IServiceProvider services, CancellationToken cancellationToken, string? browserPassword)
     {
         CatalogSecurityContext context = services.GetRequiredService<CatalogSecurityContext>();
         await context.Database.MigrateAsync(cancellationToken);
         UserManager<CraftUser<long>> users = services.GetRequiredService<UserManager<CraftUser<long>>>();
-        IdentityResult first = await users.CreateAsync(new() { UserName = "catalog-demo" });
-        IdentityResult second = await users.CreateAsync(new() { UserName = "catalog-demo-other" });
+        CraftUser<long> firstAccount = new() { UserName = "catalog-demo" };
+        CraftUser<long> secondAccount = new() { UserName = "catalog-demo-other" };
+        IdentityResult first = browserPassword is null ? await users.CreateAsync(firstAccount) : await users.CreateAsync(firstAccount, browserPassword);
+        IdentityResult second = browserPassword is null ? await users.CreateAsync(secondAccount) : await users.CreateAsync(secondAccount, browserPassword);
         if (!first.Succeeded || !second.Succeeded)
             throw new InvalidOperationException("Unable to create sample accounts.");
+
+        if (browserPassword is not null)
+        {
+            RoleManager<CraftRole<long>> roles = services.GetRequiredService<RoleManager<CraftRole<long>>>();
+            if (!(await roles.CreateAsync(new() { Name = "catalog-reader" })).Succeeded
+                || !(await users.AddToRoleAsync(firstAccount, "catalog-reader")).Succeeded)
+                throw new InvalidOperationException("Unable to configure the browser verification role.");
+        }
 
         context.Tenants.AddRange(new() { Id = 1, Identifier = "main" }, new() { Id = 2, Identifier = "other" },
             new() { Id = 3, Identifier = "inactive", IsActive = false });

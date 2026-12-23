@@ -1,3 +1,6 @@
+using System.Net;
+using System.Security.Cryptography;
+using System.Security.Cryptography.X509Certificates;
 using Craft.Catalog;
 using Craft.Catalog.Client;
 using Craft.Catalog.Data;
@@ -14,6 +17,23 @@ using Craft.Notifications;
 using System.Net.Http.Json;
 using Craft.QuerySpec;
 using Microsoft.Extensions.DependencyInjection;
+
+if (args.SequenceEqual(["--verify-interactive-browser"]))
+{
+    string password = Environment.GetEnvironmentVariable("CRAFT_CATALOG_BROWSER_TEST_PASSWORD")
+        ?? throw new InvalidOperationException("A randomly generated browser verification password is required.");
+    using RSA key = RSA.Create(2048);
+    CertificateRequest request = new("CN=localhost", key, HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1);
+    SubjectAlternativeNameBuilder names = new();
+    names.AddDnsName("localhost");
+    names.AddIpAddress(IPAddress.Loopback);
+    request.CertificateExtensions.Add(names.Build());
+    using X509Certificate2 certificate = request.CreateSelfSigned(DateTimeOffset.UtcNow.AddMinutes(-1), DateTimeOffset.UtcNow.AddHours(1));
+    await using CatalogSession verification = await CatalogSession.StartBrowserVerificationAsync(password, certificate);
+    Console.WriteLine($"CATALOG_BROWSER_ORIGIN={verification.Client.BaseAddress}");
+    await verification.WaitForShutdownAsync();
+    return;
+}
 
 await using CatalogSession catalog = await CatalogSession.StartAsync();
 IProductsService products = catalog.Products;

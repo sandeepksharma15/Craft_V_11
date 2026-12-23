@@ -1,6 +1,7 @@
 <Solution>
   <Folder Name="/Samples/">
     <Project Path="Samples/Craft.Catalog/Craft.Catalog.csproj" />
+    <Project Path="Samples/Craft.Catalog.Interactive/Craft.Catalog.Interactive.csproj" />
   </Folder>
   <Folder Name="/Solution Items/">
     <File Path=".editorconfig" />
@@ -57,6 +58,7 @@
     <Project Path="Source/Security/Craft.Permissions.Generators/Craft.Permissions.Generators.csproj" />
   </Folder>
   <Folder Name="/Source/UI/">
+    <Project Path="Source/UI/Craft.Blazor/Craft.Blazor.csproj" />
     <Project Path="Source/UI/Craft.Permissions.Blazor/Craft.Permissions.Blazor.csproj" />
   </Folder>
   <Folder Name="/Source/Web/">

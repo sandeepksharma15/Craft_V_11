@@ -1,5 +1,7 @@
 using System.Threading.RateLimiting;
 using Craft.Catalog.Security;
+using Craft.Catalog.Interactive.Components;
+using Craft.Blazor;
 using Craft.Identity.Models;
 using Craft.MultiTenant;
 using Craft.Permissions;
@@ -21,10 +23,15 @@ internal static class CatalogBrowser
 {
     public static void AddCatalogBrowser(this IServiceCollection services)
     {
-        services.AddRazorComponents();
+        services.AddRazorComponents().AddInteractiveServerComponents().AddInteractiveWebAssemblyComponents();
+        services.AddScoped<AuthenticationStateProvider, CatalogRevalidatingAuthenticationStateProvider>();
         services.AddCascadingAuthenticationState();
         services.AddDataProtection().UseEphemeralDataProtectionProvider();
-        services.AddAntiforgery(options => options.Cookie.SecurePolicy = CookieSecurePolicy.Always);
+        services.AddAntiforgery(options =>
+        {
+            options.Cookie.SecurePolicy = CookieSecurePolicy.Always;
+            options.HeaderName = BrowserHttpMessageHandler.AntiforgeryHeader;
+        });
         services.AddAuthentication().AddIdentityCookies();
         services.Configure<SecurityStampValidatorOptions>(options => options.ValidationInterval = TimeSpan.Zero);
         services.ConfigureApplicationCookie(options =>
@@ -37,7 +44,16 @@ internal static class CatalogBrowser
             options.Cookie.SameSite = SameSiteMode.Lax;
             options.ExpireTimeSpan = TimeSpan.FromMinutes(15);
             options.SlidingExpiration = false;
+            options.Events.OnSigningIn = CatalogBrowserSession.PrepareCookieAsync;
             options.Events.OnValidatePrincipal = ValidateCookieAsync;
+            options.Events.OnRedirectToLogin = context =>
+            {
+                if (context.Request.Path.StartsWithSegments("/browser/api") || context.Request.Path.StartsWithSegments("/_blazor"))
+                    context.Response.StatusCode = StatusCodes.Status401Unauthorized;
+                else
+                    context.Response.Redirect(context.RedirectUri);
+                return Task.CompletedTask;
+            };
             options.Events.OnRedirectToAccessDenied = context =>
             {
                 context.Response.StatusCode = StatusCodes.Status403Forbidden;
@@ -55,10 +71,16 @@ internal static class CatalogBrowser
 
     public static void MapCatalogBrowser(this IEndpointRouteBuilder endpoints)
     {
-        endpoints.MapRazorComponents<CatalogBrowserApp>();
+        endpoints.MapRazorComponents<CatalogBrowserApp>()
+            .AddInteractiveServerRenderMode().AddInteractiveWebAssemblyRenderMode()
+            .AddAdditionalAssemblies(typeof(AccessPanel).Assembly);
+        endpoints.MapInteractiveApi();
         RouteGroupBuilder sessions = endpoints.MapGroup("/browser/session")
             .WithMetadata(new RequestSizeLimitAttribute(8192));
 
+        // Interactive Razor routing supplies a GET fallback; preserve the POST-only session contract.
+        sessions.MapMethods("/sign-in", [HttpMethods.Get, HttpMethods.Head], RejectSessionGet).AllowAnonymous();
+        sessions.MapMethods("/sign-out", [HttpMethods.Get, HttpMethods.Head], RejectSessionGet).AllowAnonymous();
         sessions.MapPost("/sign-in", SignInAsync).AllowAnonymous().RequireRateLimiting("Catalog.BrowserSignIn");
         sessions.MapPost("/sign-out", async ([FromForm] IFormCollection _, SignInManager<CraftUser<long>> signIn) =>
         {
@@ -68,6 +90,12 @@ internal static class CatalogBrowser
 
         endpoints.MapPost("/browser/approve/{tenant}", ([FromForm] IFormCollection _) => Results.NoContent())
             .RequireTenant().RequirePermission(CatalogProductPermissions.Approve);
+    }
+
+    private static IResult RejectSessionGet(HttpContext context)
+    {
+        context.Response.Headers.Allow = HttpMethods.Post;
+        return Results.StatusCode(StatusCodes.Status405MethodNotAllowed);
     }
 
     private static async Task<IResult> SignInAsync([FromForm] string userName, [FromForm] string password, [FromForm] string? tenant,
@@ -94,8 +122,8 @@ internal static class CatalogBrowser
 
         UserManager<CraftUser<long>> users = context.HttpContext.RequestServices.GetRequiredService<UserManager<CraftUser<long>>>();
         CraftUser<long>? user = await users.GetUserAsync(principal);
-        if (user is not { IsActive: true, IsDeleted: false, LockoutEnabled: true, TwoFactorEnabled: false }
-            || await users.IsLockedOutAsync(user))
+        if (!CatalogBrowserSession.IsCurrentAccount(user) || await users.IsLockedOutAsync(user!)
+            || !CatalogBrowserSession.RestoreTicketClaims(context))
             context.RejectPrincipal();
 
         // Retain the original finite-lived ticket rather than renewing on each stamp check.

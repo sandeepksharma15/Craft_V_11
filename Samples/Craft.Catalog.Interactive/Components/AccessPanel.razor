@@ -1,0 +1,250 @@
+@namespace Craft.Catalog.Interactive.Components
+@using System.Net
+@using System.Security.Claims
+@using Craft.Blazor
+@using Craft.Catalog.Interactive.Security
+@using Craft.Catalog.Security
+@using Craft.Generated
+@using Craft.HttpServices.Models
+@using Craft.Permissions
+@using Craft.Permissions.Blazor
+@using Microsoft.AspNetCore.Components
+@using Microsoft.AspNetCore.Components.Authorization
+@using Microsoft.AspNetCore.Components.Web
+@using Microsoft.JSInterop
+@implements IAsyncDisposable
+@inject IJSRuntime JavaScript
+@inject NavigationManager Navigation
+@inject AuthenticationStateProvider Authentication
+
+<h1>Interactive catalog</h1>
+<p>Tenant: @Tenant</p>
+<p data-testid="render-location">@(OperatingSystem.IsBrowser() ? "WebAssembly" : "Server")</p>
+
+<p role="status">@_message</p>
+
+@if (_state?.Current is { } access)
+{
+    <p>Signed in as @access.Name</p>
+    <CascadingValue Value="@Task.FromResult(new AuthenticationState(access.ToDisplayPrincipal()))">
+        <AuthorizeView Roles="catalog-reader">
+            <Authorized><p>Native reader role available</p></Authorized>
+        </AuthorizeView>
+    </CascadingValue>
+    <CascadingValue Value="@_display">
+        <PermissionView Code="@CatalogProductPermissions.Approve">
+            <button disabled="@_busy" @onclick="ApproveAsync">Approve product</button>
+        </PermissionView>
+    </CascadingValue>
+    <button disabled="@_busy" @onclick="SignOutAsync">Sign out</button>
+}
+
+<button disabled="@(_busy || _invalidated)" @onclick="RefreshAsync">Refresh access</button>
+<a href="/browser/sign-in" data-enhance-nav="false">Sign in again</a>
+
+@code {
+    private static readonly PermissionCatalog _catalog = new(GeneratedPermissionCatalog.Definitions);
+    private readonly CancellationTokenSource _lifetime = new();
+    private BrowserHttpMessageHandler? _handler;
+    private HttpClient? _client;
+    private IBrowserAccessService? _service;
+    private BrowserAccessState? _state;
+    private PermissionDisplayContext? _display;
+    private PeriodicTimer? _timer;
+    private Task? _poll;
+    private string _message = "Loading access…";
+    private bool _busy;
+    private bool _disposed;
+    private bool _invalidated;
+
+    [Parameter, EditorRequired]
+    public string Tenant { get; set; } = string.Empty;
+
+    [Parameter, EditorRequired]
+    public string Session { get; set; } = string.Empty;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender)
+            return;
+
+        if (!OperatingSystem.IsBrowser())
+        {
+            Authentication.AuthenticationStateChanged += AuthenticationChanged;
+            AuthenticationState authentication = await Authentication.GetAuthenticationStateAsync();
+            if (!MatchesCircuit(authentication))
+            {
+                InvalidateCircuit();
+                StateHasChanged();
+                return;
+            }
+        }
+
+        Uri address = new(new Uri(Navigation.BaseUri), $"browser/api/{Uri.EscapeDataString(Tenant)}/");
+        _handler = new(JavaScript, address, Session);
+        _client = new(_handler) { BaseAddress = address };
+        _service = new BrowserAccessService(_client);
+        _state = new(_service, Session, Tenant);
+
+        await RefreshAsync();
+        if (!_disposed)
+        {
+            _timer = new(TimeSpan.FromSeconds(15));
+            _poll = PollAsync();
+        }
+    }
+
+    private async Task RefreshAsync()
+    {
+        if (_disposed || _invalidated || _busy || _state is null || _handler is null)
+            return;
+
+        _busy = true;
+        ClearDisplay();
+        try
+        {
+            Task<HttpResult<BrowserAccessSnapshot>?> refresh = _state.RefreshAsync(_lifetime.Token);
+            StateHasChanged();
+            HttpResult<BrowserAccessSnapshot>? result = await refresh;
+            if (_disposed || _invalidated || result is null)
+                return;
+
+            if (_state.Current is { } access)
+            {
+                _display = new(_catalog, PermissionScope.Tenant, access.Permissions);
+                _handler.AntiforgeryToken = access.AntiforgeryToken;
+                if (Authentication is BrowserDisplayAuthenticationStateProvider browser)
+                    browser.SetAccess(access);
+                _message = "Access refreshed.";
+            }
+            else
+                _message = result.Response.StatusCode is HttpStatusCode.Unauthorized or HttpStatusCode.Conflict
+                    ? "Session changed or expired. Sign in again." : "Access unavailable.";
+        }
+        finally
+        {
+            _busy = false;
+            if (!_disposed)
+                StateHasChanged();
+        }
+    }
+
+    private async Task ApproveAsync()
+    {
+        if (_busy || _disposed || _invalidated || _service is null)
+            return;
+
+        _busy = true;
+        try
+        {
+            HttpResult result = await _service.ApproveAsync(_lifetime.Token);
+            if (_disposed)
+                return;
+
+            if (result.Outcome.IsFailure)
+            {
+                _state?.Clear();
+                ClearDisplay();
+                _message = "Approval denied or unavailable.";
+            }
+            else
+                _message = "Approval accepted.";
+        }
+        catch (OperationCanceledException) when (_disposed) { }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    private async Task SignOutAsync()
+    {
+        if (_busy || _disposed || _invalidated || _service is null)
+            return;
+
+        _busy = true;
+        try
+        {
+            HttpResult result = await _service.SignOutAsync(_lifetime.Token);
+            _state?.Clear();
+            ClearDisplay();
+            if (!_disposed)
+            {
+                if (result.Outcome.IsSuccess || result.Response.StatusCode == HttpStatusCode.Unauthorized)
+                    Navigation.NavigateTo("/browser/sign-in", forceLoad: true);
+                else
+                    _message = "Session changed or sign-out unavailable. Reload to continue.";
+            }
+        }
+        catch (OperationCanceledException) when (_disposed) { }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    private async Task PollAsync()
+    {
+        try
+        {
+            while (await _timer!.WaitForNextTickAsync(_lifetime.Token))
+                await InvokeAsync(RefreshAsync);
+        }
+        catch (OperationCanceledException) when (_lifetime.IsCancellationRequested) { }
+    }
+
+    private void ClearDisplay()
+    {
+        _display = null;
+        if (Authentication is BrowserDisplayAuthenticationStateProvider browser)
+            browser.SetAccess(null);
+        if (_handler is not null)
+            _handler.AntiforgeryToken = null;
+    }
+
+    private bool MatchesCircuit(AuthenticationState state)
+        => state.User.Identity?.IsAuthenticated == true
+            && state.User.FindFirst(BrowserAccessSnapshot.SessionClaim)?.Value == Session;
+
+    private void AuthenticationChanged(Task<AuthenticationState> state)
+        => _ = InvokeAsync(async () =>
+        {
+            if (_disposed)
+                return;
+
+            try
+            {
+                if (MatchesCircuit(await state))
+                    return;
+            }
+            catch
+            {
+                // An unavailable authentication state cannot authorize circuit presentation.
+            }
+
+            InvalidateCircuit();
+            StateHasChanged();
+        });
+
+    private void InvalidateCircuit()
+    {
+        _invalidated = true;
+        _state?.Clear();
+        ClearDisplay();
+        _message = "Session changed or expired. Sign in again.";
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        _disposed = true;
+        Authentication.AuthenticationStateChanged -= AuthenticationChanged;
+        _state?.Dispose();
+        _lifetime.Cancel();
+        _timer?.Dispose();
+        if (_poll is not null)
+            await _poll;
+
+        _client?.Dispose();
+        _lifetime.Dispose();
+    }
+}

@@ -55,7 +55,7 @@ internal sealed class OutboxDispatcher<TContext>(TContext context, IOutboxPublis
             try
             {
                 await publisher.PublishAsync(new OutboxMessage(candidate.EventId, candidate.EventType,
-                    DateTime.SpecifyKind(candidate.OccurredOnUtc, DateTimeKind.Utc), candidate.Payload), cancellationToken);
+                    DateTime.SpecifyKind(candidate.OccurredOnUtc, DateTimeKind.Utc), candidate.Payload) { Attempt = attempt }, cancellationToken);
                 succeeded = true;
             }
             catch (Exception exception)

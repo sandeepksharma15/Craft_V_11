@@ -141,9 +141,17 @@ The existing Product controller stages a versioned `ProductPriceChanged` domain 
 authorized price update is accepted, before the tracked repository saves. A new additive EF
 migration creates only the outbox table/index. The same business transaction persists the
 product, event and audit; a stale ETag cannot enqueue another change. The sample enables
-`UseTenantOutbox<long>()` and registers a scoped dispatcher and demonstration publisher.
-Program.cs establishes its trusted demo tenant in a new worker scope, then dispatches one
-batch. The publisher only logs metadata in this in-process reference app; it is not an actual
-broker or notification delivery. Tests demonstrate no cross-tenant delivery or duplicate
-dispatch after acknowledgement. See [Craft.Outbox](../../Source/Data/Craft.Outbox/README.md)
-for real publisher, idempotency, scheduling, lease and deployment responsibilities.
+`UseTenantOutbox<long>()` and registers its demonstration publisher as the ordinary-event
+fallback of Craft.Jobs. The publisher logs metadata only, not actual broker or notification
+delivery. Tests demonstrate no cross-tenant delivery or duplicate dispatch after
+acknowledgement. See [Craft.Outbox](../../Source/Data/Craft.Outbox/README.md).
+
+## Durable jobs (P2.6)
+
+Program.cs stages a typed quote eviction job in the trusted main tenant and commits before
+calling the manual tenant worker. The worker polls the authorized demo tenants, re-resolves
+their active directory identities and dispatches the old price event and job. The job
+removes one exact cache key in its established tenant; repeated eviction is safe. A sample
+test verifies that the other tenant's same cache key is untouched. No additional migration
+is needed; manual polling lets the reference host apply migrations first.
+See [Craft.Jobs](../../Source/Infrastructure/Craft.Jobs/README.md).

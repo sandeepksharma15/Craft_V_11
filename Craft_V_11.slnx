@@ -38,6 +38,7 @@
     <Project Path="Source/Infrastructure/Craft.Configuration/Craft.Configuration.csproj" />
     <Project Path="Source/Infrastructure/Craft.Documents/Craft.Documents.csproj" />
     <Project Path="Source/Infrastructure/Craft.Files/Craft.Files.csproj" />
+    <Project Path="Source/Infrastructure/Craft.Jobs/Craft.Jobs.csproj" />
     <Project Path="Source/Infrastructure/Craft.Logging/Craft.Logging.csproj" />
   </Folder>
   <Folder Name="/Source/Security/">
@@ -71,6 +72,7 @@
     <Project Path="Tests/Infrastructure/Craft.Cache.Tests/Craft.Cache.Tests.csproj" />
     <Project Path="Tests/Infrastructure/Craft.Configuration.Tests/Craft.Configuration.Tests.csproj" />
     <Project Path="Tests/Infrastructure/Craft.Files.Tests/Craft.Files.Tests.csproj" />
+    <Project Path="Tests/Infrastructure/Craft.Jobs.Tests/Craft.Jobs.Tests.csproj" />
     <Project Path="Tests/Infrastructure/Craft.Logging.Tests/Craft.Logging.Tests.csproj" />
   </Folder>
   <Folder Name="/Tests/Samples/">

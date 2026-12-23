@@ -129,8 +129,9 @@ successfully published rows older than the cutoff. These are trusted worker/main
 APIs, not public HTTP endpoints. Keep deduplication retention in the destination independent
 of outbox retention; purging a published row removes the database's duplicate-ID check for it.
 
+The overload `EnqueueOutbox(domainEvent, notBefore)` delays eligibility to a supplied absolute instant; offsets are normalized to UTC. `OutboxMessage.Attempt` reports the one-based claim number.
+
 Applications own scheduling, tenant enumeration/authorization, destination idempotency,
 timeouts, relay/destination monitoring, backlog and dead-letter alerts, retention, encryption,
 database permissions, deployment migrations, backups and disaster recovery. Core/domain and
-ordinary repositories are not coupled to the outbox. A scheduler, inbox, broker adapter, cache
-invalidation handler, email/notification delivery and management UI are separate milestones.
+ordinary repositories are not coupled to the outbox. [Craft.Jobs](../../Infrastructure/Craft.Jobs/README.md) provides optional typed jobs and native/manual polling using this same table; a destination inbox, broker adapter, email/notification delivery and management UI remain separate.

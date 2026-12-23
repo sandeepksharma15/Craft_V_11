@@ -24,7 +24,7 @@ exists; it is not a claim of exhaustively identical behavior or production certi
 | Configuration | Craft.Configuration — P2.1 | Native required-section options, strict binding, startup validation, named options and reload. Secret migration and real external providers remain app-specific. |
 | Emails | Pending P2 | Mail providers/templates; durable delivery after commit. |
 | Files | Craft.Files — P2.3 | Bounded streaming local storage and optional trusted provider contracts, named upload policies, opaque IDs, SHA-256 metadata, tenant scope and authenticated Catalog file routes. Content scanning, V10 migration, attachments, cloud adapters and deployment controls remain separate. |
-| Jobs | Pending P2 | Worker scheduling, tenant scope and optional Hangfire integration. |
+| Jobs | Craft.Jobs — P2.6 | Typed immediate/delayed outbox jobs, native/manual polling, fresh authorized tenant scopes, retries/dead letters. Recurrence definitions, pending-job cancellation, optional Hangfire/dashboard and user-specific authorization remain separate. |
 | Logging | Craft.Logging / Craft.AspNetCore — P2.4 | Native ILogger and optional host-owned Serilog configuration; safe metadata-only request scopes, correlation, response headers and completion/error events. No raw body/header/identity logging or static logger wrapper; sink/telemetry deployment remains host-owned. |
 | Transactional outbox | Craft.Outbox — P2.5 | Explicit same-context domain-event staging, separate committed worker, tenant partition and lease-fenced attempts/backoff, dead letters and bounded retention. Destination idempotency, scheduler and delivery adapters remain host-owned. |
 | Notifications | Pending P2 | Delivery preferences, channels and optional persistence. |

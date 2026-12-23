@@ -42,6 +42,26 @@ public sealed class DispatchTests
     }
 
     [Fact]
+    public async Task Enqueue_DelayedMessageBecomesEligibleAtUtcBoundary()
+    {
+        CancellationToken token = TestContext.Current.CancellationToken;
+        await using OutboxFixture fixture = new();
+        await fixture.InitializeAsync<OrdersContext>(token);
+        await using AsyncServiceScope scope = fixture.CreateScope();
+        OrdersContext db = scope.ServiceProvider.GetRequiredService<OrdersContext>();
+        db.EnqueueOutbox(new OrderPlaced("delayed"), fixture.Clock.GetUtcNow().ToOffset(TimeSpan.FromHours(5)).AddSeconds(3));
+        await db.SaveChangesAsync(token);
+
+        IOutboxDispatcher<OrdersContext> dispatcher = scope.ServiceProvider.GetRequiredService<IOutboxDispatcher<OrdersContext>>();
+        Assert.Equal(0, (await dispatcher.DispatchAsync(token)).Published);
+        fixture.Clock.Advance(TimeSpan.FromSeconds(2));
+        Assert.Equal(0, (await dispatcher.DispatchAsync(token)).Published);
+        fixture.Clock.Advance(TimeSpan.FromSeconds(1));
+        Assert.Equal(1, (await dispatcher.DispatchAsync(token)).Published);
+        Assert.Equal(1, Assert.Single(fixture.Publisher.Messages).Attempt);
+    }
+
+    [Fact]
     public async Task Save_OuterRollbackAndBusinessFailure_NeverDeliver()
     {
         CancellationToken token = TestContext.Current.CancellationToken;
@@ -140,6 +160,7 @@ public sealed class DispatchTests
         Assert.Equal(1, (await dispatcher.DispatchAsync(token)).Published);
         Assert.Empty(await dispatcher.GetDeadLettersAsync(token));
         Assert.All(fixture.Publisher.Messages, message => Assert.Equal(placed.EventId, message.EventId));
+        Assert.Equal(new[] { 1, 2, 3, 1 }, fixture.Publisher.Messages.Select(message => message.Attempt));
     }
 
     [Theory]

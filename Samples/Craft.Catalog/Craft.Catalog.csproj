@@ -17,6 +17,7 @@
     <ProjectReference Include="../../Source/Infrastructure/Craft.Configuration/Craft.Configuration.csproj" />
     <ProjectReference Include="../../Source/Infrastructure/Craft.Files/Craft.Files.csproj" />
     <ProjectReference Include="../../Source/Infrastructure/Craft.Logging/Craft.Logging.csproj" />
+    <ProjectReference Include="../../Source/Infrastructure/Craft.Jobs/Craft.Jobs.csproj" />
     <ProjectReference Include="../../Source/Web/Craft.Controllers/Craft.Controllers.csproj" />
     <ProjectReference Include="../../Source/Web/Craft.HttpServices/Craft.HttpServices.csproj" />
     <ProjectReference Include="../../Source/Security/Craft.MultiTenant/Craft.MultiTenant.csproj" />

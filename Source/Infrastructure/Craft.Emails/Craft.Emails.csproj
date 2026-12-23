@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <LangVersion>preview</LangVersion>
+    <Authors>Sandeep SHARMA</Authors>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="MailKit" Version="4.18.0" />
+    <PackageReference Include="System.Security.Cryptography.Pkcs" Version="11.0.1" />
+    <ProjectReference Include="../../Core/Craft.Core/Craft.Core.csproj" />
+    <InternalsVisibleTo Include="Craft.Emails.Tests" />
+  </ItemGroup>
+</Project>

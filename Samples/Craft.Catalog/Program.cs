@@ -7,6 +7,9 @@ using Craft.HttpServices.Models;
 using Craft.MultiTenant;
 using Craft.Jobs;
 using Craft.Catalog.Jobs;
+using Craft.Catalog.Emails;
+using Craft.Emails;
+using Craft.Core.Results;
 using Craft.QuerySpec;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -47,8 +50,16 @@ await using (AsyncServiceScope producer = catalog.Services.CreateAsyncScope())
     producer.ServiceProvider.GetRequiredService<ITenantContextInitializer<long>>().Establish(new(1, "main"));
     producer.ServiceProvider.GetRequiredService<IJobScheduler<CatalogDbContext>>()
         .Schedule<InvalidateQuoteJob, InvalidateQuoteArguments>(new(created.Id, 1, restored.Outcome.Value.PriceInCents));
+    IEmailTemplate<ProductDto> template = new ProductUpdatedTemplate();
+    MailRequest message = template.CreateMessage(["demo@example.test"], changed.Outcome.Value);
+    Result<Guid> queued = producer.ServiceProvider.GetRequiredService<IEmailQueue<CatalogDbContext>>().Queue(message);
+    if (queued.IsFailure)
+        throw new InvalidOperationException("Demo email staging failed.");
+
     await producer.ServiceProvider.GetRequiredService<CatalogDbContext>().SaveChangesAsync();
 }
 
 JobPollResult delivery = await catalog.Services.GetRequiredService<IJobWorker<CatalogDbContext>>().RunOnceAsync();
 Console.WriteLine($"Committed events and jobs delivered: {delivery.Delivery.Published}");
+
+Console.WriteLine($"Demo email acceptances (no external mail): {catalog.Services.GetRequiredService<CatalogEmailCapture>().Accepted.Count}");

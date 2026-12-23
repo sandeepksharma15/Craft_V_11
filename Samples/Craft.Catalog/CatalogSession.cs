@@ -11,6 +11,8 @@ using Craft.Catalog.Controllers;
 using Craft.Catalog.Data;
 using Craft.Catalog.Models;
 using Craft.Catalog.Jobs;
+using Craft.Catalog.Emails;
+using Craft.Emails;
 using Craft.Controllers;
 using Craft.Data;
 using Craft.MultiTenant;
@@ -162,8 +164,12 @@ public sealed class CatalogSession : IAsyncDisposable
         services.AddCraftAuditing();
         services.AddCraftDbContext<CatalogDbContext>(options => options.UseSqlite(connection),
             features => features.UseMultiTenancy<long>().UseSoftDelete().UseConcurrency().UseAuditing().UseTenantOutbox<long>());
-        services.AddCraftTenantJobs<CatalogDbContext, long, CatalogOutboxPublisher>(jobs =>
-            jobs.Add<InvalidateQuoteJob, InvalidateQuoteArguments>("catalog.quote.invalidate.v1"));
+        services.AddSingleton<CatalogEmailCapture>();
+        services.AddCraftEmails<CatalogEmailProvider>();
+        services.AddCraftTenantJobs<CatalogDbContext, long, CatalogOutboxPublisher>(jobs => jobs
+            .Add<InvalidateQuoteJob, InvalidateQuoteArguments>("catalog.quote.invalidate.v1")
+            .AddEmailDelivery());
+        services.AddCraftEmailQueue<CatalogDbContext>();
         services.AddCraftTenantJobWorker<CatalogDbContext, long, CatalogJobTenantSource>(runHosted: false);
         services.AddCraftOptions<RepositoryOptions>(configuration, "Catalog:Repository");
         services.AddCraftRepositories<CatalogDbContext>(repositories => repositories.AddQuery<Product, int>());

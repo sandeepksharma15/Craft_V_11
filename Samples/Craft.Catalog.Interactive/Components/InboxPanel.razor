@@ -1,0 +1,115 @@
+@namespace Craft.Catalog.Interactive.Components
+@using Craft.Catalog.Interactive.Models
+@using Craft.Catalog.Interactive.Security
+@using Craft.HttpServices.Models
+@using Microsoft.AspNetCore.Components.Web
+@implements IDisposable
+
+<section aria-label="Notification inbox">
+    <h2>Notification inbox</h2>
+    <p data-testid="unread-notices">@_unread unread</p>
+    @if (_notice is { } notice)
+    {
+        <article>
+            <h3>@notice.Title</h3>
+            <p>@notice.Message</p>
+            <p>@notice.CreatedOnUtc.ToString("u")</p>
+            @if (notice.ReadOnUtc is null)
+            {
+                <button type="button" disabled="@_busy" @onclick="MarkReadAsync">Mark read</button>
+            }
+            <button type="button" disabled="@_busy" @onclick="DismissAsync">Dismiss notification</button>
+        </article>
+    }
+    else
+    {
+        <p>No notification on this page.</p>
+    }
+    <button type="button" disabled="@(_busy || _page == 1)" @onclick="() => MoveAsync(-1)">Previous notification</button>
+    <button type="button" disabled="@(_busy || _notice is null || _page == 10000)" @onclick="() => MoveAsync(1)">Next notification</button>
+    <button type="button" disabled="@_busy" @onclick="RefreshAsync">Refresh inbox</button>
+    <p data-testid="inbox-message">@_message</p>
+</section>
+
+@code {
+    private readonly CancellationTokenSource _lifetime = new();
+    private BrowserCatalogService _service = default!;
+    private CatalogNotice? _notice;
+    private long _unread;
+    private int _page = 1;
+    private bool _busy;
+    private string _message = string.Empty;
+
+    [Parameter, EditorRequired]
+    public HttpClient Client { get; set; } = default!;
+
+    protected override Task OnInitializedAsync()
+    {
+        _service = new(Client);
+        return RefreshAsync();
+    }
+
+    private Task RefreshAsync() => ExecuteAsync(LoadAsync);
+
+    private Task MoveAsync(int direction) => ExecuteAsync(async () =>
+    {
+        _page += direction;
+        await LoadAsync();
+    });
+
+    private async Task LoadAsync()
+    {
+        HttpResult<IReadOnlyList<CatalogNotice>> notices = await _service.NoticesAsync(_page, _lifetime.Token);
+        HttpResult<long> unread = await _service.UnreadAsync(_lifetime.Token);
+
+        _notice = notices.Outcome.IsSuccess ? notices.Outcome.Value.FirstOrDefault() : null;
+        _unread = unread.Outcome.GetValueOrDefault();
+        _message = notices.Outcome.IsSuccess && unread.Outcome.IsSuccess ? string.Empty : "Inbox unavailable.";
+    }
+
+    private Task MarkReadAsync() => ExecuteAsync(async () =>
+    {
+        if (_notice is not { } notice)
+            return;
+
+        HttpResult result = await _service.MarkReadAsync(notice.Id, _lifetime.Token);
+        await LoadAsync();
+        if (result.Outcome.IsFailure)
+            _message = "Read status not confirmed.";
+    });
+
+    private Task DismissAsync() => ExecuteAsync(async () =>
+    {
+        if (_notice is not { } notice)
+            return;
+
+        HttpResult result = await _service.DismissAsync(notice.Id, _lifetime.Token);
+        _page = 1;
+        await LoadAsync();
+        if (result.Outcome.IsFailure)
+            _message = "Dismissal not confirmed.";
+    });
+
+    private async Task ExecuteAsync(Func<Task> work)
+    {
+        if (_busy)
+            return;
+
+        _busy = true;
+        try
+        {
+            await work();
+        }
+        catch (OperationCanceledException) when (_lifetime.IsCancellationRequested) { }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    public void Dispose()
+    {
+        _lifetime.Cancel();
+        _lifetime.Dispose();
+    }
+}

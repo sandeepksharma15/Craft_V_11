@@ -1,0 +1,24 @@
+@namespace Craft.Permissions.Blazor
+@using Microsoft.AspNetCore.Components
+@using Microsoft.AspNetCore.Components.Routing
+
+<PermissionView Code="@Code" AnyOf="@AnyOf">
+    <NavLink Match="@Match" @attributes="AdditionalAttributes">@ChildContent</NavLink>
+</PermissionView>
+
+@code {
+    [Parameter]
+    public string? Code { get; set; }
+
+    [Parameter]
+    public IReadOnlyList<string>? AnyOf { get; set; }
+
+    [Parameter]
+    public NavLinkMatch Match { get; set; } = NavLinkMatch.Prefix;
+
+    [Parameter]
+    public RenderFragment? ChildContent { get; set; }
+
+    [Parameter(CaptureUnmatchedValues = true)]
+    public IReadOnlyDictionary<string, object>? AdditionalAttributes { get; set; }
+}

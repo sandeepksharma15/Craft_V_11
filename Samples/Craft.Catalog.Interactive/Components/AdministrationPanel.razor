@@ -1,0 +1,313 @@
+@namespace Craft.Catalog.Interactive.Components
+@using System.ComponentModel.DataAnnotations
+@using Craft.Catalog.Interactive.Models
+@using Craft.Catalog.Interactive.Security
+@using Craft.HttpServices.Models
+@using Craft.Permissions
+@using Craft.Permissions.Blazor
+@using Microsoft.AspNetCore.Components.Forms
+@using Microsoft.AspNetCore.Components.Web
+@implements IDisposable
+
+<section aria-label="Tenant administration">
+    <h2>Tenant administration</h2>
+    <p>Active accounts in this tenant</p>
+    @if (_accounts is { } accountPage)
+    {
+        <ul>
+            @foreach (CatalogAccount account in accountPage.Accounts)
+            {
+                <li>
+                    <button type="button" disabled="@_busy" @onclick="() => SelectAccountAsync(account)">@account.Name</button>
+                </li>
+            }
+        </ul>
+        <button type="button" disabled="@(_busy || _accountPage == 1)" @onclick="() => MoveAccountsAsync(-1)">Previous accounts</button>
+        <button type="button" disabled="@(_busy || !accountPage.HasNext)" @onclick="() => MoveAccountsAsync(1)">Next accounts</button>
+    }
+    @if (_selectedAccount is { } selected)
+    {
+        <p>Role assignments for @selected.Name</p>
+    }
+
+    <h3>Roles</h3>
+    <PermissionView Code="@PermissionCatalog.ManageRoles">
+        <button type="button" disabled="@_busy" @onclick="BeginCreate">New role</button>
+    </PermissionView>
+    @if (_roles is { } rolePage)
+    {
+        <table>
+            <thead><tr><th scope="col">Role</th><th scope="col">Permissions</th><th scope="col">Actions</th></tr></thead>
+            <tbody>
+                @foreach (RoleDefinition role in rolePage.Roles)
+                {
+                    <tr @key="role.Id">
+                        <td>@role.Name (@(role.IsCustom ? "Tenant" : "Application"))</td>
+                        <td>@string.Join(", ", role.Permissions)</td>
+                        <td>
+                            @if (CanDelegate(role))
+                            {
+                                <PermissionView Code="@PermissionCatalog.ManageRoles">
+                                    <button type="button" disabled="@_busy" @onclick="() => BeginClone(role)">Clone @role.Name</button>
+                                    @if (role.IsCustom)
+                                    {
+                                        <button type="button" disabled="@_busy" @onclick="() => BeginEdit(role)">Edit @role.Name</button>
+                                        <button type="button" disabled="@_busy" @onclick="() => _confirmDeactivate = role">Deactivate @role.Name</button>
+                                    }
+                                </PermissionView>
+                                @if (_selectedAccount is { } target && target.Id.ToString(System.Globalization.CultureInfo.InvariantCulture) != UserId)
+                                {
+                                    <PermissionView Code="@PermissionCatalog.AssignRoles">
+                                        @if (rolePage.Assigned.Contains(role.Id))
+                                        {
+                                            <button type="button" disabled="@_busy" @onclick="() => SetRoleAsync(role.Id, false)">Revoke @role.Name</button>
+                                        }
+                                        else
+                                        {
+                                            <button type="button" disabled="@_busy" @onclick="() => SetRoleAsync(role.Id, true)">Assign @role.Name</button>
+                                        }
+                                    </PermissionView>
+                                }
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+        <button type="button" disabled="@(_busy || _rolePage == 1)" @onclick="() => MoveRolesAsync(-1)">Previous roles</button>
+        <button type="button" disabled="@(_busy || !rolePage.HasNext)" @onclick="() => MoveRolesAsync(1)">Next roles</button>
+    }
+    @if (_confirmDeactivate is { } confirmed)
+    {
+        <PermissionView Code="@PermissionCatalog.ManageRoles">
+            <p>Deactivate @confirmed.Name? Existing assignments will no longer grant access.</p>
+            <button type="button" disabled="@_busy" @onclick="DeactivateAsync">Confirm deactivation</button>
+            <button type="button" disabled="@_busy" @onclick="() => _confirmDeactivate = null">Cancel deactivation</button>
+        </PermissionView>
+    }
+
+    @if (_editor is { } model)
+    {
+        <PermissionView Code="@PermissionCatalog.ManageRoles">
+            <EditForm Model="@model" OnValidSubmit="SaveAsync">
+                <DataAnnotationsValidator />
+                <ValidationSummary />
+                <fieldset disabled="@_busy">
+                    <legend>@(_editRole is null ? (_cloneRole is null ? "New tenant role" : "Clone role") : "Edit tenant role")</legend>
+                    @if (_editRole is null)
+                    {
+                        <label for="role-code">Role code (without tenant. prefix)</label>
+                        <InputText id="role-code" @bind-Value="model.Code" />
+                    }
+                    <label for="role-name">Role name</label>
+                    <InputText id="role-name" @bind-Value="model.Name" />
+                    @if (_cloneRole is null)
+                    {
+                        <fieldset>
+                            <legend>Delegable permissions</legend>
+                            @foreach (PermissionDefinition definition in AvailablePermissions())
+                            {
+                                <label @key="definition.Code">
+                                    <input type="checkbox" checked="@_grants.Contains(definition.Code)"
+                                           @onchange="args => ChangeGrant(definition.Code, args)" />
+                                    @definition.Name
+                                </label>
+                            }
+                        </fieldset>
+                    }
+                    <button type="submit">Save role</button>
+                    <button type="button" @onclick="CloseEditor">Cancel role edit</button>
+                </fieldset>
+            </EditForm>
+        </PermissionView>
+    }
+    <p data-testid="administration-message">@_message</p>
+</section>
+
+@code {
+    private readonly CancellationTokenSource _lifetime = new();
+    private readonly HashSet<string> _grants = new(StringComparer.Ordinal);
+    private BrowserCatalogService _service = default!;
+    private AccountPage? _accounts;
+    private RolePage? _roles;
+    private CatalogAccount? _selectedAccount;
+    private RoleDefinition? _editRole;
+    private RoleDefinition? _cloneRole;
+    private RoleDefinition? _confirmDeactivate;
+    private RoleEditor? _editor;
+    private int _accountPage = 1;
+    private int _rolePage = 1;
+    private bool _busy;
+    private string _message = string.Empty;
+
+    [Parameter, EditorRequired]
+    public HttpClient Client { get; set; } = default!;
+
+    [Parameter, EditorRequired]
+    public string UserId { get; set; } = string.Empty;
+
+    [CascadingParameter]
+    public PermissionDisplayContext? Access { get; set; }
+
+    protected override async Task OnInitializedAsync()
+    {
+        _service = new(Client);
+        await ExecuteAsync(async () =>
+        {
+            await LoadAccountsAsync();
+            await LoadRolesAsync();
+        });
+    }
+
+    private IEnumerable<PermissionDefinition> AvailablePermissions()
+        => Access is { } access ? access.Catalog.Definitions.Where(definition => definition.Delegable
+            && definition.Scopes.HasFlag(PermissionScope.Tenant) && access.CanShow(definition.Code)) : [];
+
+    private bool CanDelegate(RoleDefinition role)
+        => role.Delegable && Access is { } access && role.Permissions.All(code => access.CanShow(code)
+            && access.Catalog.ByCode.TryGetValue(code, out PermissionDefinition? definition) && definition.Delegable);
+
+    private async Task LoadAccountsAsync()
+    {
+        HttpResult<AccountPage> result = await _service.AccountsAsync(_accountPage, _lifetime.Token);
+        _accounts = result.Outcome.GetValueOrDefault();
+        if (_accounts is null)
+            _message = "Account directory unavailable.";
+    }
+
+    private async Task LoadRolesAsync()
+    {
+        HttpResult<RolePage> result = await _service.RolesAsync(_rolePage, _selectedAccount?.Id, _lifetime.Token);
+        _roles = result.Outcome.GetValueOrDefault();
+        if (_roles is null)
+            _message = "Role list unavailable.";
+    }
+
+    private Task MoveAccountsAsync(int direction) => ExecuteAsync(async () =>
+    {
+        _accountPage += direction;
+        await LoadAccountsAsync();
+    });
+
+    private Task MoveRolesAsync(int direction) => ExecuteAsync(async () =>
+    {
+        _rolePage += direction;
+        await LoadRolesAsync();
+    });
+
+    private Task SelectAccountAsync(CatalogAccount account) => ExecuteAsync(async () =>
+    {
+        _selectedAccount = account;
+        _rolePage = 1;
+        await LoadRolesAsync();
+    });
+
+    private void BeginCreate()
+    {
+        CloseEditor();
+        _editor = new();
+    }
+
+    private void BeginClone(RoleDefinition role)
+    {
+        BeginCreate();
+        _cloneRole = role;
+    }
+
+    private void BeginEdit(RoleDefinition role)
+    {
+        CloseEditor();
+        _editRole = role;
+        _editor = new() { Code = role.Code["tenant.".Length..], Name = role.Name };
+        _grants.UnionWith(role.Permissions);
+    }
+
+    private void ChangeGrant(string code, ChangeEventArgs args)
+    {
+        if (args.Value is true)
+            _grants.Add(code);
+        else
+            _grants.Remove(code);
+    }
+
+    private Task SaveAsync() => ExecuteAsync(async () =>
+    {
+        if (_editor is not { } model)
+            return;
+
+        bool succeeded;
+        if (_editRole is { } edit)
+            succeeded = (await _service.UpdateRoleAsync(edit.Id, new(model.Name, _grants.Order().ToArray()), _lifetime.Token)).Outcome.IsSuccess;
+        else if (_cloneRole is { } clone)
+            succeeded = (await _service.CloneRoleAsync(new(clone.Id, model.Code, model.Name), _lifetime.Token)).Outcome.IsSuccess;
+        else
+            succeeded = (await _service.CreateRoleAsync(new(model.Code, model.Name, _grants.Order().ToArray()), _lifetime.Token)).Outcome.IsSuccess;
+
+        _message = succeeded ? "Role saved." : "Role change not confirmed. Review current roles before retrying.";
+        CloseEditor();
+        _rolePage = 1;
+        await LoadRolesAsync();
+    });
+
+    private Task SetRoleAsync(Guid role, bool assign) => ExecuteAsync(async () =>
+    {
+        if (_selectedAccount is not { } account)
+            return;
+
+        HttpResult result = await _service.SetRoleAsync(account.Id, role, assign, _lifetime.Token);
+        _message = result.Outcome.IsSuccess ? "Assignment updated." : "Assignment not confirmed.";
+        await LoadRolesAsync();
+    });
+
+    private Task DeactivateAsync() => ExecuteAsync(async () =>
+    {
+        if (_confirmDeactivate is not { } role)
+            return;
+
+        HttpResult result = await _service.DeactivateRoleAsync(role.Id, _lifetime.Token);
+        _confirmDeactivate = null;
+        _message = result.Outcome.IsSuccess ? "Role deactivated." : "Deactivation not confirmed.";
+        _rolePage = 1;
+        await LoadRolesAsync();
+    });
+
+    private void CloseEditor()
+    {
+        _editor = null;
+        _editRole = null;
+        _cloneRole = null;
+        _grants.Clear();
+    }
+
+    private async Task ExecuteAsync(Func<Task> work)
+    {
+        if (_busy)
+            return;
+
+        _busy = true;
+        try
+        {
+            await work();
+        }
+        catch (OperationCanceledException) when (_lifetime.IsCancellationRequested) { }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    public void Dispose()
+    {
+        _lifetime.Cancel();
+        _lifetime.Dispose();
+    }
+
+    public sealed class RoleEditor
+    {
+        [Required, MaxLength(121)]
+        public string Code { get; set; } = string.Empty;
+
+        [Required, MaxLength(200)]
+        public string Name { get; set; } = string.Empty;
+    }
+}

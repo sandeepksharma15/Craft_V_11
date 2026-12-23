@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Security.Claims;
 using Craft.Blazor;
 using Craft.Catalog.Interactive.Security;
+using Craft.Catalog.Controllers;
 using Craft.Catalog.Security;
 using Craft.Identity.Models;
 using Craft.MultiTenant;
@@ -75,35 +76,55 @@ internal static class CatalogBrowserSession
         return roles.ToHashSet(StringComparer.Ordinal).SetEquals(principal.FindAll(options.ClaimsIdentity.RoleClaimType).Select(c => c.Value));
     }
 
+    // Applies to browser MVC actions as well as minimal endpoints, before model binding.
+    public static async Task GuardBrowserApiAsync(HttpContext http, Func<Task> next)
+    {
+        if (!http.Request.Path.StartsWithSegments("/browser/api"))
+        {
+            await next();
+            return;
+        }
+
+        if (http.User.Identity?.IsAuthenticated != true)
+        {
+            http.Response.StatusCode = StatusCodes.Status401Unauthorized;
+            return;
+        }
+
+        string? session = http.User.FindFirstValue(SessionClaim);
+        if (string.IsNullOrEmpty(session)
+            || !http.Request.Headers.TryGetValue(BrowserHttpMessageHandler.SessionHeader, out var expected)
+            || expected.Count != 1 || expected[0] != session)
+        {
+            http.Response.StatusCode = StatusCodes.Status409Conflict;
+            return;
+        }
+
+        if (!HttpMethods.IsGet(http.Request.Method) && !HttpMethods.IsHead(http.Request.Method))
+        {
+            if (!http.Request.Headers.ContainsKey(BrowserHttpMessageHandler.AntiforgeryHeader))
+            {
+                http.Response.StatusCode = StatusCodes.Status400BadRequest;
+                return;
+            }
+
+            try
+            {
+                await http.RequestServices.GetRequiredService<IAntiforgery>().ValidateRequestAsync(http);
+            }
+            catch (AntiforgeryValidationException)
+            {
+                http.Response.StatusCode = StatusCodes.Status400BadRequest;
+                return;
+            }
+        }
+
+        await next();
+    }
+
     public static void MapInteractiveApi(this IEndpointRouteBuilder endpoints)
     {
         RouteGroupBuilder browser = endpoints.MapGroup("/browser/api/{tenant}").RequireAuthorization();
-        browser.AddEndpointFilter(async (context, next) =>
-        {
-            HttpContext http = context.HttpContext;
-            string? session = http.User.FindFirstValue(SessionClaim);
-            if (string.IsNullOrEmpty(session) || !http.Request.Headers.TryGetValue(BrowserHttpMessageHandler.SessionHeader, out var expected)
-                || expected.Count != 1 || expected[0] != session)
-                return Results.Conflict();
-
-            if (!HttpMethods.IsGet(http.Request.Method) && !HttpMethods.IsHead(http.Request.Method))
-            {
-                if (!http.Request.Headers.ContainsKey(BrowserHttpMessageHandler.AntiforgeryHeader))
-                    return Results.BadRequest();
-
-                try
-                {
-                    await http.RequestServices.GetRequiredService<IAntiforgery>().ValidateRequestAsync(http);
-                }
-                catch (AntiforgeryValidationException)
-                {
-                    return Results.BadRequest();
-                }
-            }
-
-            return await next(context);
-        });
-
         browser.MapGet("/access", async (string tenant, HttpContext context, PermissionCatalog catalog,
             IPermissionEvaluator evaluator, IAntiforgery antiforgery, CancellationToken token) =>
         {
@@ -122,6 +143,11 @@ internal static class CatalogBrowserSession
 
         browser.MapPost("/approve", () => Results.NoContent())
             .RequireTenant().RequirePermission(CatalogProductPermissions.Read).RequirePermission(CatalogProductPermissions.Approve);
+
+        browser.MapCraftPermissionEndpoints<long>("/permissions").RequireTenant();
+        browser.MapBrowserAdministration();
+        browser.MapCatalogFiles("/files");
+        browser.MapCatalogNotifications("/notifications", browser: true);
 
         // Sign-out is account-scoped, even when the tenant membership has been revoked.
         browser.MapPost("/sign-out", async (SignInManager<CraftUser<long>> signIn) =>

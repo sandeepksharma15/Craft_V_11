@@ -224,7 +224,7 @@ The default Catalog remains an **in-process test-only sample**.
 Do not deploy its demo authentication, sample throttling or ephemeral keys. Production
 hosts must choose their Identity/MFA or external OIDC flow, shared protected Data
 Protection keys, HTTPS/proxy and antiforgery configuration, durable session/revocation
-policy, authorized tenant switching, and distributed throttling. Full feature screens remain subsequent work.
+policy, authorized tenant switching, and distributed throttling. Application screens are described below.
 
 ### P3.2 Interactive Server and WebAssembly reference
 
@@ -237,7 +237,7 @@ identifier binds the component to the cookie session that opened it. It is not
 a credential. Native antiforgery is required on every write. Read and Approve
 are independently enforced server-side. Native role and compact permission
 snapshot display are refreshed every 15 seconds or explicitly, cleared before
-refresh and on rejection; late results cannot restore obsolete access. Server
+explicit refresh and on rejection (periodic revalidation retains the last verified display); late results cannot restore obsolete access. Server
 circuits also revalidate account/stamp/role/expiry every 15 seconds. A new
 cookie session, even for the same user, cannot operate an old component.
 Local POST logout clears the cookie, but does not revoke a copied ticket
@@ -251,3 +251,29 @@ actual Server and WebAssembly rendering, role/capability controls, approval,
 ticket replacement and logout. The sample disables WebAssembly trimming for the
 reflection-based JSON client; AOT/trimming and production Identity MFA/OIDC,
 durable session revocation, proxy and shared key configuration are not claimed.
+
+
+### P3.4 application screens
+
+Both interactive modes use the same components and request services:
+
+- Permission-aware native navigation plus native role-only authorization, with no added framework registration.
+- Real product search/paging and validated create/edit/delete forms through the existing typed query service,
+  MVC controller and original ETag. Every read and mutation keeps its existing permission policy.
+- Own active tenant selection (first ten in this sample), paged active accounts in the current tenant,
+  and delegated role creation, cloning, editing, assignment/revocation and deactivation.
+  Grant limits, tenant boundaries, self-assignment and protected application roles are enforced by the existing backend.
+  This is not a global account/tenant lifecycle, password recovery or membership provisioning UI.
+- Tenant files use the existing private file service and policy (text/PDF up to 1 MiB).
+  Browser binary transfers go straight to the same-origin API; only bounded metadata crosses the circuit.
+  The opaque file ID is not authorization. This sample uses tenant membership rather than per-file ownership.
+- Self-only inbox with read/dismiss and unread count, one notice per bounded JSON response.
+
+All browser API routes, including MVC, require the current cookie, tenant as appropriate,
+the component session header, and native antiforgery on non-GET/HEAD requests.
+The UI is not an authority: a direct URL may show an application shell, but protected data and
+mutations are independently authorized. Browser regression checks exercise both modes,
+real writes, role-only denial, tenant isolation, and byte-exact file downloads.
+Production file scanning/quarantine, resource-level access, limits/retention, larger streaming,
+global administrator policy, identity lifecycle, session revocation and shared host security
+configuration remain explicit deployment responsibilities.

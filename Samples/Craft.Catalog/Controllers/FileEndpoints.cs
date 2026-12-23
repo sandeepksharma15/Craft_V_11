@@ -9,9 +9,9 @@ namespace Craft.Catalog.Controllers;
 
 internal static class FileEndpoints
 {
-    internal static void MapCatalogFiles(this IEndpointRouteBuilder endpoints)
+    internal static void MapCatalogFiles(this IEndpointRouteBuilder endpoints, string prefix = "/api/v1/catalog/files")
     {
-        RouteGroupBuilder group = endpoints.MapGroup("/api/v1/catalog/files");
+        RouteGroupBuilder group = endpoints.MapGroup(prefix);
         group.RequireTenant();
         group.MapPost("/", UploadAsync)
             .Accepts<Stream>("application/octet-stream")
@@ -35,7 +35,7 @@ internal static class FileEndpoints
         Result<FileMetadata> result = await files.UploadAsync(context.Request.Body, fileName, "documents", cancellationToken);
 
         return result.IsFailure ? result.ToHttpResult()
-            : Results.Created($"/api/v1/catalog/files/{result.Value.Id}/metadata", result.Value);
+            : Results.Created($"{context.Request.Path.Value!.TrimEnd('/')}/{result.Value.Id}/metadata", result.Value);
     }
 
     private static async Task<Microsoft.AspNetCore.Http.IResult> MetadataAsync(Guid id, HttpContext context,

@@ -1,3 +1,5 @@
+using System.Text.Encodings.Web;
+using System.Text.Json;
 using Craft.Catalog.Data;
 using Craft.Notifications;
 using Microsoft.AspNetCore.Builder;
@@ -8,9 +10,9 @@ namespace Craft.Catalog.Controllers;
 
 internal static class NotificationEndpoints
 {
-    internal static void MapCatalogNotifications(this IEndpointRouteBuilder endpoints)
+    internal static void MapCatalogNotifications(this IEndpointRouteBuilder endpoints, string prefix = "/api/v1/catalog/notifications", bool browser = false)
     {
-        RouteGroupBuilder group = endpoints.MapGroup("/api/v1/catalog/notifications");
+        RouteGroupBuilder group = endpoints.MapGroup(prefix);
         group.RequireTenant();
         group.AddEndpointFilter(async (context, next) =>
         {
@@ -20,9 +22,13 @@ internal static class NotificationEndpoints
 
         group.MapGet("/", async (INotificationInbox<long> inbox, bool? includeRead, int? page, int? pageSize, CancellationToken token) =>
         {
-            if (page is < 1 or > 10000 || pageSize is < 1 or > 100)
+            if (page is < 1 or > 10000 || pageSize is < 1 or > 100 || (browser && pageSize is > 1))
                 return Results.BadRequest();
-            return Results.Ok(await inbox.ListAsync(includeRead ?? false, page ?? 1, pageSize ?? 50, token));
+
+            var items = await inbox.ListAsync(includeRead ?? false, page ?? 1, pageSize ?? (browser ? 1 : 50), token);
+            // A single bounded notification with UTF-8 JSON fits the interactive transport.
+            return browser ? Results.Json(items, new JsonSerializerOptions(JsonSerializerDefaults.Web)
+                { Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping }) : Results.Ok(items);
         });
         group.MapGet("/unread", async (INotificationInbox<long> inbox, CancellationToken token)
             => Results.Ok(await inbox.GetUnreadCountAsync(token)));

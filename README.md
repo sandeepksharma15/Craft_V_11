@@ -97,4 +97,4 @@ includes static SSR, Interactive Server and WebAssembly cookie/antiforgery examp
 [Craft.Blazor.Components](Source/UI/Craft.Blazor.Components/README.md) offers optional native layout, state and paging controls.
 [Craft.Blazor.MudBlazor](Source/UI/Craft.Blazor.MudBlazor/README.md) adds opt-in typed query tables/cards and validated editors with explicit concurrency-aware CRUD. The primitive layer has no dependency on either project.
 
-The next P3 milestone is P3.4, application-specific permission-aware navigation and administrative screens.
+The Catalog also demonstrates opt-in permission-aware navigation and application-owned product CRUD, delegated tenant administration, tenant files and the authenticated notification inbox. See the sample README for deployment boundaries.

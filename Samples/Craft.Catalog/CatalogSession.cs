@@ -11,6 +11,7 @@ using Craft.Auditing.Configuration;
 using Craft.Auditing.Persistence;
 using Craft.Catalog.Client;
 using Craft.Configuration;
+using Craft.Core.Results;
 using Microsoft.Extensions.Configuration;
 using Craft.Catalog.Controllers;
 using Craft.Catalog.Data;
@@ -155,6 +156,7 @@ public sealed class CatalogSession : IAsyncDisposable
                         app.UseAuthentication();
                         app.UseCraftMultiTenant<long>();
                         app.UseAuthorization();
+                        app.Use(CatalogBrowserSession.GuardBrowserApiAsync);
                         app.UseAntiforgery();
                         app.UseEndpoints(endpoints =>
                         {
@@ -177,6 +179,8 @@ public sealed class CatalogSession : IAsyncDisposable
             CatalogDbContext context = scope.ServiceProvider.GetRequiredService<CatalogDbContext>();
             await context.Database.MigrateAsync(cancellationToken);
             await SeedSecurityAsync(scope.ServiceProvider, cancellationToken, browserPassword);
+            if (browserPassword is not null)
+                await SeedBrowserNotificationsAsync(host.Services, cancellationToken);
 
             Uri? origin = null;
             if (certificate is not null)
@@ -277,8 +281,13 @@ public sealed class CatalogSession : IAsyncDisposable
         if (!first.Succeeded || !second.Succeeded)
             throw new InvalidOperationException("Unable to create sample accounts.");
 
+        CraftUser<long>? viewer = null;
         if (browserPassword is not null)
         {
+            viewer = new() { UserName = "catalog-tenant-member" };
+            if (!(await users.CreateAsync(viewer, browserPassword)).Succeeded)
+                throw new InvalidOperationException("Unable to create browser verification member.");
+
             RoleManager<CraftRole<long>> roles = services.GetRequiredService<RoleManager<CraftRole<long>>>();
             if (!(await roles.CreateAsync(new() { Name = "catalog-reader" })).Succeeded
                 || !(await users.AddToRoleAsync(firstAccount, "catalog-reader")).Succeeded)
@@ -288,6 +297,9 @@ public sealed class CatalogSession : IAsyncDisposable
         context.Tenants.AddRange(new() { Id = 1, Identifier = "main" }, new() { Id = 2, Identifier = "other" },
             new() { Id = 3, Identifier = "inactive", IsActive = false });
         context.Memberships.AddRange(new() { UserId = 1, TenantId = 1 }, new() { UserId = 2, TenantId = 2 });
+        if (viewer is not null)
+            context.Memberships.Add(new() { UserId = viewer.Id, TenantId = 1 });
+
         await context.SaveChangesAsync(cancellationToken);
 
         IPermissionProvisioner<long, long> provisioner = services.GetRequiredService<IPermissionProvisioner<long, long>>();
@@ -297,6 +309,28 @@ public sealed class CatalogSession : IAsyncDisposable
             || !(await provisioner.AssignTenantRoleAsync(1, 1, "catalog.operator", cancellationToken)).IsSuccess
             || !(await provisioner.AssignTenantRoleAsync(2, 2, "catalog.operator", cancellationToken)).IsSuccess)
             throw new InvalidOperationException("Unable to provision sample permissions.");
+
+        if (viewer is not null && !(await provisioner.AssignTenantRoleAsync(viewer.Id, 1, "catalog.viewer", cancellationToken)).IsSuccess)
+            throw new InvalidOperationException("Unable to provision browser verification member.");
+    }
+
+    private static async Task SeedBrowserNotificationsAsync(IServiceProvider services, CancellationToken token)
+    {
+        await using (AsyncServiceScope scope = services.CreateAsyncScope())
+        {
+            scope.ServiceProvider.GetRequiredService<ITenantContextInitializer<long>>().Establish(new(1, "main"));
+            INotificationQueue<CatalogDbContext, long> queue = scope.ServiceProvider.GetRequiredService<INotificationQueue<CatalogDbContext, long>>();
+            for (int index = 1; index <= 2; index++)
+            {
+                Result<Guid> result = queue.Queue(new(1, "catalog.browser", $"Catalog notice {index}", "Browser verification notice."));
+                if (result.IsFailure)
+                    throw new InvalidOperationException("Unable to queue browser verification notice.");
+            }
+
+            await scope.ServiceProvider.GetRequiredService<CatalogDbContext>().SaveChangesAsync(token);
+        }
+
+        await services.GetRequiredService<IJobWorker<CatalogDbContext>>().RunOnceAsync(token);
     }
 
     public async ValueTask DisposeAsync()

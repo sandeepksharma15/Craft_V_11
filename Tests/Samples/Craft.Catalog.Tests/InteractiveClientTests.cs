@@ -98,6 +98,24 @@ public sealed class InteractiveClientTests
         Assert.Null(state.Current);
     }
 
+    [Fact]
+    public async Task PeriodicRefresh_RetainsLastVerifiedDisplayOnlyUntilResultAndRejectsIdentityChange()
+    {
+        ControlledService service = new();
+        using BrowserAccessState state = new(service, "session", "main");
+        CancellationToken token = TestContext.Current.CancellationToken;
+
+        Task<HttpResult<BrowserAccessSnapshot>?> initial = state.RefreshAsync(token);
+        service.Requests[0].Completion.SetResult(Success("session", "main", "1"));
+        await initial;
+
+        Task<HttpResult<BrowserAccessSnapshot>?> periodic = state.RefreshAsync(token, preserveCurrent: true);
+        Assert.Equal("1", state.Current!.UserId);
+        service.Requests[1].Completion.SetResult(Success("session", "main", "2"));
+        await periodic;
+        Assert.Null(state.Current);
+    }
+
     [Theory]
     [InlineData("other-session", "main")]
     [InlineData("session", "other-tenant")]

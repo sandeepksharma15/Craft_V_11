@@ -29,13 +29,23 @@ and scope. Create a display context once at the page/layout boundary:
 
 A missing context/snapshot, wrong scope, mismatched catalog version, malformed bitmap
 or unavailable capability does not render ChildContent. Optionally supply a NotAuthorized
-fragment, or call context.CanShow(code) directly for presentation such as disabled controls.
+fragment, or call context.CanShow(code) directly for presentation such as disabled controls. Use `AnyOf` instead of `Code` to show content when any of
+the supplied capabilities is granted. Supplying both or neither fails closed.
+Use the same contract for native navigation links:
+
+```razor
+<PermissionNavLink Code="@OrderPermissions.Read" href="/orders">Orders</PermissionNavLink>
+<PermissionNavLink AnyOf="@AdministrationPermissions" href="/administration">Administration</PermissionNavLink>
+```
+
+`PermissionNavLink` forwards attributes and Match to native NavLink and adds no wrapper markup.
 
 The context contains no credentials; there is no implicit load, storage, global state,
 authentication provider, claim modification, policy bypass or server authorization cache.
 The host owns the authenticated context's lifecycle. Clear it immediately on sign-out,
-identity/tenant change or authorization denial and whenever a refresh starts; discard
-a late result from an obsolete load. A scope enum identifies the type, **not** the
+identity/tenant change, authorization denial, explicit refresh and failed revalidation;
+discard a late result from an obsolete load. An unchanged authenticated island may
+retain its last verified display during periodic revalidation to avoid losing edits. A scope enum identifies the type, **not** the
 specific tenant or user. Never reuse a snapshot across users/tenants. Replace the
 context on refresh; do not mark a changing cascading value IsFixed.
 

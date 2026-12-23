@@ -102,6 +102,90 @@ def verify(origin, password):
             print(f"{mode}: optional components, typed query filtering/sorting/paging and validated create passed", flush=True)
             return page
 
+        def exercise_application(mode):
+            link = "Interactive Server" if mode == "Server" else "Interactive WebAssembly"
+            address = control.get_by_role("link", name=link).get_attribute("href")
+            page = context.new_page()
+            page.goto(origin + address + "/products")
+            expect(page.get_by_role("region", name="Products", exact=True)).to_be_visible(timeout=90_000)
+            expect(page.locator('main > p[data-testid="render-location"]')).to_have_text(mode)
+            products = page.get_by_role("region", name="Products", exact=True)
+            name = "Real " + mode
+            products.get_by_role("button", name="New product").click()
+            products.get_by_label("Name", exact=True).fill(name)
+            products.get_by_label("Category", exact=True).fill("Verification")
+            price = products.get_by_label("Price (cents)")
+            price.fill("1200")
+            price.press("Tab")
+            with page.expect_response(lambda response: response.url == origin + "/browser/api/main/products"
+                                      and response.request.method == "POST") as created:
+                products.get_by_role("button", name="Save", exact=True).click()
+            assert created.value.status == 201, f"{mode} product create returned {created.value.status}"
+            expect(products.get_by_test_id("products-message")).to_have_text("Saved " + name + ".")
+            products.get_by_role("button", name="Open " + name).click()
+            expect(products.get_by_label("Name", exact=True)).to_have_value(name)
+            changed = products.get_by_label("Name", exact=True)
+            changed.fill(name + " updated")
+            changed.press("Tab")
+            products.get_by_role("button", name="Save", exact=True).click()
+            expect(products.get_by_test_id("products-message")).to_have_text("Saved " + name + " updated.")
+            products.get_by_role("button", name="Open " + name + " updated").click()
+            products.get_by_role("button", name="Delete product").click()
+            products.get_by_role("button", name="Confirm product deletion").click()
+            expect(products.get_by_test_id("products-message")).to_have_text("Product deleted.")
+            print(f"{mode}: real product CRUD and original-version writes passed", flush=True)
+
+            page.get_by_role("link", name="Administration").click()
+            admin = page.get_by_role("region", name="Tenant administration")
+            expect(admin.get_by_role("button", name="catalog-tenant-member", exact=True)).to_be_visible(timeout=90_000)
+            expect(admin.get_by_role("button", name="catalog-demo-other", exact=True)).to_have_count(0)
+            admin.get_by_role("button", name="New role").click()
+            role_name = "Verification " + mode
+            admin.get_by_label("Role code (without tenant. prefix)").fill("verify-" + mode.lower())
+            role = admin.get_by_label("Role name")
+            role.fill(role_name)
+            role.press("Tab")
+            admin.get_by_role("checkbox", name="Read", exact=True).check()
+            admin.get_by_role("button", name="Save role").click()
+            expect(admin.get_by_test_id("administration-message")).to_have_text("Role saved.")
+            admin.get_by_role("button", name="catalog-tenant-member", exact=True).click()
+            admin.get_by_role("button", name="Assign " + role_name, exact=True).click()
+            expect(admin.get_by_test_id("administration-message")).to_have_text("Assignment updated.")
+            admin.get_by_role("button", name="Revoke " + role_name, exact=True).click()
+            expect(admin.get_by_role("button", name="Assign " + role_name, exact=True)).to_be_visible()
+            admin.get_by_role("button", name="Deactivate " + role_name, exact=True).click()
+            admin.get_by_role("button", name="Confirm deactivation").click()
+            expect(admin.get_by_test_id("administration-message")).to_have_text("Role deactivated.")
+            print(f"{mode}: delegated role creation, assignment, revocation and deactivation passed", flush=True)
+
+            page.get_by_role("link", name="Files", exact=True).click()
+            files = page.get_by_role("region", name="Tenant files")
+            expect(files).to_be_visible(timeout=90_000)
+            contents = ("Verified " + mode).encode()
+            files.get_by_label("Choose file").set_input_files({"name": "verification.txt", "mimeType": "text/plain", "buffer": contents})
+            files.get_by_role("button", name="Upload file").click()
+            expect(files.get_by_test_id("file-message")).to_have_text("Uploaded verification.txt.")
+            with page.expect_download() as transfer:
+                files.get_by_role("button", name="Download file").click()
+            assert transfer.value.suggested_filename == "verification.txt"
+            assert transfer.value.path().read_bytes() == contents
+            print(f"{mode}: scoped binary upload and byte-exact download passed", flush=True)
+
+            page.get_by_role("link", name="Inbox", exact=True).click()
+            inbox = page.get_by_role("region", name="Notification inbox")
+            expect(inbox.get_by_text("Browser verification notice.", exact=True)).to_be_visible(timeout=90_000)
+            title = inbox.locator("article h3").inner_text()
+            inbox.get_by_role("button", name="Mark read").click()
+            expect(inbox.get_by_role("button", name="Mark read")).to_have_count(0)
+            with page.expect_response(lambda response: "/browser/api/main/notifications/" in response.url
+                                      and response.request.method == "DELETE") as dismissed:
+                inbox.get_by_role("button", name="Dismiss notification").click()
+            assert dismissed.value.status == 204
+            expect(inbox.get_by_role("heading", name=title, exact=True)).to_have_count(0)
+            expect(inbox.get_by_test_id("unread-notices")).to_have_text("1 unread" if mode == "Server" else "0 unread")
+            print(f"{mode}: persisted inbox read and dismiss passed", flush=True)
+            page.close()
+
         sign_in()
         server = open_interactive("Server")
         wasm = open_interactive("WebAssembly")
@@ -115,6 +199,25 @@ def verify(origin, password):
         print("Both modes reject a superseded browser ticket, including same-account relogin", flush=True)
         server.close()
         wasm.close()
+        exercise_application("Server")
+        exercise_application("WebAssembly")
+
+        viewer = browser.new_context(ignore_https_errors=True)
+        page = viewer.new_page()
+        page.goto(origin + "/browser/sign-in")
+        page.locator("#username").fill("catalog-tenant-member")
+        page.locator("#password").fill(password)
+        page.get_by_role("button", name="Sign in", exact=True).click()
+        expect(page.get_by_role("link", name="Interactive Server")).to_be_visible()
+        page.get_by_role("link", name="Interactive Server").click()
+        expect(page.get_by_role("link", name="Products")).to_be_visible(timeout=90_000)
+        expect(page.get_by_role("link", name="Administration")).to_have_count(0)
+        page.get_by_role("link", name="Products").click()
+        expect(page.get_by_role("region", name="Products", exact=True)).to_be_visible(timeout=90_000)
+        expect(page.get_by_role("button", name="New product")).to_have_count(0)
+        viewer.close()
+        print("Read-only account has no administration navigation or product write controls", flush=True)
+
         fresh = open_interactive("WebAssembly")
         fresh.get_by_role("button", name="Sign out", exact=True).click()
         expect(fresh).to_have_url(origin + "/browser/sign-in")

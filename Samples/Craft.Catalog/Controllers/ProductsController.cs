@@ -10,9 +10,12 @@ using Craft.QuerySpec;
 using Craft.Repositories;
 using MapsterMapper;
 using Microsoft.Extensions.Options;
+using Microsoft.AspNetCore.Mvc;
 
 namespace Craft.Catalog.Controllers;
 
+[Route("api/[controller]")]
+[Route("browser/api/{tenant}/products")]
 [RequireTenant]
 [RequireCrudPermissions(CatalogProductPermissions.Read, CatalogProductPermissions.Create,
     CatalogProductPermissions.Update, CatalogProductPermissions.Delete, RequireReadForWrites = true)]

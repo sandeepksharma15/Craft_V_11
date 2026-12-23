@@ -3,6 +3,10 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using Craft.Blazor;
 using Craft.Catalog.Interactive.Security;
+using Craft.Catalog.Interactive.Models;
+using Craft.Catalog.Models;
+using Craft.Files;
+using Craft.QuerySpec;
 using System.Text.RegularExpressions;
 using Craft.Catalog.Security;
 using Craft.Identity.Models;
@@ -210,6 +214,47 @@ public sealed class BrowserTests
         catalog.Client.DefaultRequestHeaders.Add(BrowserHttpMessageHandler.AntiforgeryHeader, access.AntiforgeryToken);
         using HttpResponseMessage approved = await browser.PostAsync("/browser/api/main/approve");
         Assert.Equal(HttpStatusCode.NoContent, approved.StatusCode);
+
+        // MVC and minimal endpoints use the same cookie/session/antiforgery guard.
+        catalog.Client.DefaultRequestHeaders.Remove(BrowserHttpMessageHandler.AntiforgeryHeader);
+        using HttpResponseMessage missingMvc = await browser.SendAsync(HttpMethod.Post, "/browser/api/main/products",
+            JsonContent.Create(new ProductInput("Browser product", "Test", 500)));
+        Assert.Equal(HttpStatusCode.BadRequest, missingMvc.StatusCode);
+        catalog.Client.DefaultRequestHeaders.Add(BrowserHttpMessageHandler.AntiforgeryHeader, access.AntiforgeryToken);
+
+        using HttpResponseMessage created = await browser.SendAsync(HttpMethod.Post, "/browser/api/main/products",
+            JsonContent.Create(new ProductInput("Browser product", "Test", 500)));
+        Assert.Equal(HttpStatusCode.Created, created.StatusCode);
+        ProductDto product = (await created.Content.ReadFromJsonAsync<ProductDto>(cancellationToken))!;
+        string original = created.Headers.ETag!.ToString();
+        using HttpResponseMessage updated = await browser.SendAsync(HttpMethod.Put, $"/browser/api/main/products/items/{product.Id}",
+            JsonContent.Create(new ProductInput("Updated", "Test", 600)), original);
+        Assert.Equal(HttpStatusCode.OK, updated.StatusCode);
+        using HttpResponseMessage stale = await browser.SendAsync(HttpMethod.Delete, $"/browser/api/main/products/items/{product.Id}",
+            ifMatch: original);
+        Assert.Equal(HttpStatusCode.PreconditionFailed, stale.StatusCode);
+        using HttpResponseMessage deleted = await browser.SendAsync(HttpMethod.Delete, $"/browser/api/main/products/items/{product.Id}",
+            ifMatch: updated.Headers.ETag!.ToString());
+        Assert.Equal(HttpStatusCode.NoContent, deleted.StatusCode);
+
+        using HttpResponseMessage accountResponse = await browser.GetAsync("/browser/api/main/administration/accounts");
+        AccountPage directory = (await accountResponse.Content.ReadFromJsonAsync<AccountPage>(cancellationToken))!;
+        Assert.Equal("catalog-demo", Assert.Single(directory.Accounts).Name);
+        using HttpResponseMessage roleResponse = await browser.GetAsync("/browser/api/main/administration/roles?userId=2");
+        Assert.Equal(HttpStatusCode.Forbidden, roleResponse.StatusCode);
+        using HttpResponseMessage tenantResponse = await browser.GetAsync("/browser/api/main/tenants");
+        Assert.Equal("main", Assert.Single((await tenantResponse.Content.ReadFromJsonAsync<CatalogTenant[]>(cancellationToken))!).Identifier);
+
+        using ByteArrayContent upload = new("tenant file"u8.ToArray());
+        upload.Headers.ContentType = new("application/octet-stream");
+        using HttpResponseMessage uploaded = await browser.SendAsync(HttpMethod.Post, "/browser/api/main/files?fileName=browser.txt", upload);
+        Assert.Equal(HttpStatusCode.Created, uploaded.StatusCode);
+        FileMetadata file = (await uploaded.Content.ReadFromJsonAsync<FileMetadata>(cancellationToken))!;
+        using HttpResponseMessage download = await browser.GetAsync($"/browser/api/main/files/{file.Id}");
+        Assert.Equal("tenant file", await download.Content.ReadAsStringAsync(cancellationToken));
+        using HttpResponseMessage foreignFile = await browser.GetAsync($"/browser/api/other/files/{file.Id}");
+        Assert.Equal(HttpStatusCode.Forbidden, foreignFile.StatusCode);
+
         using HttpResponseMessage crossTenant = await browser.GetAsync("/browser/api/other/access");
         Assert.Equal(HttpStatusCode.Forbidden, crossTenant.StatusCode);
 
@@ -222,6 +267,13 @@ public sealed class BrowserTests
         Assert.False(CatalogAuthorization.Catalog.HasPermission(reduced.Permissions, CatalogProductPermissions.Approve, PermissionScope.Tenant));
         using HttpResponseMessage denied = await browser.PostAsync("/browser/api/main/approve");
         Assert.Equal(HttpStatusCode.Forbidden, denied.StatusCode);
+        using HttpResponseMessage deniedCreate = await browser.SendAsync(HttpMethod.Post, "/browser/api/main/products",
+            JsonContent.Create(new ProductInput("Denied", "Test", 1)));
+        Assert.Equal(HttpStatusCode.Forbidden, deniedCreate.StatusCode);
+        using HttpResponseMessage deniedDirectory = await browser.GetAsync("/browser/api/main/administration/accounts");
+        Assert.Equal(HttpStatusCode.Forbidden, deniedDirectory.StatusCode);
+        using HttpResponseMessage allowedInbox = await browser.GetAsync("/browser/api/main/notifications?pageSize=1");
+        Assert.Equal(HttpStatusCode.OK, allowedInbox.StatusCode);
 
         using HttpResponseMessage signedOut = await browser.PostAsync("/browser/api/main/sign-out");
         Assert.Equal(HttpStatusCode.NoContent, signedOut.StatusCode);
@@ -292,10 +344,12 @@ public sealed class BrowserTests
             => SendAsync(HttpMethod.Post, path, new FormUrlEncodedContent(values.Select(pair =>
                 new KeyValuePair<string, string>(pair.Name, pair.Value))));
 
-        private async Task<HttpResponseMessage> SendAsync(HttpMethod method, string path, HttpContent? content = null)
+        public async Task<HttpResponseMessage> SendAsync(HttpMethod method, string path, HttpContent? content = null, string? ifMatch = null)
         {
             Uri address = new(Origin, path);
             using HttpRequestMessage request = new(method, address) { Content = content };
+            if (ifMatch is not null)
+                request.Headers.IfMatch.ParseAdd(ifMatch);
             string cookiesHeader = _cookies.GetCookieHeader(address);
             if (!string.IsNullOrEmpty(cookiesHeader))
                 request.Headers.Add("Cookie", cookiesHeader);

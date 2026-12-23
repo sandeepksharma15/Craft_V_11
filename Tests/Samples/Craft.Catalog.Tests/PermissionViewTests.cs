@@ -9,6 +9,21 @@ namespace Craft.Catalog.Tests;
 
 public sealed class PermissionViewTests
 {
+    [Fact]
+    public void DisplayContext_AnyOfRequiresAValidAlternativeAndRejectsAmbiguousConfiguration()
+    {
+        PermissionCatalog catalog = new([new("orders.read", "Read"), new("orders.approve", "Approve")]);
+        PermissionDisplayContext access = new(catalog, PermissionScope.Tenant,
+            catalog.Snapshot(PermissionScope.Tenant, "revision", ["orders.read"]));
+
+        Assert.True(access.CanShow(null, ["orders.approve", "orders.read"]));
+        Assert.False(access.CanShow(null, ["orders.approve"]));
+        Assert.False(access.CanShow(null, []));
+        Assert.False(access.CanShow("orders.read", ["orders.approve"]));
+        Assert.False(access.CanShow(null, ["", "orders.read"]));
+        Assert.False((access with { Snapshot = null }).CanShow(null, ["orders.read"]));
+    }
+
     [Theory]
     [InlineData("approved", true)]
     [InlineData("denied", false)]

@@ -10,10 +10,12 @@ public sealed class BrowserAccessState(IBrowserAccessService service, string ses
 
     public BrowserAccessSnapshot? Current { get; private set; }
 
-    public async Task<HttpResult<BrowserAccessSnapshot>?> RefreshAsync(CancellationToken cancellationToken)
+    public async Task<HttpResult<BrowserAccessSnapshot>?> RefreshAsync(CancellationToken cancellationToken, bool preserveCurrent = false)
     {
         ObjectDisposedException.ThrowIf(_disposed, this);
+        BrowserAccessSnapshot? previous = preserveCurrent ? Current : null;
         Clear();
+        Current = previous;
 
         using CancellationTokenSource load = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         _pending = load;
@@ -23,10 +25,12 @@ public sealed class BrowserAccessState(IBrowserAccessService service, string ses
             if (!ReferenceEquals(_pending, load) || load.IsCancellationRequested)
                 return null;
 
+            Current = null;
             if (result.Outcome.IsSuccess)
             {
                 BrowserAccessSnapshot access = result.Outcome.Value;
                 if (access.Session == session && access.Tenant == tenant && !string.IsNullOrWhiteSpace(access.UserId)
+                    && (previous is null || access.UserId == previous.UserId)
                     && access.Roles is not null && access.Permissions is not null
                     && !string.IsNullOrWhiteSpace(access.AntiforgeryToken))
                     Current = access;
@@ -36,7 +40,15 @@ public sealed class BrowserAccessState(IBrowserAccessService service, string ses
         }
         catch (OperationCanceledException) when (load.IsCancellationRequested)
         {
+            if (ReferenceEquals(_pending, load))
+                Current = null;
             return null;
+        }
+        catch
+        {
+            if (ReferenceEquals(_pending, load))
+                Current = null;
+            throw;
         }
         finally
         {

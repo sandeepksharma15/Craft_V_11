@@ -1,0 +1,197 @@
+@namespace Craft.Catalog.Interactive.Components
+@using System.ComponentModel.DataAnnotations
+@using Craft.Blazor.MudBlazor
+@using Craft.Catalog.Models
+@using Craft.Catalog.Security
+@using Craft.HttpServices.Models
+@using Craft.HttpServices.Services
+@using Craft.Permissions.Blazor
+@using Craft.QuerySpec
+@using Mapster
+@using MapsterMapper
+@using Microsoft.AspNetCore.Components.Forms
+@using Microsoft.AspNetCore.Components.Web
+@implements IDisposable
+
+<section aria-label="Products">
+    <h2>Products</h2>
+    <label for="catalog-product-filter">Search products</label>
+    <input id="catalog-product-filter" @bind="_filter" />
+    <button type="button" @onclick="Search">Search</button>
+    <PermissionView Code="@CatalogProductPermissions.Create">
+        <button type="button" @onclick="BeginCreate">New product</button>
+    </PermissionView>
+
+    <MudQueryTable T="ProductDto" Service="@_products" Query="@_query" @ref="_table" ItemKey="item => item.Id">
+        <HeaderContent>
+            <th scope="col">Name</th>
+            <th scope="col">Category</th>
+            <th scope="col">Price (cents)</th>
+            <th scope="col">Actions</th>
+        </HeaderContent>
+        <RowTemplate Context="product">
+            <td>@product.Name</td>
+            <td>@product.Category</td>
+            <td>@product.PriceInCents</td>
+            <td>
+                <PermissionView AnyOf="@_editCodes">
+                    <button type="button" disabled="@_busy" @onclick="() => LoadAsync(product.Id)">Open @product.Name</button>
+                </PermissionView>
+            </td>
+        </RowTemplate>
+    </MudQueryTable>
+
+    @if (_editor is not null)
+    {
+        <h3>@(_original is null ? "Create product" : "Edit product")</h3>
+        <PermissionView Code="@(_original is null ? CatalogProductPermissions.Create : CatalogProductPermissions.Update)">
+            <MudEditor TModel="ProductEditorModel" TResponse="ProductDto" Model="@_editor" Submit="SaveAsync" Saved="SavedAsync">
+                <Fields Context="model">
+                    <label for="catalog-product-name">Name</label>
+                    <InputText id="catalog-product-name" @bind-Value="model.Name" />
+                    <label for="catalog-product-category">Category</label>
+                    <InputText id="catalog-product-category" @bind-Value="model.Category" />
+                    <label for="catalog-product-price">Price (cents)</label>
+                    <InputNumber id="catalog-product-price" @bind-Value="model.PriceInCents" />
+                </Fields>
+            </MudEditor>
+        </PermissionView>
+        @if (_original is not null)
+        {
+            <PermissionView Code="@CatalogProductPermissions.Delete">
+                <button type="button" disabled="@_busy" @onclick="() => _confirmDelete = true">Delete product</button>
+                @if (_confirmDelete)
+                {
+                    <p>Delete @_original.Value.Name?</p>
+                    <button type="button" disabled="@_busy" @onclick="DeleteAsync">Confirm product deletion</button>
+                }
+            </PermissionView>
+        }
+        <button type="button" disabled="@_busy" @onclick="Cancel">Close editor</button>
+    }
+    <p data-testid="products-message">@_message</p>
+</section>
+
+@code {
+    private static readonly string[] _editCodes = [CatalogProductPermissions.Update, CatalogProductPermissions.Delete];
+    private readonly CancellationTokenSource _lifetime = new();
+    private HttpQueryService<ProductDto, ProductInput, ProductInput, int> _products = default!;
+    private CrudOperations<ProductDto, ProductInput, ProductInput, int> _crud = default!;
+    private MudQueryTable<ProductDto>? _table;
+    private QueryRequest _query = new() { PageSize = 10 };
+    private VersionedItem<ProductDto, int>? _original;
+    private ProductEditorModel? _editor;
+    private string _filter = string.Empty;
+    private string _message = string.Empty;
+    private bool _busy;
+    private bool _confirmDelete;
+
+    [Parameter, EditorRequired]
+    public HttpClient Client { get; set; } = default!;
+
+    protected override void OnInitialized()
+    {
+        _products = new(Client, "products", new Mapper(new TypeAdapterConfig()));
+        _crud = new(_products);
+    }
+
+    private void Search()
+        => _query = new QueryBuilder<ProductDto>().Where(item => item.Name, _filter, FilterOperator.Contains)
+            .OrderBy(item => item.Name).SetPage(1, 10).Build();
+
+    private void BeginCreate()
+    {
+        Cancel();
+        _editor = new();
+    }
+
+    private async Task LoadAsync(int id)
+    {
+        if (_busy)
+            return;
+
+        Cancel();
+        _busy = true;
+        try
+        {
+            HttpResult<VersionedItem<ProductDto, int>> result = await _crud.LoadAsync(id, _lifetime.Token);
+            if (result.Outcome.IsSuccess)
+            {
+                _original = result.Outcome.Value;
+                ProductDto item = _original.Value;
+                _editor = new() { Name = item.Name, Category = item.Category, PriceInCents = item.PriceInCents };
+            }
+            else
+                _message = "Unable to load product.";
+        }
+        catch (OperationCanceledException) when (_lifetime.IsCancellationRequested) { }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    private async Task<HttpResult<ProductDto>> SaveAsync(ProductEditorModel model, CancellationToken token)
+    {
+        ProductInput input = new(model.Name, model.Category, model.PriceInCents);
+
+        return _original is { } original
+            ? (await _crud.UpdateAsync(original, input, token)).Map(item => item.Value)
+            : await _crud.CreateAsync(input, token);
+    }
+
+    private async Task SavedAsync(ProductDto item)
+    {
+        Cancel();
+        _message = $"Saved {item.Name}.";
+        if (_table is not null)
+            await _table.ReloadAsync();
+    }
+
+    private async Task DeleteAsync()
+    {
+        if (_busy || _original is not { } original || !_confirmDelete)
+            return;
+
+        _busy = true;
+        try
+        {
+            HttpResult result = await _crud.DeleteAsync(original, _lifetime.Token);
+            Cancel();
+            _message = result.Outcome.IsSuccess ? "Product deleted." : "Delete not confirmed. Reload before retrying.";
+            if (_table is not null)
+                await _table.ReloadAsync();
+        }
+        catch (OperationCanceledException) when (_lifetime.IsCancellationRequested) { }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    private void Cancel()
+    {
+        _editor = null;
+        _original = null;
+        _confirmDelete = false;
+        _message = string.Empty;
+    }
+
+    public void Dispose()
+    {
+        _lifetime.Cancel();
+        _lifetime.Dispose();
+    }
+
+    public sealed class ProductEditorModel
+    {
+        [Required, MaxLength(100)]
+        public string Name { get; set; } = string.Empty;
+
+        [Required, MaxLength(60)]
+        public string Category { get; set; } = string.Empty;
+
+        [Range(0, int.MaxValue)]
+        public int PriceInCents { get; set; }
+    }
+}

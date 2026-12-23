@@ -1,7 +1,7 @@
 @namespace Craft.Permissions.Blazor
 @using Microsoft.AspNetCore.Components
 
-@if (Access?.CanShow(Code) == true)
+@if (Access?.CanShow(Code, AnyOf) == true)
 {
     @ChildContent
 }
@@ -14,8 +14,11 @@ else
     [CascadingParameter]
     public PermissionDisplayContext? Access { get; set; }
 
-    [Parameter, EditorRequired]
-    public string Code { get; set; } = string.Empty;
+    [Parameter]
+    public string? Code { get; set; }
+
+    [Parameter]
+    public IReadOnlyList<string>? AnyOf { get; set; }
 
     [Parameter]
     public RenderFragment? ChildContent { get; set; }

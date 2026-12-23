@@ -4,6 +4,8 @@
 @using Craft.Blazor
 @using Craft.Blazor.Primitives
 @using Craft.Catalog.Interactive.Security
+@using Craft.Catalog.Interactive.Models
+@using Microsoft.AspNetCore.Components.Routing
 @using Craft.Catalog.Security
 @using Craft.Generated
 @using Craft.HttpServices.Models
@@ -33,21 +35,69 @@
         </AuthorizeView>
     </CascadingValue>
     <CascadingValue Value="@_display">
-        <PermissionView Code="@CatalogProductPermissions.Approve">
-            <button disabled="@_busy" @onclick="ApproveAsync">Approve product</button>
-        </PermissionView>
+        <nav aria-label="Catalog navigation">
+            <NavLink href="@SectionLink(null)" Match="NavLinkMatch.All" data-enhance-nav="false">Overview</NavLink>
+            <PermissionNavLink Code="@CatalogProductPermissions.Read" href="@SectionLink("products")" data-enhance-nav="false">Products</PermissionNavLink>
+            <PermissionNavLink AnyOf="@_administrationCodes" href="@SectionLink("administration")" data-enhance-nav="false">Administration</PermissionNavLink>
+            <NavLink href="@SectionLink("files")" data-enhance-nav="false">Files</NavLink>
+            <NavLink href="@SectionLink("inbox")" data-enhance-nav="false">Inbox</NavLink>
+        </nav>
+        @if (Section is null)
+        {
+            <PermissionView Code="@CatalogProductPermissions.Approve">
+                <button disabled="@_busy" @onclick="ApproveAsync">Approve product</button>
+            </PermissionView>
+        }
+        else if (Section == "products")
+        {
+            <PermissionView Code="@CatalogProductPermissions.Read">
+                <ProductsPanel Client="@(_client!)" />
+            </PermissionView>
+        }
+        else if (Section == "administration")
+        {
+            <PermissionView AnyOf="@_administrationCodes">
+                <AdministrationPanel Client="@(_client!)" UserId="@access.UserId" />
+            </PermissionView>
+        }
+        else if (Section == "files")
+        {
+            <FilesPanel Access="@access" ApiAddress="@(_client!.BaseAddress!.AbsoluteUri)" Denied="AuthorizationDenied" />
+        }
+        else if (Section == "inbox")
+        {
+            <InboxPanel Client="@(_client!)" />
+        }
+        else
+        {
+            <p>Unknown section.</p>
+        }
+        @if (_tenants.Count > 1)
+        {
+            <nav aria-label="Switch tenant">
+                @foreach (CatalogTenant tenant in _tenants)
+                {
+                    <a href="@TenantLink(tenant.Identifier)" data-enhance-nav="false">@tenant.Identifier</a>
+                }
+            </nav>
+        }
     </CascadingValue>
     <button disabled="@_busy" @onclick="SignOutAsync">Sign out</button>
 }
 
 <Button disabled="@(_busy || _invalidated)" type="button" @onclick="RefreshAsync">Refresh access</Button>
-<PrimitiveFormExample />
-<PrimitiveFlowExample />
-<ControlDemo />
+@if (Section is null)
+{
+    <PrimitiveFormExample />
+    <PrimitiveFlowExample />
+    <ControlDemo />
+}
 <a href="/browser/sign-in" data-enhance-nav="false">Sign in again</a>
 
 @code {
     private static readonly PermissionCatalog _catalog = new(GeneratedPermissionCatalog.Definitions);
+    private static readonly string[] _administrationCodes = [PermissionCatalog.ManageRoles, PermissionCatalog.AssignRoles];
+    private IReadOnlyList<CatalogTenant> _tenants = [];
     private readonly CancellationTokenSource _lifetime = new();
     private BrowserHttpMessageHandler? _handler;
     private HttpClient? _client;
@@ -66,6 +116,18 @@
 
     [Parameter, EditorRequired]
     public string Session { get; set; } = string.Empty;
+
+    [Parameter, EditorRequired]
+    public string Mode { get; set; } = string.Empty;
+
+    [Parameter]
+    public string? Section { get; set; }
+
+    private string SectionLink(string? section)
+        => $"/browser/interactive/{Uri.EscapeDataString(Tenant)}/{Uri.EscapeDataString(Mode)}{(section is null ? "" : "/" + section)}";
+
+    private string TenantLink(string tenant)
+        => $"/browser/interactive/{Uri.EscapeDataString(tenant)}/{Uri.EscapeDataString(Mode)}";
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
@@ -86,7 +148,11 @@
 
         Uri address = new(new Uri(Navigation.BaseUri), $"browser/api/{Uri.EscapeDataString(Tenant)}/");
         _handler = new(JavaScript, address, Session);
-        _client = new(_handler) { BaseAddress = address };
+        _client = new(new BrowserAuthorizationObserver(_handler, status => _ = InvokeAsync(() =>
+        {
+            AuthorizationDenied(status);
+            StateHasChanged();
+        }))) { BaseAddress = address };
         _service = new BrowserAccessService(_client);
         _state = new(_service, Session, Tenant);
 
@@ -98,16 +164,19 @@
         }
     }
 
-    private async Task RefreshAsync()
+    private Task RefreshAsync() => RefreshCoreAsync(false);
+
+    private async Task RefreshCoreAsync(bool periodic)
     {
         if (_disposed || _invalidated || _busy || _state is null || _handler is null)
             return;
 
         _busy = true;
-        ClearDisplay();
+        if (!periodic)
+            ClearDisplay();
         try
         {
-            Task<HttpResult<BrowserAccessSnapshot>?> refresh = _state.RefreshAsync(_lifetime.Token);
+            Task<HttpResult<BrowserAccessSnapshot>?> refresh = _state.RefreshAsync(_lifetime.Token, preserveCurrent: periodic);
             StateHasChanged();
             HttpResult<BrowserAccessSnapshot>? result = await refresh;
             if (_disposed || _invalidated || result is null)
@@ -120,10 +189,27 @@
                 if (Authentication is BrowserDisplayAuthenticationStateProvider browser)
                     browser.SetAccess(access);
                 _message = "Access refreshed.";
+                if (!periodic && _client is not null)
+                {
+                    HttpResult<IReadOnlyList<CatalogTenant>> tenants =
+                        await new BrowserCatalogService(_client).TenantsAsync(_lifetime.Token);
+                    if (!_disposed && tenants.Outcome.IsSuccess && _state.Current is not null)
+                        _tenants = tenants.Outcome.Value;
+                }
             }
             else
+            {
+                ClearDisplay();
                 _message = result.Response.StatusCode is HttpStatusCode.Unauthorized or HttpStatusCode.Conflict
                     ? "Session changed or expired. Sign in again." : "Access unavailable.";
+            }
+        }
+        catch (OperationCanceledException) when (_disposed) { }
+        catch
+        {
+            _state.Clear();
+            ClearDisplay();
+            _message = "Access unavailable.";
         }
         finally
         {
@@ -192,14 +278,26 @@
         try
         {
             while (await _timer!.WaitForNextTickAsync(_lifetime.Token))
-                await InvokeAsync(RefreshAsync);
+                await InvokeAsync(() => RefreshCoreAsync(true));
         }
         catch (OperationCanceledException) when (_lifetime.IsCancellationRequested) { }
+    }
+
+    private void AuthorizationDenied(HttpStatusCode status)
+    {
+        if (_disposed)
+            return;
+
+        _state?.Clear();
+        ClearDisplay();
+        _message = status is HttpStatusCode.Unauthorized or HttpStatusCode.Conflict
+            ? "Session changed or expired. Sign in again." : "Access unavailable.";
     }
 
     private void ClearDisplay()
     {
         _display = null;
+        _tenants = [];
         if (Authentication is BrowserDisplayAuthenticationStateProvider browser)
             browser.SetAccess(null);
         if (_handler is not null)

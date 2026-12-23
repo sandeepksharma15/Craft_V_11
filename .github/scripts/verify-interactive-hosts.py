@@ -52,8 +52,8 @@ def verify(origin, password):
             page.get_by_role("button", name="Validate name").click()
             expect(page.get_by_test_id("validated-value")).to_have_text("Catalogue")
             original_url = page.url
-            page.get_by_role("link", name="Prevent link navigation").click()
-            expect(page.get_by_test_id("link-clicks")).to_have_text("1")
+            page.get_by_role("button", name="Prevent form submission").click()
+            expect(page.get_by_test_id("submit-clicks")).to_have_text("1")
             expect(page.get_by_test_id("parent-clicks")).to_have_text("0")
             expect(page).to_have_url(original_url)
             alpha = page.get_by_label("Alpha", exact=True)

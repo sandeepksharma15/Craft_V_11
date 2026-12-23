@@ -19,10 +19,12 @@
         <Button type="submit">Validate name</Button>
     </EditForm>
     <P data-testid="validated-value">@_validated</P>
-    <Div @onclick="ParentClicked">
-        <A href="#primitive-example" @onclick="LinkClicked" PreventDefault="onclick" StopPropagation="onclick">Prevent link navigation</A>
-    </Div>
-    <P data-testid="link-clicks">@_linkClicks</P>
+    <Form action="/browser/sign-in" method="get">
+        <Div @onclick="ParentClicked">
+            <Button type="submit" @onclick="SubmitClicked" PreventDefault="onclick" StopPropagation="onclick">Prevent form submission</Button>
+        </Div>
+    </Form>
+    <P data-testid="submit-clicks">@_submitClicks</P>
     <P data-testid="parent-clicks">@_parentClicks</P>
 </Section>
 
@@ -31,7 +33,7 @@
     private string _rawValue = string.Empty;
     private readonly ExampleModel _model = new();
     private string _validated = string.Empty;
-    private int _linkClicks;
+    private int _submitClicks;
     private int _parentClicks;
 
     private void RawChanged(ChangeEventArgs args)
@@ -45,7 +47,7 @@
 
     private void ValidSubmit() => _validated = _model.Name;
 
-    private void LinkClicked() => _linkClicks++;
+    private void SubmitClicked() => _submitClicks++;
 
     private void ParentClicked() => _parentClicks++;
 

@@ -196,3 +196,33 @@ plus its existing tenant requirement. No forwarding action overrides are require
 viewer role has Read only; tests exercise all inherited reads, queries, mutations and batches,
 including restoration. Catalog retains its original rule that writes also require Read.
 The permission schema and migrations are unchanged by this simplification.
+
+### P3.1 static SSR browser reference
+
+The isolated TestServer also maps:
+
+- GET /browser/sign-in — native Razor form with antiforgery token
+- POST /browser/session/sign-in — Identity password sign-in with lockout (no GET login)
+- GET /browser/catalog/{tenant} — tenant membership and independent Read permission;
+  generated capability constants drive the compact permission display context
+- GET /browser/reader — independent native Identity role-only authorization
+- POST /browser/approve/{tenant} — protected demonstration action, no mutation
+- POST /browser/session/sign-out — cookie logout with antiforgery
+
+Browser paths select the native Identity application cookie only; the existing API
+continues to select bearer/demo authentication, not cookies. The route tenant is a
+candidate, not authority: the existing membership middleware validates it on every
+protected tenant request. The reference forms use fixed local redirects and native
+antiforgery validation. The short-lived nonpersistent cookie is Secure, HttpOnly,
+SameSite=Lax and validated against the current security stamp/account on each request.
+The test host uses ephemeral Data Protection and no browser default credentials.
+Test accounts receive passwords only inside isolated tests. MFA-enabled accounts are
+denied rather than bypassing MFA. Local cookie logout clears the browser cookie;
+it is not global account/session revocation.
+
+The Catalog remains an **in-process test-only sample**, not a listening browser app.
+Do not deploy its demo authentication, sample throttling or ephemeral keys. Production
+hosts must choose their Identity/MFA or external OIDC flow, shared protected Data
+Protection keys, HTTPS/proxy and antiforgery configuration, durable session/revocation
+policy, authorized tenant switching, and distributed throttling. Interactive circuits,
+HTTP clients for interactive controls and full feature screens are subsequent work.

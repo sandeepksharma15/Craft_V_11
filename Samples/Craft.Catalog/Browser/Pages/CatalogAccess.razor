@@ -1,0 +1,60 @@
+@page "/browser/catalog/{Tenant}"
+@attribute [RequireTenant]
+@attribute [RequirePermission(CatalogProductPermissions.Read)]
+@inject PermissionCatalog Catalog
+@inject IPermissionEvaluator Evaluator
+
+<h1>Catalog access</h1>
+<p>Tenant: @Tenant</p>
+
+<AuthorizeView>
+    <Authorized>
+        <p>Signed in as @context.User.Identity?.Name</p>
+    </Authorized>
+</AuthorizeView>
+
+<CascadingValue Value="_display">
+    <PermissionView Code="@CatalogProductPermissions.Approve">
+        <form action="@($"/browser/approve/{Uri.EscapeDataString(Tenant)}")" method="post">
+            <AntiforgeryToken />
+            <button type="submit">Approve product</button>
+        </form>
+    </PermissionView>
+    <PermissionView Code="@CatalogProductPermissions.Create">
+        <p>Product creation available</p>
+    </PermissionView>
+</CascadingValue>
+
+<AuthorizeView Roles="catalog-reader">
+    <Authorized>
+        <a href="/browser/reader">Reader page</a>
+    </Authorized>
+</AuthorizeView>
+
+<form action="/browser/session/sign-out" method="post">
+    <AntiforgeryToken />
+    <button type="submit">Sign out</button>
+</form>
+
+@code {
+    private PermissionDisplayContext? _display;
+
+    [Parameter]
+    public string Tenant { get; set; } = string.Empty;
+
+    [CascadingParameter]
+    public HttpContext? HttpContext { get; set; }
+
+    protected override async Task OnParametersSetAsync()
+    {
+        _display = null;
+        if (HttpContext is null)
+            return;
+
+        PermissionAccess? access = await Evaluator.GetAccessAsync(PermissionScope.Tenant, HttpContext.RequestAborted);
+        PermissionSnapshot? snapshot = access?.Scope == PermissionScope.Tenant
+            ? Catalog.Snapshot(access.Scope, access.Revision, access.Permissions)
+            : null;
+        _display = new(Catalog, PermissionScope.Tenant, snapshot);
+    }
+}

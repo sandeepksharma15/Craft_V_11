@@ -1,0 +1,114 @@
+using System.Threading.RateLimiting;
+using Craft.Catalog.Security;
+using Craft.Identity.Models;
+using Craft.MultiTenant;
+using Craft.Permissions;
+using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Components.Authorization;
+using Microsoft.AspNetCore.DataProtection;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
+using Microsoft.AspNetCore.Routing;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace Craft.Catalog.Browser;
+
+/// <summary>Static SSR browser integration for the isolated Catalog TestServer.</summary>
+internal static class CatalogBrowser
+{
+    public static void AddCatalogBrowser(this IServiceCollection services)
+    {
+        services.AddRazorComponents();
+        services.AddCascadingAuthenticationState();
+        services.AddDataProtection().UseEphemeralDataProtectionProvider();
+        services.AddAntiforgery(options => options.Cookie.SecurePolicy = CookieSecurePolicy.Always);
+        services.AddAuthentication().AddIdentityCookies();
+        services.Configure<SecurityStampValidatorOptions>(options => options.ValidationInterval = TimeSpan.Zero);
+        services.ConfigureApplicationCookie(options =>
+        {
+            options.LoginPath = "/browser/sign-in";
+            options.Cookie.Name = "__Host-CatalogBrowser";
+            options.Cookie.Path = "/";
+            options.Cookie.HttpOnly = true;
+            options.Cookie.SecurePolicy = CookieSecurePolicy.Always;
+            options.Cookie.SameSite = SameSiteMode.Lax;
+            options.ExpireTimeSpan = TimeSpan.FromMinutes(15);
+            options.SlidingExpiration = false;
+            options.Events.OnValidatePrincipal = ValidateCookieAsync;
+            options.Events.OnRedirectToAccessDenied = context =>
+            {
+                context.Response.StatusCode = StatusCodes.Status403Forbidden;
+                return Task.CompletedTask;
+            };
+        });
+        services.AddRateLimiter(options => options.AddFixedWindowLimiter("Catalog.BrowserSignIn", limiter =>
+        {
+            limiter.PermitLimit = 10;
+            limiter.Window = TimeSpan.FromMinutes(1);
+            limiter.QueueLimit = 0;
+        }));
+        services.AddSingleton<ITenantIdentifierSource, BrowserTenantSource>();
+    }
+
+    public static void MapCatalogBrowser(this IEndpointRouteBuilder endpoints)
+    {
+        endpoints.MapRazorComponents<CatalogBrowserApp>();
+        RouteGroupBuilder sessions = endpoints.MapGroup("/browser/session")
+            .WithMetadata(new RequestSizeLimitAttribute(8192));
+
+        sessions.MapPost("/sign-in", SignInAsync).AllowAnonymous().RequireRateLimiting("Catalog.BrowserSignIn");
+        sessions.MapPost("/sign-out", async ([FromForm] IFormCollection _, SignInManager<CraftUser<long>> signIn) =>
+        {
+            await signIn.SignOutAsync();
+            return Results.LocalRedirect("/browser/sign-in");
+        }).RequireAuthorization();
+
+        endpoints.MapPost("/browser/approve/{tenant}", ([FromForm] IFormCollection _) => Results.NoContent())
+            .RequireTenant().RequirePermission(CatalogProductPermissions.Approve);
+    }
+
+    private static async Task<IResult> SignInAsync([FromForm] string userName, [FromForm] string password, [FromForm] string? tenant,
+        UserManager<CraftUser<long>> users, SignInManager<CraftUser<long>> signIn)
+    {
+        tenant ??= "main";
+        if (tenant is not ("main" or "other") || string.IsNullOrWhiteSpace(userName) || userName.Length > 256
+            || string.IsNullOrEmpty(password) || password.Length > 1024)
+            return Results.BadRequest();
+
+        CraftUser<long>? user = await users.FindByNameAsync(userName);
+        if (user is not { IsActive: true, IsDeleted: false, LockoutEnabled: true, TwoFactorEnabled: false })
+            return Results.Unauthorized();
+
+        Microsoft.AspNetCore.Identity.SignInResult result = await signIn.PasswordSignInAsync(user, password, isPersistent: false, lockoutOnFailure: true);
+        return result.Succeeded ? Results.LocalRedirect($"/browser/catalog/{tenant}") : Results.Unauthorized();
+    }
+
+    private static async Task ValidateCookieAsync(CookieValidatePrincipalContext context)
+    {
+        await SecurityStampValidator.ValidatePrincipalAsync(context);
+        if (context.Principal is not { } principal)
+            return;
+
+        UserManager<CraftUser<long>> users = context.HttpContext.RequestServices.GetRequiredService<UserManager<CraftUser<long>>>();
+        CraftUser<long>? user = await users.GetUserAsync(principal);
+        if (user is not { IsActive: true, IsDeleted: false, LockoutEnabled: true, TwoFactorEnabled: false }
+            || await users.IsLockedOutAsync(user))
+            context.RejectPrincipal();
+
+        // Retain the original finite-lived ticket rather than renewing on each stamp check.
+        context.ShouldRenew = false;
+    }
+
+    private sealed class BrowserTenantSource : ITenantIdentifierSource
+    {
+        private readonly ClaimTenantIdentifierSource _claims = new("catalog_tenant");
+
+        public string? GetIdentifier(HttpContext context)
+            => context.Request.Path.StartsWithSegments("/browser")
+                ? context.Request.RouteValues["tenant"] as string
+                : _claims.GetIdentifier(context);
+    }
+}

@@ -174,11 +174,13 @@ permissions = source / "Security/Craft.Permissions/Craft.Permissions.csproj"
 permission_ef = source / "Data/Craft.Permissions.IdentityEF/Craft.Permissions.IdentityEF.csproj"
 permission_web = source / "Web/Craft.Permissions.AspNetCore/Craft.Permissions.AspNetCore.csproj"
 permission_generator = source / "Security/Craft.Permissions.Generators/Craft.Permissions.Generators.csproj"
+permission_blazor = source / "UI/Craft.Permissions.Blazor/Craft.Permissions.Blazor.csproj"
 for project, expected, packages, frameworks in (
     (permissions, {"Craft.Core"}, set(), set()),
     (permission_ef, {"Craft.Permissions", "Craft.IdentityEF.Security"}, set(), set()),
     (permission_web, {"Craft.Permissions", "Craft.AspNetCore"}, set(), {"Microsoft.AspNetCore.App"}),
     (permission_generator, set(), {"Microsoft.CodeAnalysis.CSharp"}, set()),
+    (permission_blazor, {"Craft.Permissions"}, {"Microsoft.AspNetCore.Components.Web"}, set()),
 ):
     tree = ET.parse(project)
     refs = {(project.parent / ref.attrib["Include"]).resolve().stem for ref in tree.findall(".//ProjectReference")}
@@ -187,8 +189,15 @@ for project, expected, packages, frameworks in (
         raise SystemExit(f"{project.stem}: unexpected permission dependency")
     print(f"{project.stem}: boundary verified")
 for project in source.rglob("*.csproj"):
-    if project not in {permissions, permission_ef, permission_web, permission_generator} and any(
-        (project.parent / ref.attrib["Include"].replace("\\", "/")).resolve() in {permissions, permission_ef, permission_web, permission_generator}
+    if project not in {permissions, permission_ef, permission_web, permission_generator, permission_blazor} and any(
+        (project.parent / ref.attrib["Include"].replace("\\", "/")).resolve() in {permissions, permission_ef, permission_web, permission_generator, permission_blazor}
         for ref in ET.parse(project).findall(".//ProjectReference")
     ):
         raise SystemExit(f"{project.stem}: permissions must remain opt-in")
+
+for project in source.rglob("*.csproj"):
+    if project != permission_blazor and any(
+        (project.parent / ref.attrib["Include"].replace("\\", "/")).resolve() == permission_blazor
+        for ref in ET.parse(project).findall(".//ProjectReference")
+    ):
+        raise SystemExit(f"{project.stem}: Blazor integration must remain opt-in")

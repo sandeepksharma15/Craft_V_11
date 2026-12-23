@@ -1,0 +1,25 @@
+@namespace Craft.Permissions.Blazor
+@using Microsoft.AspNetCore.Components
+
+@if (Access?.CanShow(Code) == true)
+{
+    @ChildContent
+}
+else
+{
+    @NotAuthorized
+}
+
+@code {
+    [CascadingParameter]
+    public PermissionDisplayContext? Access { get; set; }
+
+    [Parameter, EditorRequired]
+    public string Code { get; set; } = string.Empty;
+
+    [Parameter]
+    public RenderFragment? ChildContent { get; set; }
+
+    [Parameter]
+    public RenderFragment? NotAuthorized { get; set; }
+}

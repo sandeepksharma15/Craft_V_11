@@ -2,6 +2,7 @@ using System.Security.Cryptography;
 using Craft.Identity.Models;
 using Craft.Permissions;
 using Craft.Catalog.Security;
+using Craft.Catalog.Browser;
 using Craft.IdentityEF.Security;
 using Craft.Auditing.Abstractions;
 using Craft.Auditing.Configuration;
@@ -27,6 +28,7 @@ using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
@@ -113,13 +115,21 @@ public sealed class CatalogSession : IAsyncDisposable
                         app.UseCraftRequestLogging();
                         app.UseExceptionHandler();
                         app.UseRouting();
+                        app.Use(async (context, next) =>
+                        {
+                            if (context.Request.Path.StartsWithSegments("/browser"))
+                                context.Response.Headers.CacheControl = "no-store";
+                            await next(context);
+                        });
                         app.UseRateLimiter();
                         app.UseAuthentication();
                         app.UseCraftMultiTenant<long>();
                         app.UseAuthorization();
+                        app.UseAntiforgery();
                         app.UseEndpoints(endpoints =>
                         {
                             endpoints.MapControllers();
+                            endpoints.MapCatalogBrowser();
                             endpoints.MapCraftSecurityEndpoints();
                             endpoints.MapCatalogPermissions();
                             endpoints.MapCatalogQuotes();
@@ -152,6 +162,7 @@ public sealed class CatalogSession : IAsyncDisposable
     {
         services.AddHttpContextAccessor();
         services.AddCraftRequestLogging();
+        services.AddCatalogBrowser();
         services.AddCraftHttpTenancy<long>("catalog_tenant");
         services.AddCraftMemoryCache("reference-catalog").AddCraftTenantCache<long>();
         services.AddCraftTenantLocalFiles<long>(fileRoot, options => options.UploadTypes.Add("documents",
@@ -199,7 +210,8 @@ public sealed class CatalogSession : IAsyncDisposable
         services.AddScoped<IMapper, Mapper>();
         services.AddAuthentication("CatalogTest")
             .AddPolicyScheme("CatalogTest", null, options => options.ForwardDefaultSelector = context =>
-                context.Request.Headers.ContainsKey("Authorization") ? Craft.Authentication.ServiceCollectionExtensions.Scheme : "CatalogDemo")
+                context.Request.Path.StartsWithSegments("/browser") ? IdentityConstants.ApplicationScheme
+                : context.Request.Headers.ContainsKey("Authorization") ? Craft.Authentication.ServiceCollectionExtensions.Scheme : "CatalogDemo")
             .AddScheme<AuthenticationSchemeOptions, DemoAuthentication>("CatalogDemo", null);
         services.AddAuthorization();
         services.AddCraftControllers().AddApplicationPart(typeof(ProductsController).Assembly);

@@ -83,3 +83,11 @@ scoped roles and small versioned UI snapshots without a persistence or web depen
 relational storage and delegated administration; [Craft.Permissions.AspNetCore](Source/Web/Craft.Permissions.AspNetCore/README.md)
 adds native endpoint enforcement, an opt-in controller-level CRUD convention, and administration routes. Use the optional source generator
 for stable constants and a permission manifest. Native Identity role-only applications need none of these.
+
+### Blazor
+
+[Craft.Permissions.Blazor](Source/UI/Craft.Permissions.Blazor/README.md) adds a
+presentation-only capability view using the existing compact snapshot. Native role-only
+applications can use framework authorization without it. The Catalog TestServer
+includes a static SSR cookie and antiforgery example; interactive host integration,
+MudBlazor controls and feature screens are tracked separately under P3.

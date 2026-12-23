@@ -56,6 +56,9 @@
     <Project Path="Source/Security/Craft.Permissions/Craft.Permissions.csproj" />
     <Project Path="Source/Security/Craft.Permissions.Generators/Craft.Permissions.Generators.csproj" />
   </Folder>
+  <Folder Name="/Source/UI/">
+    <Project Path="Source/UI/Craft.Permissions.Blazor/Craft.Permissions.Blazor.csproj" />
+  </Folder>
   <Folder Name="/Source/Web/">
     <Project Path="Source/Web/Craft.AspNetCore/Craft.AspNetCore.csproj" />
     <Project Path="Source/Web/Craft.HttpServices/Craft.HttpServices.csproj" />

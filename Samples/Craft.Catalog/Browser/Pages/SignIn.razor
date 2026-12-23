@@ -1,0 +1,17 @@
+@page "/browser/sign-in"
+@attribute [AllowAnonymous]
+
+<h1>Sign in</h1>
+<form method="post" action="/browser/session/sign-in">
+    <AntiforgeryToken />
+    <label for="username">Username</label>
+    <input id="username" name="userName" autocomplete="username" maxlength="256" required />
+    <label for="password">Password</label>
+    <input id="password" name="password" type="password" autocomplete="current-password" maxlength="1024" required />
+    <label for="tenant">Tenant</label>
+    <select id="tenant" name="tenant">
+        <option value="main">Main</option>
+        <option value="other">Other</option>
+    </select>
+    <button type="submit">Sign in</button>
+</form>

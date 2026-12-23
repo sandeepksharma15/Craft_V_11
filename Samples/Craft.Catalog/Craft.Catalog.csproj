@@ -1,4 +1,4 @@
-<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk.Razor">
   <PropertyGroup>
     <TargetFramework>net11.0</TargetFramework>
     <OutputType>Exe</OutputType>
@@ -27,6 +27,7 @@
     <ProjectReference Include="../../Source/Data/Craft.IdentityEF.Security/Craft.IdentityEF.Security.csproj" />
     <ProjectReference Include="../../Source/Data/Craft.Permissions.IdentityEF/Craft.Permissions.IdentityEF.csproj" />
     <ProjectReference Include="../../Source/Web/Craft.Permissions.AspNetCore/Craft.Permissions.AspNetCore.csproj" />
+    <ProjectReference Include="../../Source/UI/Craft.Permissions.Blazor/Craft.Permissions.Blazor.csproj" />
     <ProjectReference Include="../../Source/Security/Craft.Permissions.Generators/Craft.Permissions.Generators.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
     <ProjectReference Include="../../Source/Data/Craft.Outbox/Craft.Outbox.csproj" />
     <ProjectReference Include="../../Source/Security/Craft.Auditing/Craft.Auditing.csproj" />

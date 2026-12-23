@@ -20,6 +20,8 @@
 
 [Craft.Jobs: durable background jobs](Source/Infrastructure/Craft.Jobs/README.md)
 
+[Craft.Emails: immediate email](Source/Infrastructure/Craft.Emails/README.md) · [Durable email bridge](Source/Infrastructure/Craft.Emails.Jobs/README.md)
+
 [Craft.IdentityEF.Security: durable accounts, memberships and sessions](Source/Data/Craft.IdentityEF.Security/README.md)
 
 [Craft.MultiTenant: scoped tenant resolution and database routing](Source/Security/Craft.MultiTenant/README.md)

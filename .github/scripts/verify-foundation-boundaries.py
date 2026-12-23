@@ -120,10 +120,32 @@ tree = ET.parse(jobs)
 refs = {(jobs.parent / ref.attrib["Include"]).resolve().stem for ref in tree.findall(".//ProjectReference")}
 if refs != {"Craft.Outbox", "Craft.MultiTenant"} or tree.findall(".//PackageReference") or tree.findall(".//FrameworkReference"):
     raise SystemExit("Craft.Jobs must remain optional and provider/broker independent")
+email_bridge = source / "Infrastructure/Craft.Emails.Jobs/Craft.Emails.Jobs.csproj"
 for project in source.rglob("*.csproj"):
-    if project != jobs and any(
+    if project not in {jobs, email_bridge} and any(
         (project.parent / ref.attrib["Include"].replace("\\", "/")).resolve() == jobs
         for ref in ET.parse(project).findall(".//ProjectReference")
     ):
         raise SystemExit(f"{project.stem}: jobs must remain opt-in")
 print("Craft.Jobs: boundary verified")
+
+emails = source / "Infrastructure/Craft.Emails/Craft.Emails.csproj"
+tree = ET.parse(emails)
+refs = {(emails.parent / ref.attrib["Include"]).resolve().stem for ref in tree.findall(".//ProjectReference")}
+packages = {ref.attrib["Include"] for ref in tree.findall(".//PackageReference")}
+if (refs != {"Craft.Core"} or packages != {"MailKit", "System.Security.Cryptography.Pkcs"}
+        or tree.findall(".//FrameworkReference")):
+    raise SystemExit("Craft.Emails must remain independent of persistence, jobs and web")
+print("Craft.Emails: boundary verified")
+
+tree = ET.parse(email_bridge)
+refs = {(email_bridge.parent / ref.attrib["Include"]).resolve().stem for ref in tree.findall(".//ProjectReference")}
+if refs != {"Craft.Emails", "Craft.Jobs"} or tree.findall(".//PackageReference") or tree.findall(".//FrameworkReference"):
+    raise SystemExit("Durable email must compose only email and jobs")
+for project in source.rglob("*.csproj"):
+    if project not in {emails, email_bridge} and any(
+        (project.parent / ref.attrib["Include"].replace("\\", "/")).resolve() in {emails, email_bridge}
+        for ref in ET.parse(project).findall(".//ProjectReference")
+    ):
+        raise SystemExit(f"{project.stem}: email must remain opt-in")
+print("Craft.Emails.Jobs: boundary verified")

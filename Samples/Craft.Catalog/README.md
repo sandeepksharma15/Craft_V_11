@@ -155,3 +155,15 @@ removes one exact cache key in its established tenant; repeated eviction is safe
 test verifies that the other tenant's same cache key is untouched. No additional migration
 is needed; manual polling lets the reference host apply migrations first.
 See [Craft.Jobs](../../Source/Infrastructure/Craft.Jobs/README.md).
+
+## Email delivery (P2.7)
+
+The sample registers Craft.Emails with an in-process demonstration provider, composes
+AddEmailDelivery with its existing tenant jobs, and stages a typed rendered product-update
+email using IEmailQueue in the same committed unit as the quote eviction. The worker
+establishes trusted tenant identity before the provider accepts the message. The sample
+capture stores only delivery ID and tenant key; no real email is sent, and no external
+credentials or additional migration are used. The integration test checks that another
+tenant's dispatcher cannot deliver the email.
+See [Craft.Emails](../../Source/Infrastructure/Craft.Emails/README.md) and
+[Craft.Emails.Jobs](../../Source/Infrastructure/Craft.Emails.Jobs/README.md).

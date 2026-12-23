@@ -20,7 +20,7 @@ exists; it is not a claim of exhaustively identical behavior or production certi
 | Data | Craft.Data + Craft.IdentityEF — available/partial | Provider-neutral coordinated save; broader relational tests and hosting adapters remain. |
 | Repositories | Craft.Repositories — available | Bounded read/write/queries; explicit disconnected edits and bulk policy deferred. |
 | QuerySpec | Craft.QuerySpec + repository/controller/client adapters — available with boundaries | See detailed matrix below. |
-| Cache | Pending P2 | Memory/distributed adapters; tenant/user partition and invalidation. |
+| Cache | Craft.Cache — P2.2 | Native memory/distributed cache-aside; explicit global/tenant/user/combined scopes, typed keys, bounded entries and exact invalidation. Provider deployment and durable invalidation remain host-owned. |
 | Configuration | Craft.Configuration — P2.1 | Native required-section options, strict binding, startup validation, named options and reload. Secret migration and real external providers remain app-specific. |
 | Emails | Pending P2 | Mail providers/templates; durable delivery after commit. |
 | Files | Pending P2 | Storage/validation/authorization independent of Blazor. |

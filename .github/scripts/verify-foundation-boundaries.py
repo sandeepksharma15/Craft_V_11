@@ -72,3 +72,12 @@ if (packages != {"Microsoft.Extensions.Options.ConfigurationExtensions", "Micros
         or tree.findall(".//ProjectReference") or tree.findall(".//FrameworkReference")):
     raise SystemExit("Craft.Configuration must remain host, cloud, persistence and Craft package independent")
 print("Craft.Configuration: boundary verified")
+
+cache = source / "Infrastructure/Craft.Cache/Craft.Cache.csproj"
+tree = ET.parse(cache)
+refs = {(cache.parent / ref.attrib["Include"]).resolve().stem for ref in tree.findall(".//ProjectReference")}
+packages = {ref.attrib["Include"] for ref in tree.findall(".//PackageReference")}
+if (refs != {"Craft.Core"} or packages != {"Microsoft.Extensions.Caching.Memory"}
+        or tree.findall(".//FrameworkReference")):
+    raise SystemExit("Craft.Cache must stay independent of EF, ASP.NET, Redis and other Craft integrations")
+print("Craft.Cache: boundary verified")

@@ -123,6 +123,7 @@ public sealed class CatalogSession : IAsyncDisposable
     {
         services.AddHttpContextAccessor();
         services.AddCraftHttpTenancy<long>("catalog_tenant");
+        services.AddCraftMemoryCache("reference-catalog").AddCraftTenantCache<long>();
         services.AddCraftIdentitySecurity<CatalogSecurityContext, CraftUser<long>, CraftRole<long>, long, long>(
             options => options.UseSqlite(securityConnection), options =>
             {

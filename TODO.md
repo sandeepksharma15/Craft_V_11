@@ -123,3 +123,8 @@ Accepted direction, 30 October 2026: Craft.Core is independent of EF/ASP.NET. Ap
 - [ ] P1.4: permission contracts and tenant-aware server authorization, permission administration and consistent endpoint policy.
 - [x] P1.5: optional password/authenticator sign-in, refresh and bearer-only logout routes; Identity lockout, uniform failure responses, endpoint throttling, durable security operation events and bounded retention cleanup.
 - [ ] Security operations: authorized account/tenant administration, authenticator enrollment/recovery and other MFA providers, distributed throttling/proxy and TLS hardening, audit retention/access policy, and production database migration/backup/recovery. Browser cookies/antiforgery and external OIDC remain separate.
+
+## P2 infrastructure
+
+- [x] P2.1: optional Craft.Configuration, native required-section binding, strict keys, startup/annotation/custom validation, named options and reload semantics; Catalog integration and configuration-specific dependency/coverage gates.
+- [ ] Configuration deployment: migrate legacy ENC:/KeySafe values to protected secret stores; verify app-specific provider credentials, precedence, rotation/outages, and source-generated/AOT configuration in target hosts. No cloud placeholders or custom decryption provider.

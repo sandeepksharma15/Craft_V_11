@@ -1,4 +1,4 @@
-# Reference catalog (P0 / P1.1 / P1.2 / P1.3)
+# Reference catalog (P0 / P1.1–P1.3 / P1.5 / P2.1)
 
 A small product catalog with a category field and prices in integer cents. Run from the repository
 root with the .NET 11 SDK:
@@ -13,7 +13,7 @@ database, applies the checked-in initial EF migration, and uses Craft's typed HT
 to create products, search by category/name, sort, page, delete and restore a row. It requires no
 secrets, server installation or listening port. All data is ephemeral; the default demo client uses tenant 1. The tests also use a separate tenant/user.
 The test-only authentication handler is deliberately not usable as a production credential flow;
-do not copy it into a listening host. Production sign-in endpoints and Blazor remain host/future integrations. Durable membership and JWT session validation now use a separate global security context.
+do not copy it into a listening host. The P1.5 local bearer endpoints run in the isolated test host; deployment and Blazor integration remain host/future work. Durable membership and JWT session validation now use a separate global security context.
 
 ## Consumer setup
 
@@ -74,8 +74,7 @@ memberships, hashed refresh tokens/families and access-token revocations. The in
 sample keeps both SQLite databases open and ephemeral, seeds two global test accounts and
 their memberships, and generates an ephemeral signing key. With an Authorization header,
 the sample selects real CraftBearer validation (never falls back to the demo scheme).
-The SecurityTests test harness establishes a verified account and exercises real HTTP
-bearer access, refresh rotation/replay, and current membership removal. No listening
+SecurityTests adds a password to an isolated seeded test account and exercises the real POST sign-in endpoint, bearer access, refresh rotation/replay and current membership removal. No listening
 credential endpoints or hardcoded production signing keys are installed.
 
 For security schema changes:
@@ -85,3 +84,15 @@ dotnet ef migrations add YourSecurityChange --project Samples/Craft.Catalog --co
 
 See [Craft.IdentityEF.Security](../../Source/Data/Craft.IdentityEF.Security/README.md) for production
 host responsibilities and session APIs.
+
+## P1.5 security lifecycle and P2.1 configuration
+
+The test host explicitly maps the POST-only security routes and applies native rate limiting.
+Only the isolated regression test assigns a password; the executable has no hardcoded production
+credentials. The additive security migration creates the credential-free security-event table.
+
+CatalogSession obtains repository limits from its host configuration via
+`AddCraftOptions<RepositoryOptions>(configuration, "Catalog:Repository")`. The in-memory
+sample provider supplies a maximum page size of 50; a real host can use its normal JSON,
+environment or other configured providers. Existing repository validation still applies.
+See [Craft.Configuration](../../Source/Infrastructure/Craft.Configuration/README.md).

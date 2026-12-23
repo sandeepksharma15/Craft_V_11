@@ -21,7 +21,7 @@ exists; it is not a claim of exhaustively identical behavior or production certi
 | Repositories | Craft.Repositories — available | Bounded read/write/queries; explicit disconnected edits and bulk policy deferred. |
 | QuerySpec | Craft.QuerySpec + repository/controller/client adapters — available with boundaries | See detailed matrix below. |
 | Cache | Pending P2 | Memory/distributed adapters; tenant/user partition and invalidation. |
-| Configuration | Pending P2 | Native options/validation; no placeholder cloud providers. |
+| Configuration | Craft.Configuration — P2.1 | Native required-section options, strict binding, startup validation, named options and reload. Secret migration and real external providers remain app-specific. |
 | Emails | Pending P2 | Mail providers/templates; durable delivery after commit. |
 | Files | Pending P2 | Storage/validation/authorization independent of Blazor. |
 | Jobs | Pending P2 | Worker scheduling, tenant scope and optional Hangfire integration. |

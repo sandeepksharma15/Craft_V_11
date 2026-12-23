@@ -8,6 +8,8 @@ using Craft.Core.Pagination;
 using Craft.HttpServices.Models;
 using Craft.MultiTenant;
 using Craft.QuerySpec;
+using Craft.Repositories;
+using Microsoft.Extensions.Options;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -21,6 +23,7 @@ public sealed class CatalogTests
         CancellationToken token = TestContext.Current.CancellationToken;
         await using CatalogSession catalog = await CatalogSession.StartAsync(cancellationToken: token);
         IProductsService products = catalog.Products;
+        Assert.Equal(50, catalog.Services.GetRequiredService<IOptions<RepositoryOptions>>().Value.MaximumPageSize);
 
         _ = (await products.CreateAsync(new("Studio Keyboard", "Music", 12000), token)).Outcome.Value;
         _ = (await products.CreateAsync(new("Studio Controller", "Audio", 8000), token)).Outcome.Value;

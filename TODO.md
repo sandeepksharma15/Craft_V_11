@@ -173,4 +173,8 @@ Accepted direction, 30 October 2026: Craft.Core is independent of EF/ASP.NET. Ap
 ## Consumer simplicity audit
 
 - [x] Clean consumer quickstart and dependency guard; feature-free Data registration, local mapper registration overload, combined query repository and consistent default-key query controller variants. Keep existing explicit customization paths. See [audit](docs/Consumer-Simplicity-Audit.md).
-- [ ] Validate an external package-based quickstart and consider source-emitting project/entity scaffolding once package versions and API surface stabilize. Audit production Identity, membership/bootstrap, migrations and host deployment separately.
+- [x] P4.1: common source package metadata and explicit prerelease version; local-feed artifact, default-key compatibility guard, full package graph validation, independent package-only Quickstart xUnit/executable and optional analyzer/import/static-asset probe. See [NuGet packaging](docs/NuGet-Packaging.md).
+- [ ] Public distribution: confirm package ownership, copyright notice, release version, rendered package docs, advisories, signing and publishing policy; validate deployed and interactive package hosts as needed.
+- [ ] P4.2: consider minimal source-emitting project/entity scaffolding once package surface stabilizes.
+- [ ] P4.3: audit production Identity, membership/bootstrap, migrations and host deployment separately.
+- [ ] P4.4: consider source generators for repetitive consumer code without hiding write/query and security policy.

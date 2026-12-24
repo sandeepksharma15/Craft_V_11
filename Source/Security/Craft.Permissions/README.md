@@ -7,8 +7,10 @@ the two role systems are deliberately not implicitly combined.
 
 ## Declare access
 
-Reference Craft.Permissions and add Craft.Permissions.Generators as an analyzer project
-reference (OutputItemType="Analyzer" ReferenceOutputAssembly="false"), not a runtime dependency.
+Reference Craft.Permissions and optionally add Craft.Permissions.Generators as a
+private [analyzer package](../Craft.Permissions.Generators/README.md) at the same
+version, or as an analyzer project reference (OutputItemType="Analyzer"
+ReferenceOutputAssembly="false") when building from source. It is not a runtime dependency.
 
 ```csharp
 [PermissionResource("orders", "Read", "Create", "Update", "Delete", "Approve", Group = "Orders")]

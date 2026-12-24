@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.TestHost" Version="11.0.1" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" Version="11.0.1" />
+    <ProjectReference Include="../../Source/Web/Craft.Controllers/Craft.Controllers.csproj" />
+    <ProjectReference Include="../../Source/UI/Craft.Blazor.Primitives/Craft.Blazor.Primitives.csproj" />
+    <ProjectReference Include="../../Source/Web/Craft.HttpServices/Craft.HttpServices.csproj" />
+  </ItemGroup>
+</Project>

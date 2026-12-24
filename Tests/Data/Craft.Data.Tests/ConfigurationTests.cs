@@ -29,6 +29,33 @@ public class ConfigurationTests
         Assert.Throws<InvalidOperationException>(() => provider.GetRequiredService<DataContext>());
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Registration_WithoutFeaturesPersistsPlainEntities(bool useServiceProvider)
+    {
+        CancellationToken token = TestContext.Current.CancellationToken;
+        await using SqliteConnection connection = new("Data Source=:memory:");
+        await connection.OpenAsync(token);
+        ServiceCollection services = new();
+        services.AddSingleton(connection);
+
+        if (useServiceProvider)
+            services.AddCraftDbContext<PlainContext>((provider, options) => options.UseSqlite(provider.GetRequiredService<SqliteConnection>()));
+        else
+            services.AddCraftDbContext<PlainContext>(options => options.UseSqlite(connection));
+
+        await using ServiceProvider provider = services.BuildServiceProvider();
+        await using AsyncServiceScope scope = provider.CreateAsyncScope();
+        PlainContext db = scope.ServiceProvider.GetRequiredService<PlainContext>();
+        await db.Database.EnsureCreatedAsync(token);
+        db.Rows.Add(new PlainRow());
+        await db.SaveChangesAsync(token);
+
+        Assert.Empty(db.Persistence.ModelKey);
+        Assert.Single(await db.Rows.ToListAsync(token));
+    }
+
     [Fact]
     public void AppendFeature_PreservesExistingFeaturesAndValidatesArguments()
     {
@@ -106,6 +133,16 @@ public class ConfigurationTests
         db.Add(new Document());
         await db.SaveChangesAsync(TestContext.Current.CancellationToken);
         Assert.Single(await db.Documents.ToListAsync(TestContext.Current.CancellationToken));
+    }
+
+    private sealed class PlainContext(DbContextOptions<PlainContext> options) : CraftDbContext(options)
+    {
+        public DbSet<PlainRow> Rows => Set<PlainRow>();
+    }
+
+    private sealed class PlainRow
+    {
+        public int Id { get; set; }
     }
 
     private sealed class CascadeContext(DbContextOptions<CascadeContext> options) : CraftDbContext(options)

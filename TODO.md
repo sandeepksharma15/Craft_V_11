@@ -169,3 +169,8 @@ Accepted direction, 30 October 2026: Craft.Core is independent of EF/ASP.NET. Ap
 - [x] P3.4: opt-in permission-aware navigation; real Catalog product CRUD, active tenant/account directories and delegated tenant-role administration, scoped file upload/download and self-only notification inbox. Both interactive modes use the same application-owned screens and server-authorized APIs. Published-host browser regression coverage and deployment guidance are included.
   - [ ] Production account and tenant lifecycle: define global authority, invitations, membership provisioning/revocation, password recovery/MFA and administration audit/retention before adding these operations. The P3.4 directory and role assignment are not global account or tenant management.
   - [ ] Production file authorization/quarantine, quotas and larger streaming transfers; notification preference controls and realtime inbox updates when needed.
+
+## Consumer simplicity audit
+
+- [x] Clean consumer quickstart and dependency guard; feature-free Data registration, local mapper registration overload, combined query repository and consistent default-key query controller variants. Keep existing explicit customization paths. See [audit](docs/Consumer-Simplicity-Audit.md).
+- [ ] Validate an external package-based quickstart and consider source-emitting project/entity scaffolding once package versions and API surface stabilize. Audit production Identity, membership/bootstrap, migrations and host deployment separately.

@@ -2,6 +2,7 @@
   <Folder Name="/Samples/">
     <Project Path="Samples/Craft.Catalog/Craft.Catalog.csproj" />
     <Project Path="Samples/Craft.Catalog.Interactive/Craft.Catalog.Interactive.csproj" />
+    <Project Path="Samples/Craft.Quickstart/Craft.Quickstart.csproj" />
   </Folder>
   <Folder Name="/Solution Items/">
     <File Path=".editorconfig" />
@@ -12,6 +13,7 @@
     <File Path="Directory.Build.props" />
     <File Path="docs/Craft-V10-Architecture-Review.md" />
     <File Path="docs/Craft-V10-V11-Parity.md" />
+    <File Path="docs/Consumer-Simplicity-Audit.md" />
     <File Path="global.json" />
     <File Path="Notes.txt" />
     <File Path="README.md" />
@@ -97,6 +99,7 @@
   </Folder>
   <Folder Name="/Tests/Samples/">
     <Project Path="Tests/Samples/Craft.Catalog.Tests/Craft.Catalog.Tests.csproj" />
+    <Project Path="Tests/Samples/Craft.Quickstart.Tests/Craft.Quickstart.Tests.csproj" />
   </Folder>
   <Folder Name="/Tests/Security/">
     <Project Path="Tests/Security/Craft.MultiTenant.Tests/Craft.MultiTenant.Tests.csproj" />

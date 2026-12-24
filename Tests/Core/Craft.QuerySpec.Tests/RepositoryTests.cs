@@ -100,6 +100,10 @@ public sealed class RepositoryTests
         using ServiceProvider provider = services.BuildServiceProvider();
         using IServiceScope scope = provider.CreateScope();
         Assert.Same(scope.ServiceProvider.GetRequiredService<IRepository<Product, int>>(), scope.ServiceProvider.GetRequiredService<IQueryReadRepository<Product, int>>());
+        Assert.Same(scope.ServiceProvider.GetRequiredService<IQueryReadRepository<Product, int>>(),
+            scope.ServiceProvider.GetRequiredService<IQueryRepository<Product, int>>());
+        Assert.Same(scope.ServiceProvider.GetRequiredService<IQueryRepository<Note, KeyType>>(),
+            scope.ServiceProvider.GetRequiredService<IQueryRepository<Note>>());
         Assert.Same(scope.ServiceProvider.GetRequiredService<IRepository<Note>>(), scope.ServiceProvider.GetRequiredService<IQueryReadRepository<Note>>());
         Assert.Same(scope.ServiceProvider.GetRequiredService<IReadRepository<Note>>(), scope.ServiceProvider.GetRequiredService<IQueryReadRepository<Note>>());
         Assert.Throws<InvalidOperationException>(() =>

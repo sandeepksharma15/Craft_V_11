@@ -6,6 +6,8 @@
 
 [V10–V11 parity matrix and roadmap](docs/Craft-V10-V11-Parity.md)
 
+[Minimal consumer quickstart](Samples/Craft.Quickstart/README.md) · [Consumer simplicity audit](docs/Consumer-Simplicity-Audit.md)
+
 [Runnable reference catalog](Samples/Craft.Catalog/README.md)
 
 [Craft.Cache: scoped native caching](Source/Infrastructure/Craft.Cache/README.md)

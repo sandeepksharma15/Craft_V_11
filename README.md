@@ -8,6 +8,8 @@
 
 [Minimal consumer quickstart](Samples/Craft.Quickstart/README.md) · [Consumer simplicity audit](docs/Consumer-Simplicity-Audit.md)
 
+[NuGet packaging and external consumption](docs/NuGet-Packaging.md)
+
 [Runnable reference catalog](Samples/Craft.Catalog/README.md)
 
 [Craft.Cache: scoped native caching](Source/Infrastructure/Craft.Cache/README.md)

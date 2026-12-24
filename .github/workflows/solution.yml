@@ -542,6 +542,49 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
+  nuget-packages:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      CRAFT_PACKAGE_VERSION: 11.0.0-ci.${{ github.run_id }}.${{ github.run_attempt }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: '11.0.101'
+
+      - name: Build package inputs
+        run: dotnet build Craft_V_11.slnx --configuration Release -p:Version="$CRAFT_PACKAGE_VERSION"
+
+      - name: Pack source libraries
+        run: |
+          dotnet pack Craft_V_11.slnx --configuration Release --no-build --no-restore \
+            -p:Version="$CRAFT_PACKAGE_VERSION" -p:PackageOutputPath="$GITHUB_WORKSPACE/artifacts/packages"
+          python3 .github/scripts/verify-packages.py artifacts/packages "$CRAFT_PACKAGE_VERSION"
+
+      - name: Reject incompatible default-key packaging
+        run: |
+          if dotnet pack Source/Core/Craft.Domain/Craft.Domain.csproj --configuration Release --no-build --no-restore \
+              -p:Version="$CRAFT_PACKAGE_VERSION" -p:CraftDefaultKeyType=System.Guid \
+              -p:PackageOutputPath="$RUNNER_TEMP/rejected-packages" > "$RUNNER_TEMP/rejected-pack.log" 2>&1; then
+            echo "Expected non-default-key package to be rejected."
+            exit 1
+          fi
+          cat "$RUNNER_TEMP/rejected-pack.log"
+          grep -F "Craft packages must use CraftDefaultKeyType=System.Int64" "$RUNNER_TEMP/rejected-pack.log"
+          test -z "$(find "$RUNNER_TEMP/rejected-packages" -name '*.nupkg' -print 2>/dev/null || true)"
+
+      - name: Verify clean external package consumption
+        run: python3 .github/scripts/verify-package-consumer.py artifacts/packages "$CRAFT_PACKAGE_VERSION"
+
+      - name: Upload validated local-feed packages
+        uses: actions/upload-artifact@v7
+        with:
+          name: craft-packages
+          path: artifacts/packages/*.nupkg
+          if-no-files-found: error
+          retention-days: 7
+
   helper-coverage:
     needs: build-and-test
     runs-on: ubuntu-latest

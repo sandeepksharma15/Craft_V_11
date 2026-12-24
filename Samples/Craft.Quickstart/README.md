@@ -21,6 +21,9 @@ authorization. The application runs only in **TestServer**, uses a private in-me
 SQLite database, and has no network listener, passwords, or configuration secrets.
 The sample's role header is a test mechanism, never production authentication.
 
+For an app outside this solution, use the same source with versioned package
+references. See the [local package feed and external verification](../../docs/NuGet-Packaging.md).
+
 ## The consuming application
 
 Three direct Craft project references are sufficient:

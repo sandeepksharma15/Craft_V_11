@@ -1,0 +1,16 @@
+<Project>
+  <Import Project="../Directory.Build.props" />
+
+  <PropertyGroup>
+    <IsPackable>true</IsPackable>
+    <Version Condition="'$(Version)' == ''">11.0.0-preview.1</Version>
+    <Authors>Sandeep SHARMA</Authors>
+    <Description>$(MSBuildProjectName) library for the modular Craft V11 .NET framework.</Description>
+    <PackageProjectUrl>https://github.com/sandeepksharma15/Craft_V_11</PackageProjectUrl>
+    <RepositoryUrl>$(PackageProjectUrl)</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
+    <PackageLicenseFile>LICENSE.txt</PackageLicenseFile>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <PackageTags>craft;dotnet</PackageTags>
+  </PropertyGroup>
+</Project>

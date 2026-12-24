@@ -14,6 +14,9 @@
     <File Path="docs/Craft-V10-Architecture-Review.md" />
     <File Path="docs/Craft-V10-V11-Parity.md" />
     <File Path="docs/Consumer-Simplicity-Audit.md" />
+    <File Path="docs/NuGet-Packaging.md" />
+    <File Path="Source/Directory.Build.props" />
+    <File Path="Source/Directory.Build.targets" />
     <File Path="global.json" />
     <File Path="Notes.txt" />
     <File Path="README.md" />

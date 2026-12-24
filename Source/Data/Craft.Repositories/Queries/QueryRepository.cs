@@ -8,7 +8,7 @@ using Microsoft.Extensions.Options;
 
 namespace Craft.Repositories;
 
-public class QueryRepository<TEntity, TKey, TContext> : Repository<TEntity, TKey, TContext>, IQueryReadRepository<TEntity, TKey>
+public class QueryRepository<TEntity, TKey, TContext> : Repository<TEntity, TKey, TContext>, IQueryRepository<TEntity, TKey>
     where TEntity : class, IEntity<TKey>
     where TKey : notnull
     where TContext : DbContext, ICraftDbContext
@@ -94,6 +94,6 @@ public class QueryRepository<TEntity, TKey, TContext> : Repository<TEntity, TKey
 }
 
 public class QueryRepository<TEntity, TContext>(TContext context, IOptions<RepositoryOptions> options)
-    : QueryRepository<TEntity, KeyType, TContext>(context, options), IQueryReadRepository<TEntity>, IRepository<TEntity>
+    : QueryRepository<TEntity, KeyType, TContext>(context, options), IQueryRepository<TEntity>
     where TEntity : class, IEntity
     where TContext : DbContext, ICraftDbContext;

@@ -1,0 +1,35 @@
+@page "/library"
+@namespace Craft.Quickstart.Components
+@using Craft.Blazor.Primitives
+@using Craft.Core.Pagination
+@using Craft.Quickstart.Models
+@using Craft.Repositories
+@using Microsoft.AspNetCore.Authorization
+@using Microsoft.AspNetCore.Components
+@using Microsoft.AspNetCore.Http
+@attribute [Authorize(Roles = "Librarian")]
+@inject IReadRepository<Book> Books
+
+<Section aria-label="Library">
+    <H1>My Library</H1>
+    <Ul>
+        <ForEach Items="@_books" Context="book">
+            <ItemTemplate>
+                <Li @key="book.Id">@book.Title</Li>
+            </ItemTemplate>
+        </ForEach>
+    </Ul>
+</Section>
+
+@code {
+    private IReadOnlyList<Book> _books = [];
+
+    [CascadingParameter]
+    public HttpContext? HttpContext { get; set; }
+
+    protected override async Task OnInitializedAsync()
+    {
+        Page<Book> page = await Books.GetPagedListAsync(1, 20, cancellationToken: HttpContext?.RequestAborted ?? default);
+        _books = page.Items;
+    }
+}

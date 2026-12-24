@@ -19,6 +19,9 @@ public abstract class QuerySoftDeleteEntityController<TEntity, TResponse, TCreat
     private readonly int _maximumPageSize;
     private readonly IQueryReadRepository<TEntity, TKey> _queries;
 
+    protected QuerySoftDeleteEntityController(IQueryRepository<TEntity, TKey> repository,
+        IOptions<RepositoryOptions> options, IMapper mapper) : this(repository, repository, options, mapper) { }
+
     protected QuerySoftDeleteEntityController(IQueryReadRepository<TEntity, TKey> queryRepository, IRepository<TEntity, TKey> repository,
         IOptions<RepositoryOptions> options, IMapper mapper) : base(repository, options, mapper)
     {
@@ -49,3 +52,10 @@ public abstract class QuerySoftDeleteEntityController<TEntity, TResponse, TCreat
         CancellationToken cancellationToken = default)
         => QueryEndpoints.AnyAsync(this, _queries, QueryPolicy, request, cancellationToken);
 }
+
+public abstract class QuerySoftDeleteEntityController<TEntity, TResponse, TCreate, TUpdate>(
+    IQueryRepository<TEntity> repository, IOptions<RepositoryOptions> options, IMapper mapper)
+    : QuerySoftDeleteEntityController<TEntity, TResponse, TCreate, TUpdate, KeyType>(repository, options, mapper)
+    where TEntity : class, IEntity, ISoftDelete
+    where TCreate : class
+    where TUpdate : class;

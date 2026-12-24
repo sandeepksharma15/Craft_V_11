@@ -67,4 +67,10 @@ For a local run, point `CRAFT_TEST_POSTGRESQL` at a disposable database named `c
 
 ## Query specifications
 
+Register query-capable repositories with `AddQuery<TEntity>()` (or the explicit key
+overload). Inject `IQueryReadRepository<TEntity>` for read-only queries or
+`IQueryRepository<TEntity>` for combined queries and tracked writes. Both resolve
+to the same scoped repository as existing `IRepository` and `IReadRepository`
+aliases. Use the narrower contract when possible.
+
 See [Craft.QuerySpec](../../Core/Craft.QuerySpec/README.md) for repository registration, server projections and bounded HTTP search, count and existence.

@@ -4,6 +4,9 @@ using System.Text.Json;
 using Craft.Controllers;
 using Craft.Controllers.Tests;
 using Craft.Core.Pagination;
+using Craft.Domain.Base;
+using Craft.Testing.Repositories;
+using Microsoft.AspNetCore.Mvc;
 using Craft.HttpServices.Abstractions;
 using Craft.HttpServices.Models;
 using Craft.HttpServices.Services;
@@ -53,7 +56,12 @@ public sealed class WebTests
     [Fact]
     public async Task AllControllerAndClientVariants_UseTheSameBoundedQueryContract()
     {
-        await using Api api = await Api.Start(configure: services => services.AddScoped<IQueryReadRepository<Item, int>, QueryRepository<Item, int, Store>>());
+        await using Api api = await Api.Start(configure: services =>
+        {
+            services.AddScoped<QueryRepository<Item, int, Store>>();
+            services.AddScoped<IQueryReadRepository<Item, int>>(provider => provider.GetRequiredService<QueryRepository<Item, int, Store>>());
+            services.AddScoped<IQueryRepository<Item, int>>(provider => provider.GetRequiredService<QueryRepository<Item, int, Store>>());
+        });
         _ = await api.Create("alpha");
         _ = await api.Create("beta");
         IMapper mapper = new Mapper(new TypeAdapterConfig());
@@ -118,12 +126,54 @@ public sealed class WebTests
         Assert.Equal(HttpStatusCode.Unauthorized, (await clients[0].SearchAsync(new QueryRequest(), token)).Response.StatusCode);
     }
 
+    [Fact]
+    public void DefaultKeyQueryControllers_AcceptCombinedRepositoryAndReadOnlyContract()
+    {
+        DefaultRepository repository = new();
+        IOptions<RepositoryOptions> options = Options.Create(new RepositoryOptions());
+        IMapper mapper = new Mapper(new TypeAdapterConfig());
+
+        Assert.NotNull(new DefaultRead(repository, options, mapper));
+        Assert.NotNull(new DefaultCrud(repository, options, mapper));
+        Assert.NotNull(new DefaultSoft(repository, options, mapper));
+    }
+
     #endregion Public Methods
+
+    private sealed class DefaultRow : BaseEntity;
+
+    private sealed class DefaultRepository : QueryRepositoryStub<DefaultRow>;
+
+    [NonController]
+    private sealed class DefaultRead(IQueryReadRepository<DefaultRow> repository, IOptions<RepositoryOptions> options, IMapper mapper)
+        : Craft.Controllers.QueryReadController<DefaultRow, string>(repository, options, mapper)
+    {
+        protected override QueryPolicy<DefaultRow> QueryPolicy => new QueryPolicy<DefaultRow>();
+        protected override Expression<Func<DefaultRow, string>> Projection => row => string.Empty;
+    }
+
+    [NonController]
+    private sealed class DefaultCrud(IQueryRepository<DefaultRow> repository, IOptions<RepositoryOptions> options, IMapper mapper)
+        : QueryEntityController<DefaultRow, string, Input, Input>(repository, options, mapper)
+    {
+        protected override QueryPolicy<DefaultRow> QueryPolicy => new QueryPolicy<DefaultRow>();
+        protected override Expression<Func<DefaultRow, string>> Projection => row => string.Empty;
+        protected override void ApplyUpdate(Input model, DefaultRow entity) { }
+    }
+
+    [NonController]
+    private sealed class DefaultSoft(IQueryRepository<DefaultRow> repository, IOptions<RepositoryOptions> options, IMapper mapper)
+        : QuerySoftDeleteEntityController<DefaultRow, string, Input, Input>(repository, options, mapper)
+    {
+        protected override QueryPolicy<DefaultRow> QueryPolicy => new QueryPolicy<DefaultRow>();
+        protected override Expression<Func<DefaultRow, string>> Projection => row => string.Empty;
+        protected override void ApplyUpdate(Input model, DefaultRow entity) { }
+    }
 }
 
-public sealed class QuerySoftController(IQueryReadRepository<Item, int> queries, IRepository<Item, int> repository,
+public sealed class QuerySoftController(IQueryRepository<Item, int> repository,
     IOptions<RepositoryOptions> options, IMapper mapper)
-    : QuerySoftDeleteEntityController<Item, Output, Input, Input, int>(queries, repository, options, mapper)
+    : QuerySoftDeleteEntityController<Item, Output, Input, Input, int>(repository, options, mapper)
 {
     #region Protected Properties
 

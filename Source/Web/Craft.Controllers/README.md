@@ -3,17 +3,16 @@
 ASP.NET Core 11 controller bases over Craft.Repositories. Explicit request/response DTO mapping, authenticated access, bounded atomic batches, and optimistic concurrency. Mapster handles configured DTO mappings; tracked updates remain an explicit allowlist. No database-error text or client-controlled commits.
 
 ```csharp
-TypeAdapterConfig mapping = new();
-mapping.NewConfig<CreateCustomer, Customer>()
-    .IgnoreNonMapped(true).Map(destination => destination.Name, source => source.Name);
-mapping.NewConfig<UpdateCustomer, Customer>()
-    .IgnoreNonMapped(true).Map(destination => destination.Name, source => source.Name);
-mapping.NewConfig<Customer, CustomerDto>()
-    .Map(destination => destination.ETag, source => ConcurrencyTags.Get(source));
-services.AddSingleton(mapping);
-services.AddScoped<IMapper, Mapper>();
 services.AddCraftRepositories<AppDbContext>(r => r.Add<Customer>());
-services.AddCraftControllers();
+services.AddCraftControllers(mapping =>
+{
+    mapping.NewConfig<CreateCustomer, Customer>()
+        .IgnoreNonMapped(true).Map(destination => destination.Name, source => source.Name);
+    mapping.NewConfig<UpdateCustomer, Customer>()
+        .IgnoreNonMapped(true).Map(destination => destination.Name, source => source.Name);
+    mapping.NewConfig<Customer, CustomerDto>()
+        .Map(destination => destination.ETag, source => ConcurrencyTags.Get(source));
+});
 // Configure authentication and authorization using the application's scheme/policies.
 app.UseExceptionHandler();
 app.UseAuthentication();
@@ -28,7 +27,10 @@ public sealed class CustomersController(IRepository<Customer> repository, IOptio
 }
 ```
 
-`IMapper` is MapsterMapper's interface. Register a local TypeAdapterConfig; never mutate global configuration. CreateEntity and MapResponse use the injected mapper by default and remain overridable. ApplyUpdate is deliberately abstract: use an explicitly configured IgnoreNonMapped mapping onto the supplied tracked entity, or assign allowed fields directly. Do not replace the tracked entity.
+`IMapper` is MapsterMapper's interface. The mapping callback overload registers a
+local TypeAdapterConfig and scoped mapper. If the host already registers its own
+mapper or configuration, use the original parameterless `AddCraftControllers()`
+instead; it does not change mappings. Never mutate global configuration. CreateEntity and MapResponse use the injected mapper by default and remain overridable. ApplyUpdate is deliberately abstract: use an explicitly configured IgnoreNonMapped mapping onto the supplied tracked entity, or assign allowed fields directly. Do not replace the tracked entity.
 
 Use `EntityReadController<TEntity,TResponse>` for reads, `EntityController<TEntity,TResponse,TCreate,TUpdate>` for CRUD, and `SoftDeleteEntityController` to additionally expose restoration. Append `TKey` for an explicit key type. DTOs need no Craft interfaces. Apply DataAnnotations or application validators to request DTOs. Mapping must assign only allowed business fields; never map IDs, tenant IDs, deletion flags, or concurrency stamps from input. Configure Craft.Data's concurrency/versioning and soft-delete features for the corresponding entity interfaces.
 
@@ -54,6 +56,12 @@ Call `AddCraftControllers` and `UseExceptionHandler` for safe ProblemDetails. Un
 No unbounded get-all, permanent-delete endpoint, arbitrary query/filter bypass, database-specific exception parsing, API versioning policy or reflection-based rate-limit registration is shipped here. These belong to application policy or the integrations recorded in TODO.md. Tests exercise actual HTTP routing/model binding/authentication against SQLite with the Craft.Data/audit pipeline.
 
 ## Query specifications
+
+For query-enabled CRUD, inject a single `IQueryRepository<TEntity>` (or its
+explicit-key variant) into `QueryEntityController<TEntity,TResponse,TCreate,TUpdate>`
+or `QuerySoftDeleteEntityController<TEntity,TResponse,TCreate,TUpdate>`. Default-key
+`QueryReadController<TEntity,TResponse>` uses `IQueryReadRepository<TEntity>`.
+The explicit-key split-repository constructors remain available.
 
 See [Craft.QuerySpec](../../Core/Craft.QuerySpec/README.md) for repository registration, server projections and bounded HTTP search, count and existence.
 

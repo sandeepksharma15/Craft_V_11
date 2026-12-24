@@ -18,6 +18,9 @@ public sealed class QueryRegistrationTests
         IQueryReadRepository<Note> notes = scope.ServiceProvider.GetRequiredService<IQueryReadRepository<Note>>();
 
         Assert.Same(products, scope.ServiceProvider.GetRequiredService<IRepository<Product, int>>());
+        Assert.Same(products, scope.ServiceProvider.GetRequiredService<IQueryRepository<Product, int>>());
+        Assert.Same(notes, scope.ServiceProvider.GetRequiredService<IQueryRepository<Note>>());
+        Assert.Same(notes, scope.ServiceProvider.GetRequiredService<IQueryRepository<Note, KeyType>>());
         Assert.Same(notes, scope.ServiceProvider.GetRequiredService<IQueryReadRepository<Note, KeyType>>());
         Assert.Same(notes, scope.ServiceProvider.GetRequiredService<IRepository<Note>>());
         Assert.Same(notes, scope.ServiceProvider.GetRequiredService<IReadRepository<Note>>());

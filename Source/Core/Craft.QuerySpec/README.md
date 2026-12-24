@@ -36,7 +36,10 @@ Use `Include` only with server-owned paths. `WithDetails` requests includes conf
 
 ## Expose a bounded HTTP query
 
-Choose `QueryReadController`, `QueryEntityController` or `QuerySoftDeleteEntityController` to match the endpoint's normal CRUD capabilities. Provide a fixed DTO projection and a policy configured before serving requests:
+Choose `QueryReadController`, `QueryEntityController` or `QuerySoftDeleteEntityController` to match the endpoint's normal CRUD capabilities. Default-key controller variants allow omitting the final key argument, and CRUD
+query controllers can accept one `IQueryRepository<TEntity>` instead of separate
+read/write interfaces (use the explicit-key variant when needed). Provide a
+fixed DTO projection and a policy configured before serving requests:
 
 ```csharp
 private static readonly QueryPolicy<Customer> _queryPolicy = new QueryPolicy<Customer>()

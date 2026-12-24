@@ -6,6 +6,7 @@ using Craft.Testing.Repositories;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Options;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace Craft.Controllers.Tests;
 
@@ -24,6 +25,35 @@ public class ContractTests
         Assert.Throws<ArgumentNullException>(() => ControllerRegistration.AddCraftControllers(null!));
         Assert.Throws<ArgumentNullException>(() => ConcurrencyTags.Get(null!));
         Assert.Throws<InvalidOperationException>(() => ConcurrencyTags.Get(new Item()));
+    }
+
+    [Fact]
+    public void Registration_WithMappingUsesLocalConfigurationAndScopedMapper()
+    {
+        ServiceCollection services = new();
+        services.AddCraftControllers(mapping => mapping.NewConfig<Input, Item>()
+            .IgnoreNonMapped(true).Map(destination => destination.Name, source => source.Name));
+        using ServiceProvider provider = services.BuildServiceProvider();
+        using IServiceScope first = provider.CreateScope();
+        using IServiceScope second = provider.CreateScope();
+
+        IMapper mapper = first.ServiceProvider.GetRequiredService<IMapper>();
+        Assert.Same(mapper, first.ServiceProvider.GetRequiredService<IMapper>());
+        Assert.NotSame(mapper, second.ServiceProvider.GetRequiredService<IMapper>());
+        Assert.NotSame(TypeAdapterConfig.GlobalSettings, provider.GetRequiredService<TypeAdapterConfig>());
+        Item item = mapper.Map<Input, Item>(new Input("allowed") { Id = 23, IsDeleted = true });
+        Assert.Equal("allowed", item.Name);
+        Assert.Equal(0, item.Id);
+        Assert.False(item.IsDeleted);
+
+        Assert.Throws<ArgumentNullException>(() => ControllerRegistration.AddCraftControllers(null!, _ => { }));
+        Assert.Throws<ArgumentNullException>(() => new ServiceCollection().AddCraftControllers(null!));
+        Assert.Throws<InvalidOperationException>(() => services.AddCraftControllers(_ => { }));
+
+        ServiceCollection custom = new();
+        custom.AddScoped<IMapper>(_ => mapper);
+        Assert.Throws<InvalidOperationException>(() => custom.AddCraftControllers(_ => { }));
+        Assert.NotNull(custom.AddCraftControllers());
     }
 
     [Fact]

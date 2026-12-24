@@ -30,6 +30,16 @@ public sealed class CraftDataBuilder
 public static class CraftDataRegistration
 {
     public static IServiceCollection AddCraftDbContext<TContext>(this IServiceCollection services,
+        Action<DbContextOptionsBuilder> configureProvider)
+        where TContext : DbContext, ICraftDbContext
+        => services.AddCraftDbContext<TContext>(configureProvider, _ => { });
+
+    public static IServiceCollection AddCraftDbContext<TContext>(this IServiceCollection services,
+        Action<IServiceProvider, DbContextOptionsBuilder> configureProvider)
+        where TContext : DbContext, ICraftDbContext
+        => services.AddCraftDbContext<TContext>(configureProvider, _ => { });
+
+    public static IServiceCollection AddCraftDbContext<TContext>(this IServiceCollection services,
         Action<DbContextOptionsBuilder> configureProvider, Action<CraftDataBuilder> configureFeatures)
         where TContext : DbContext, ICraftDbContext
     {

@@ -248,3 +248,24 @@ refs = {(interactive.parent / ref.attrib["Include"]).resolve().stem for ref in t
 if refs != {"Craft.Blazor", "Craft.Blazor.Primitives", "Craft.Blazor.Components", "Craft.Blazor.MudBlazor", "Craft.Permissions.Blazor", "Craft.HttpServices", "Craft.Permissions.Generators"} or tree.findall(".//FrameworkReference"):
     raise SystemExit("Catalog WebAssembly client must remain independent of server projects")
 print("Craft.Catalog.Interactive: boundary verified")
+
+
+quickstart = root / "Samples/Craft.Quickstart/Craft.Quickstart.csproj"
+direct = {(quickstart.parent / ref.attrib["Include"]).resolve() for ref in ET.parse(quickstart).findall(".//ProjectReference")}
+if {project.stem for project in direct} != {"Craft.Controllers", "Craft.HttpServices", "Craft.Blazor.Primitives"}:
+    raise SystemExit("Quickstart must retain its minimal direct Craft references")
+pending = list(direct)
+visited = set()
+while pending:
+    project = pending.pop()
+    if project in visited:
+        continue
+    visited.add(project)
+    pending.extend((project.parent / ref.attrib["Include"].replace("\\", "/")).resolve()
+                   for ref in ET.parse(project).findall(".//ProjectReference"))
+if {project.stem for project in visited} - {
+    "Craft.Controllers", "Craft.HttpServices", "Craft.AspNetCore", "Craft.Blazor.Primitives",
+    "Craft.Repositories", "Craft.Data", "Craft.QuerySpec", "Craft.Domain", "Craft.Core", "Craft.Extensions",
+}:
+    raise SystemExit("Quickstart must not acquire optional infrastructure, security or UI dependencies")
+print("Craft.Quickstart: minimal role-only dependency boundary verified")

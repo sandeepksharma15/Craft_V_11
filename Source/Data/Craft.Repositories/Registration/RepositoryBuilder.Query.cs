@@ -19,6 +19,7 @@ public sealed partial class RepositoryBuilder<TContext> where TContext : DbConte
     {
         AddCustom<TEntity, TKey, TRepository>();
         Services.AddScoped<IQueryReadRepository<TEntity, TKey>>(provider => provider.GetRequiredService<TRepository>());
+        Services.AddScoped<IQueryRepository<TEntity, TKey>>(provider => provider.GetRequiredService<TRepository>());
 
         return this;
     }
@@ -26,6 +27,7 @@ public sealed partial class RepositoryBuilder<TContext> where TContext : DbConte
     public RepositoryBuilder<TContext> AddQuery<TEntity>() where TEntity : class, IEntity
     {
         AddQueryCustom<TEntity, KeyType, QueryRepository<TEntity, TContext>>();
+        Services.AddScoped<IQueryRepository<TEntity>>(provider => provider.GetRequiredService<QueryRepository<TEntity, TContext>>());
         Services.AddScoped<IQueryReadRepository<TEntity>>(provider => provider.GetRequiredService<QueryRepository<TEntity, TContext>>());
         Services.AddScoped<IRepository<TEntity>>(provider => provider.GetRequiredService<QueryRepository<TEntity, TContext>>());
         Services.AddScoped<IReadRepository<TEntity>>(provider => provider.GetRequiredService<QueryRepository<TEntity, TContext>>());

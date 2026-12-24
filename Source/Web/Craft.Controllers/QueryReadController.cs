@@ -47,3 +47,8 @@ public abstract class QueryReadController<TEntity, TResponse, TKey> : EntityRead
         CancellationToken cancellationToken = default)
         => QueryEndpoints.AnyAsync(this, _queries, QueryPolicy, request, cancellationToken);
 }
+
+public abstract class QueryReadController<TEntity, TResponse>(IQueryReadRepository<TEntity> repository,
+    IOptions<RepositoryOptions> options, IMapper mapper)
+    : QueryReadController<TEntity, TResponse, KeyType>(repository, options, mapper)
+    where TEntity : class, IEntity;

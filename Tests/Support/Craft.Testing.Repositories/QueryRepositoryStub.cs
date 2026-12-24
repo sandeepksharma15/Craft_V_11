@@ -6,7 +6,7 @@ using Craft.Repositories;
 
 namespace Craft.Testing.Repositories;
 
-public abstract class QueryRepositoryStub<TEntity, TKey> : RepositoryStub<TEntity, TKey>, IQueryReadRepository<TEntity, TKey>
+public abstract class QueryRepositoryStub<TEntity, TKey> : RepositoryStub<TEntity, TKey>, IQueryRepository<TEntity, TKey>
     where TEntity : class, IEntity<TKey>
     where TKey : notnull
 {
@@ -31,5 +31,5 @@ public abstract class QueryRepositoryStub<TEntity, TKey> : RepositoryStub<TEntit
         => throw new NotSupportedException("Configure this query operation in the test double.");
 }
 
-public abstract class QueryRepositoryStub<TEntity> : QueryRepositoryStub<TEntity, KeyType>, IQueryReadRepository<TEntity>, IRepository<TEntity>
+public abstract class QueryRepositoryStub<TEntity> : QueryRepositoryStub<TEntity, KeyType>, IQueryRepository<TEntity>
     where TEntity : class, IEntity;

@@ -20,3 +20,12 @@ public interface IQueryReadRepository<TEntity, TKey> : IReadRepository<TEntity, 
 }
 
 public interface IQueryReadRepository<TEntity> : IQueryReadRepository<TEntity, KeyType> where TEntity : class, IEntity;
+
+
+/// <summary>Combined tracked-write and query-read capabilities for one repository.</summary>
+public interface IQueryRepository<TEntity, TKey> : IRepository<TEntity, TKey>, IQueryReadRepository<TEntity, TKey>
+    where TEntity : class, IEntity<TKey>
+    where TKey : notnull;
+
+public interface IQueryRepository<TEntity> : IQueryRepository<TEntity, KeyType>, IRepository<TEntity>, IQueryReadRepository<TEntity>
+    where TEntity : class, IEntity;

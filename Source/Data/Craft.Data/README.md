@@ -20,6 +20,13 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : Craft
 }
 ```
 
+For a plain entity without persistence features, omit the feature callback:
+`services.AddCraftDbContext<AppDbContext>(options => options.UseSqlite(connectionString));`.
+Use the `IEntity<TKey>` contract when you do not want other entity behavior.
+`BaseEntity` already declares soft deletion and concurrency, so enable the matching
+features when those behaviors are required. The service-provider-aware options
+callback also supports feature-free registration.
+
 Reference `Craft.Data`, your EF provider, and only the feature packages needed. For tenancy reference [Craft.MultiTenant](../../Security/Craft.MultiTenant/README.md); the fluent registration and named filter remain unchanged. Auditing configuration comes from `Craft.Auditing.Persistence`; its service registration is in `Craft.Auditing.Configuration`. Data APIs are in `Craft.Data`. Use `UseNpgsql` instead of `UseSqlServer` for PostgreSQL. Data does not install or guess providers, connection strings, indexes for uniqueness, time-zone conversion, or migration deployment policy.
 
 For Identity, reference `Craft.IdentityEF` and inherit `CraftIdentityDbContext` (or its generic user/role/key variant). Registration and feature configuration stay the same. Register `AddIdentityCore<YourUser>().AddRoles<YourRole>().AddEntityFrameworkStores<AppDbContext>()` normally. Use `UserManager` for passwords and account operations. Identity accounts are global here; tenant-scoped Identity uniqueness/membership and refresh-session persistence are deferred in TODO.md.

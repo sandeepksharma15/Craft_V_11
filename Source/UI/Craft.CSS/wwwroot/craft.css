@@ -1,0 +1,103 @@
+@layer craft.tokens, craft.components, craft.configuration;
+
+@layer craft.tokens {
+    :root {
+        --craft-color-primary: #135b59;
+        --craft-color-on-primary: #fff;
+        --craft-color-text: light-dark(#172c36, #e6edf4);
+        --craft-color-muted: light-dark(#526675, #aec0cc);
+        --craft-color-surface: light-dark(white, #192b36);
+        --craft-color-inset: light-dark(#f3f7f7, #213745);
+        --craft-color-border: light-dark(#d7e1e3, #46616f);
+        --craft-color-selection: light-dark(#def3ee, #174e4e);
+        --craft-color-focus: light-dark(#006b75, #7aeee6);
+        --craft-radius-base: .65rem;
+        --craft-space-unit: .25rem;
+        --craft-font-family: system-ui, sans-serif;
+    }
+}
+
+@layer craft.components {
+    .craft-l-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--craft-grid-min, 16rem)), 1fr));
+        gap: var(--craft-grid-gap, 1rem);
+    }
+
+    .craft-data-grid {
+        container: craft-data / inline-size;
+        min-inline-size: 0;
+        color: var(--craft-color-text);
+        background: var(--craft-color-surface);
+        font: .925rem/1.5 var(--craft-font-family);
+        border: 1px solid var(--craft-color-border);
+        border-radius: var(--craft-radius-base);
+        --_gap: calc(var(--craft-space-unit) * 3);
+    }
+
+    .craft-data-grid *, .craft-data-grid *::before { box-sizing: border-box; }
+    .craft-data-grid :focus-visible { outline: 3px solid var(--craft-color-focus); outline-offset: 1px; }
+    .craft-data-grid :is(button, select, input) { font: inherit; color: inherit; accent-color: var(--craft-color-primary); }
+    .craft-data-grid :is(button, select, input[type=search]) {
+        background: var(--craft-color-surface);
+        border: 1px solid var(--craft-color-border);
+        padding: .42rem .72rem;
+        border-radius: .45rem;
+        max-inline-size: 100%;
+        min-block-size: 2.35rem;
+    }
+    .craft-data-grid input[type=search] { border-color: var(--craft-color-muted); inline-size: 13rem; }
+    .craft-data-grid input[type=checkbox] { width: 1.1rem; height: 1.1rem; }
+    .craft-data-grid input::placeholder { color: var(--craft-color-muted); }
+    .craft-data-grid button:enabled { cursor: pointer; }
+    .craft-data-grid button:disabled { opacity: .55; }
+    .craft-data-grid button:enabled:hover { border-color: var(--craft-color-primary); background: var(--craft-color-selection); color: var(--craft-color-text); }
+    .craft-data-grid .craft-button--primary { background: var(--craft-color-primary); color: var(--craft-color-on-primary); }
+    .craft-grid-toolbar, .craft-grid-footer, .craft-grid-footer nav, .craft-grid-actions, .craft-grid-card-sort {
+        display: flex;
+        align-items: center;
+        gap: .5rem;
+        flex-wrap: wrap;
+    }
+    .craft-grid-toolbar, .craft-grid-footer, .craft-data-grid > :is([role=status], [role=alert]) { padding: 1rem; }
+    .craft-grid-toolbar h2 { font-size: 1.12rem; margin: 0; margin-inline-end: auto; }
+    .craft-grid-footer { justify-content: space-between; color: var(--craft-color-muted); }
+    .craft-grid-scroll { overflow: auto; }
+    .craft-table { border-spacing: 0; width: 100%; text-align: start; font: inherit; }
+    .craft-table :is(th, td) { padding: var(--_gap); border-block-end: 1px solid var(--craft-color-border); }
+    .craft-table th { text-align: start; background: var(--craft-color-inset); }
+    .craft-table th button { background: transparent; padding: .15rem; font-weight: 650; border-color: transparent; }
+    .craft-data-grid--fixed thead { position: sticky; inset-block-start: 0; z-index: 1; }
+    .craft-data-grid--dense { --_gap: calc(var(--craft-space-unit) * 2); }
+    .craft-data-grid--striped .craft-grid-row:nth-child(even of .craft-grid-row) { background: var(--craft-color-inset); }
+    .craft-data-grid--hover .craft-table .craft-grid-row:hover,
+    .craft-data-grid .craft-table .craft-grid-row[data-selected] { background: var(--craft-color-selection); }
+    .craft-grid-card-sort, .craft-grid-label { display: none; }
+
+    @container craft-data (inline-size < 48rem) {
+        .craft-data-grid--responsive > .craft-grid-card-sort { display: flex; padding: 0 1rem 1rem; }
+        .craft-data-grid--responsive > .craft-grid-scroll > .craft-table {
+            display: block;
+            padding-inline: .75rem;
+            overflow-wrap: anywhere;
+
+            & > thead { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; }
+            & > thead button { display: none; }
+            & > thead input { display: none; }
+            & > tbody { display: block; }
+            & > tbody > tr.craft-grid-row {
+                display: grid;
+                border: 1px solid var(--craft-color-border);
+                border-radius: var(--craft-radius-base);
+                margin-block-end: .75rem;
+            }
+            & > tbody > tr > td { display: flex; flex-wrap: wrap; gap: .5rem; justify-content: space-between; min-width: 0; }
+            & > tbody > tr > td:last-child { border: 0; }
+            & > tbody > tr > td.craft-grid-table-only { display: none; }
+            & td[data-card-field="Title"] { order: -2; font-size: 1.1rem; font-weight: 650; }
+            & td[data-card-field="SubTitle"] { order: -1; color: var(--craft-color-muted); }
+            & td:is([data-card-field="Title"], [data-card-field="SubTitle"]) .craft-grid-label { display: none; }
+            & .craft-grid-label { display: inline; font-weight: 600; }
+        }
+    }
+}

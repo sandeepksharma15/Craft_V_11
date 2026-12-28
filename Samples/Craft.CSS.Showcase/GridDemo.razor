@@ -1,0 +1,134 @@
+@using Craft.Blazor.CSS
+@using Microsoft.AspNetCore.Components
+@using Craft.Core.Pagination
+
+<h1>Access management</h1>
+<p>Review roles and permissions. Changes stay in this demo session.</p>
+<div class="options" data-ready="@(_ready ? "true" : "false")">
+    <label><input type="checkbox" @bind="_narrow" /> Narrow container</label>
+    <label><input type="checkbox" @bind="_permissions" /> Permissions column</label>
+    <label><input type="checkbox" @bind="_audit" /> Audit log</label>
+    <label><input type="checkbox" @bind="_virtual" /> Virtual rows</label>
+</div>
+<div class="@(_narrow ? "narrow" : null)">
+    @if (_audit)
+    {
+        <CraftGrid TEntity="Entry" Title="Audit log" ItemsProvider="LoadAsync" InitialPageSize="25"
+                   ShowSearch="false" Dense FixedHeader Height="24rem" Virtualize="_virtual"
+                   ItemKey="row => row.Id" AllowView OnView="row => _notice = row.Description">
+            <CraftGridColumn PropertyExpression="row => row.Time" Title="Date / Time" Sortable Format="g" />
+            <CraftGridColumn PropertyExpression="row => row.Action" Title="Action" Sortable />
+            <CraftGridColumn PropertyExpression="row => row.User" Title="User" />
+        </CraftGrid>
+    }
+    else
+    {
+        <CraftGrid TEntity="Role" Title="Team roles" Items="_roles" ItemKey="row => row.Id"
+                   AllowAdd AddButtonText="Add role" OnAdd="Add" AllowEdit OnEdit="Toggle" AllowDelete OnDelete="AskDelete"
+                   Selectable @bind-SelectedKeys="_selected" InitialPageSize="5" Virtualize="_virtual"
+                   Height="@(_virtual ? "16rem" : null)" RowDetails="@(_virtual ? null : Details)">
+            <CraftGridColumn PropertyExpression="row => row.Id" Visible="false" />
+            <CraftGridColumn PropertyExpression="row => row.Name" Title="Role" CardFieldType="CardFieldType.Title" Sortable Searchable />
+            <CraftGridColumn PropertyExpression="row => row.Team" Title="Team" CardFieldType="CardFieldType.SubTitle" Sortable Filterable Searchable />
+            <CraftGridColumn PropertyExpression="row => row.Active" Title="Status" Sortable>
+                <Template>
+                    <span class="status @(context.Active ? null : "paused")">@(context.Active ? "Active" : "Paused")</span>
+                </Template>
+            </CraftGridColumn>
+            @if (_permissions)
+            {
+                <CraftGridColumn Title="Permissions" ShowInCardView="false">
+                    <Template><button type="button" @onclick="() => Inspect(context)">Inspect</button></Template>
+                </CraftGridColumn>
+            }
+        </CraftGrid>
+    }
+</div>
+@if (_pending is not null)
+{
+    <div role="alert">
+        Remove @_pending.Name?
+        <button @onclick="Remove">Confirm removal</button>
+        <button @onclick="() => _pending = null">Cancel</button>
+    </div>
+}
+<div role="status" class="notice">@_notice</div>
+
+@code {
+    private sealed record Role(int Id, string Name, string Team, bool Active, string Permission);
+    private sealed record Entry(int Id, DateTime Time, string Action, string User, string Description);
+
+    private Role[] _roles =
+    [
+        new(1, "Administrator", "Platform", true, "Manage accounts and security"),
+        new(2, "Auditor", "Compliance", true, "Review event history"),
+        new(3, "Editor", "Content", true, "Publish articles"),
+        new(4, "Guest", "External", false, "Read shared pages"),
+        new(5, "Analyst", "Operations", true, "View reports"),
+        new(6, "Reviewer", "Content", true, "Approve submissions"),
+        new(7, "Support", "Operations", true, "Respond to requests")
+    ];
+    private int _next = 8;
+    private IReadOnlyCollection<object> _selected = [];
+    private Role? _pending;
+    private bool _permissions = true;
+    private bool _narrow;
+    private bool _audit;
+    private bool _ready;
+
+    protected override void OnAfterRender(bool firstRender)
+    {
+        if (firstRender)
+        {
+            _ready = true;
+            StateHasChanged();
+        }
+    }
+    private bool _virtual;
+    private string? _notice;
+
+    private RenderFragment<Role> Details => role => @<strong>@role.Name · @role.Permission</strong>;
+
+    private void Inspect(Role role) => _notice = role.Permission;
+    private void AskDelete(Role role) => _pending = role;
+
+    private void Add()
+    {
+        _roles = [new Role(_next, $"New role {_next}", "Platform", false, "No permissions"), .. _roles];
+        _notice = $"Added role {_next++}.";
+    }
+
+    private void Toggle(Role role)
+    {
+        _roles = [.. _roles.Select(item => item.Id == role.Id ? item with { Active = !role.Active } : item)];
+        _notice = $"Changed status for {role.Name}.";
+    }
+
+    private void Remove()
+    {
+        if (_pending is null)
+            return;
+
+        _roles = [.. _roles.Where(item => item.Id != _pending.Id)];
+        _selected = [.. _selected.Where(key => !key.Equals(_pending.Id))];
+        _notice = $"Removed {_pending.Name}.";
+        _pending = null;
+    }
+
+    private static async Task<Page<Entry>> LoadAsync(GridRequest request, CancellationToken token)
+    {
+        await Task.Delay(120, token);
+        PageInfo info = new(request.Page, request.PageSize, 480);
+        IEnumerable<Entry> rows = Enumerable.Range(1, 480).Select(i => new Entry(i,
+            new DateTime(2026, 12, 1).AddHours(i), i % 2 == 0 ? "Update" : "Create",
+            $"Operator {i % 7 + 1}", $"Role change #{i}"));
+
+        if (request.Sort.FirstOrDefault() is { } sort)
+        {
+            Func<Entry, object> key = item => sort.Field == "Time" ? item.Time : item.Action;
+            rows = sort.Descending ? rows.OrderByDescending(key) : rows.OrderBy(key);
+        }
+
+        return new Page<Entry>([.. rows.Skip((int)info.Offset).Take(info.PageSize)], info);
+    }
+}

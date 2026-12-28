@@ -1,0 +1,11 @@
+@namespace Craft.Blazor.CSS
+
+@* Render after the sibling column components have registered in declaration order. *@
+@ChildContent
+
+@code {
+    [Parameter, EditorRequired] public Func<Task> Prepare { get; set; } = default!;
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    protected override Task OnParametersSetAsync() => Prepare();
+}

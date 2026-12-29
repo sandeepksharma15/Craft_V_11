@@ -1,0 +1,18 @@
+@namespace Craft.Blazor.CSS
+@inherits CraftComponentBase
+
+@RenderRoot("div", CssBuilder.Default("craft-rich-text"), @<text>
+    @foreach (CraftTextRun run in Value)
+    {
+        <span class="@Classes(run)">@run.Text</span>
+    }
+</text>)
+
+@code {
+    [Parameter, EditorRequired] public IReadOnlyList<CraftTextRun> Value { get; set; } = [];
+
+    private static string Classes(CraftTextRun run) => CssBuilder.Default("craft-run")
+        .AddClass("craft-run--bold", run.Bold)
+        .AddClass("craft-run--italic", run.Italic)
+        .AddClass("craft-run--underline", run.Underline).Build();
+}

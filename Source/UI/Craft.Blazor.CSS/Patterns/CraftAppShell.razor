@@ -1,0 +1,33 @@
+@namespace Craft.Blazor.CSS
+@inherits CraftComponentBase
+
+@RenderRoot("div", CssBuilder.Default("craft-shell"), @<text>
+    <a class="craft-skip" href="@($"#{_mainId}")">@SkipLabel</a>
+    <header class="craft-shell__bar">
+        <div class="craft-shell__brand">@Brand</div>
+        @HeaderActions
+    </header>
+    <div class="craft-shell__layout">
+        @if (Navigation is not null)
+        {
+            <nav aria-label="@NavigationLabel" class="craft-shell__nav">@Navigation</nav>
+        }
+        <main id="@_mainId" tabindex="-1">@ChildContent</main>
+    </div>
+    @if (Footer is not null)
+    {
+        <footer>@Footer</footer>
+    }
+</text>)
+
+@code {
+    private readonly string _mainId = $"main-{Guid.NewGuid():N}";
+
+    [Parameter] public string SkipLabel { get; set; } = "Skip to content";
+    [Parameter] public string NavigationLabel { get; set; } = "Main";
+    [Parameter] public RenderFragment? Brand { get; set; }
+    [Parameter] public RenderFragment? HeaderActions { get; set; }
+    [Parameter] public RenderFragment? Navigation { get; set; }
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+    [Parameter] public RenderFragment? Footer { get; set; }
+}

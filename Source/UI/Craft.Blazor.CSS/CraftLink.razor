@@ -1,0 +1,14 @@
+@inherits CraftComponentBase
+
+@RenderRoot("a", CssBuilder.Default("craft-link"), ChildContent)
+
+@code {
+    [Parameter, EditorRequired] public string Href { get; set; } = string.Empty;
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    protected override void ConfigureRootAttributes(Dictionary<string, object> attributes)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(Href);
+        attributes["href"] = Href;
+    }
+}

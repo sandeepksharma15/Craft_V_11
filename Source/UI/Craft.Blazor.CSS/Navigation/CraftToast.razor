@@ -1,0 +1,28 @@
+@namespace Craft.Blazor.CSS
+@inherits CraftNavigationBase
+
+@RenderRoot("div", default, @<text>
+    @if (Open)
+    {
+        <div class="craft-toast craft-l-cluster">
+            @ChildContent
+            <button type="button" class="craft-button craft-button--secondary" data-craft-dismiss
+                    @onclick="() => OpenChanged.InvokeAsync(false)">@CloseLabel</button>
+        </div>
+    }
+</text>)
+
+@code {
+    [Parameter] public bool Open { get; set; }
+    [Parameter] public EventCallback<bool> OpenChanged { get; set; }
+    [Parameter] public string CloseLabel { get; set; } = "Dismiss";
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+    protected override string Behavior => "toast";
+
+    protected override void ConfigureRootAttributes(Dictionary<string, object> attributes)
+    {
+        base.ConfigureRootAttributes(attributes);
+        attributes["role"] = "status";
+        attributes["aria-atomic"] = "true";
+    }
+}

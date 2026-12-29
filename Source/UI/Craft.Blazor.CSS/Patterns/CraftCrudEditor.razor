@@ -1,0 +1,156 @@
+@namespace Craft.Blazor.CSS
+@using Microsoft.AspNetCore.Components.Forms
+@inherits CraftComponentBase
+@typeparam TModel where TModel : class
+
+@RenderRoot("div", CssBuilder.Default("craft-editor"), @<text>
+    <EditForm EditContext="_context" OnValidSubmit="SubmitAsync" novalidate>
+        <DataAnnotationsValidator />
+        <fieldset class="craft-editor__fields craft-l-stack" disabled="@_busy">
+            <legend class="craft-heading">@Title</legend>
+            @if (_deleting)
+            {
+                <div role="alert">@DeletePrompt</div>
+                <CraftToolbar Label="Confirm deletion">
+                    <CraftButton Class="craft-button--danger" OnClick="DeleteAsync">@ConfirmDeleteLabel</CraftButton>
+                    <CraftButton Secondary OnClick="Back">@BackLabel</CraftButton>
+                </CraftToolbar>
+            }
+            else
+            {
+                @if (Review is not null)
+                {
+                    <ol class="craft-stepper">
+                        <li aria-current="@(!_reviewing ? "step" : null)">@DetailsLabel</li>
+                        <li aria-current="@(_reviewing ? "step" : null)">@ReviewLabel</li>
+                    </ol>
+                }
+                @if (_reviewing && Review is not null)
+                {
+                    @Review(Model)
+                }
+                else
+                {
+                    @Fields(Model)
+                }
+                <ValidationSummary />
+                <CraftToolbar Label="Editor actions">
+                    <CraftButton type="submit">@(!_reviewing && Review is not null ? ReviewLabel : SaveLabel)</CraftButton>
+                    @if (_reviewing)
+                    {
+                        <CraftButton Secondary OnClick="Back">@BackLabel</CraftButton>
+                    }
+                    <CraftButton Secondary OnClick="OnCancel">@CancelLabel</CraftButton>
+                    @if (OnDelete.HasDelegate && !_reviewing)
+                    {
+                        <CraftButton Secondary Class="craft-button--danger" OnClick="ConfirmDelete">@DeleteLabel</CraftButton>
+                    }
+                </CraftToolbar>
+            }
+        </fieldset>
+        @if (_busy)
+        {
+            <div role="status">@BusyMessage</div>
+        }
+        @if (_failed)
+        {
+            <div role="alert">@ErrorMessage</div>
+        }
+    </EditForm>
+</text>)
+
+@code {
+    private EditContext _context = default!;
+    private bool _reviewing;
+    private bool _deleting;
+    private bool _busy;
+    private bool _failed;
+
+    [Parameter, EditorRequired] public TModel Model { get; set; } = default!;
+    [Parameter, EditorRequired] public RenderFragment<TModel> Fields { get; set; } = default!;
+    [Parameter] public RenderFragment<TModel>? Review { get; set; }
+    [Parameter, EditorRequired] public EventCallback<TModel> OnSave { get; set; }
+    [Parameter] public EventCallback<TModel> OnDelete { get; set; }
+    [Parameter] public EventCallback OnCancel { get; set; }
+    [Parameter] public EventCallback<Exception> OnError { get; set; }
+    [Parameter] public string Title { get; set; } = "Edit record";
+    [Parameter] public string DetailsLabel { get; set; } = "Details";
+    [Parameter] public string ReviewLabel { get; set; } = "Review";
+    [Parameter] public string SaveLabel { get; set; } = "Save";
+    [Parameter] public string DeleteLabel { get; set; } = "Delete";
+    [Parameter] public string ConfirmDeleteLabel { get; set; } = "Confirm deletion";
+    [Parameter] public string DeletePrompt { get; set; } = "Delete this record?";
+    [Parameter] public string CancelLabel { get; set; } = "Cancel";
+    [Parameter] public string BackLabel { get; set; } = "Back";
+    [Parameter] public string BusyMessage { get; set; } = "Working…";
+    [Parameter] public string ErrorMessage { get; set; } = "The operation failed. Check your entries and retry.";
+
+    protected override void OnParametersSet()
+    {
+        ArgumentNullException.ThrowIfNull(Model);
+        if (!ReferenceEquals(_context?.Model, Model))
+        {
+            _context = new EditContext(Model);
+            Back();
+        }
+    }
+
+    private void Back()
+    {
+        _deleting = false;
+        _reviewing = false;
+        _failed = false;
+    }
+
+    private void ConfirmDelete()
+    {
+        if (!_busy && OnDelete.HasDelegate)
+        {
+            _failed = false;
+            _deleting = true;
+        }
+    }
+
+    private Task SubmitAsync()
+    {
+        if (_busy || _deleting)
+            return Task.CompletedTask;
+
+        if (Review is not null && !_reviewing)
+        {
+            _reviewing = true;
+            return Task.CompletedTask;
+        }
+
+        return ExecuteAsync(OnSave);
+    }
+
+    private Task DeleteAsync() => _deleting ? ExecuteAsync(OnDelete) : Task.CompletedTask;
+
+    private async Task ExecuteAsync(EventCallback<TModel> operation)
+    {
+        if (_busy || !operation.HasDelegate)
+            return;
+
+        _busy = true;
+        _failed = false;
+        EditContext current = _context;
+        try
+        {
+            await operation.InvokeAsync(Model);
+            if (current == _context)
+                Back();
+        }
+        catch (Exception error)
+        {
+            if (current == _context)
+                _failed = true;
+
+            await OnError.InvokeAsync(error);
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+}

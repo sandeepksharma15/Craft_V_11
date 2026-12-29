@@ -1,0 +1,28 @@
+@using Craft.Blazor.CSS
+@using Microsoft.AspNetCore.Components.Web
+
+<CraftGrid TEntity="Record" Items="@(Provider is null ? Records : null)" ItemsProvider="@Provider"
+           Title="Users" AllowAdvancedFilters AllowExport AllowColumnChooser InitialPageSize="2" ItemKey="user => user.Id" Selectable @bind-SelectedKeys="Selected"
+           AllowView OnView="user => Viewed = user.Id" RowDetails="Details">
+    <CraftGridColumn PropertyExpression="user => user.Id" Visible="false" />
+    <CraftGridColumn PropertyExpression="user => user.Name" Searchable Sortable DefaultSort="GridSortDirection.Ascending" />
+    <CraftGridColumn PropertyExpression="user => user.Team" Filterable />
+    @if (Permissions)
+    {
+        <CraftGridColumn Title="Permissions" ShowInCardView="false">
+            <Template>Manage @context.Name</Template>
+        </CraftGridColumn>
+    }
+</CraftGrid>
+
+@code {
+    public sealed record Record(int Id, string Name, string Team);
+
+    private static readonly Record[] Records = [new(1, "Cora", "Blue"), new(2, "Alia", "Red"), new(3, "Ben", "Blue")];
+    [Parameter] public bool Permissions { get; set; } = true;
+    [Parameter] public GridProvider<Record>? Provider { get; set; }
+    public IReadOnlyCollection<object> Selected { get; set; } = [];
+    public int? Viewed { get; set; }
+
+    private RenderFragment<Record> Details => user => @<em>Details for @user.Name</em>;
+}

@@ -1,0 +1,56 @@
+@namespace Craft.Blazor.CSS
+@inherits CraftNavigationBase
+
+@RenderRoot("div", CssBuilder.Default("craft-l-stack"), @<text>
+    <div role="tablist" class="craft-tabs" aria-label="@Label">
+        @for (int i = 0; i < Items.Count; i++)
+        {
+            int index = i;
+            <button type="button" role="tab" id="@($"{RootId}-tab-{index}")"
+                    aria-controls="@($"{RootId}-panel-{index}")" disabled="@Items[index].Disabled"
+                    aria-selected="@(index == Current ? "true" : "false")" tabindex="@(index == Current ? 0 : -1)"
+                    @onclick="() => SelectAsync(index)">@Items[index].Label</button>
+        }
+    </div>
+    @for (int i = 0; i < Items.Count; i++)
+    {
+        <div role="tabpanel" id="@($"{RootId}-panel-{i}")" tabindex="0"
+             aria-labelledby="@($"{RootId}-tab-{i}")" hidden="@(i != Current)">
+            @ChildContent?.Invoke(i)
+        </div>
+    }
+</text>)
+
+@code {
+    [Parameter, EditorRequired] public string Label { get; set; } = string.Empty;
+    [Parameter, EditorRequired] public IReadOnlyList<CraftTab> Items { get; set; } = [];
+    [Parameter] public int SelectedIndex { get; set; }
+    [Parameter] public EventCallback<int> SelectedIndexChanged { get; set; }
+    [Parameter] public RenderFragment<int>? ChildContent { get; set; }
+
+    protected override string Behavior => "tabs";
+    private int Current { get; set; }
+
+    public override Task SetParametersAsync(ParameterView parameters)
+    {
+        if (parameters.TryGetValue(nameof(SelectedIndex), out int selected))
+            Current = selected;
+
+        return base.SetParametersAsync(parameters);
+    }
+
+    protected override void OnParametersSet()
+    {
+        if (Current < 0 || Current >= Items.Count || Items[Current].Disabled)
+            Current = Enumerable.Range(0, Items.Count).FirstOrDefault(i => !Items[i].Disabled, -1);
+    }
+
+    private async Task SelectAsync(int index)
+    {
+        if (index == Current || Items[index].Disabled)
+            return;
+
+        Current = index;
+        await SelectedIndexChanged.InvokeAsync(index);
+    }
+}

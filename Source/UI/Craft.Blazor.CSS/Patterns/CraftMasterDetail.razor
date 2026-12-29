@@ -1,0 +1,30 @@
+@namespace Craft.Blazor.CSS
+@typeparam TItem where TItem : class
+@inherits CraftComponentBase
+
+@RenderRoot("div", CssBuilder.Default("craft-master-detail"), @<div class="craft-master-detail__layout">
+    <section aria-label="@ListLabel">@ListContent</section>
+    <section aria-label="@DetailLabel" class="craft-panel craft-master-detail__detail" tabindex="-1" @ref="_detail">
+        @if (SelectedItem is null)
+        {
+            @EmptyContent
+        }
+        else
+        {
+            @DetailTemplate(SelectedItem)
+        }
+    </section>
+</div>)
+
+@code {
+    private ElementReference _detail;
+
+    [Parameter] public string ListLabel { get; set; } = "Records";
+    [Parameter] public string DetailLabel { get; set; } = "Record details";
+    [Parameter] public TItem? SelectedItem { get; set; }
+    [Parameter, EditorRequired] public RenderFragment? ListContent { get; set; }
+    [Parameter, EditorRequired] public RenderFragment<TItem> DetailTemplate { get; set; } = default!;
+    [Parameter] public RenderFragment? EmptyContent { get; set; }
+
+    public ValueTask FocusDetailAsync() => _detail.FocusAsync();
+}

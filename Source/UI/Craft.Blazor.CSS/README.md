@@ -1,0 +1,83 @@
+# Craft.Blazor.CSS
+
+Reference this Razor library, enable static web assets and include the Craft.CSS stylesheet in the host.
+
+```html
+<link rel="stylesheet" href="_content/Craft.CSS/craft.css" />
+```
+
+Use an interactive render mode for commands. The generic grid uses the native Craft.CSS table, Craft.Utilities builders and Craft.Blazor.Components pager. The separate non-generic CraftGrid is a layout container.
+
+## One column definition for tables and cards
+
+```razor
+@using Craft.Blazor.CSS
+
+<CraftGrid TEntity="User" Items="_users" Title="Users" ItemKey="row => row.Id"
+           Selectable @bind-SelectedKeys="_selection" InitialPageSize="25">
+    <CraftGridColumn PropertyExpression="row => row.Id" Visible="false" />
+    <CraftGridColumn PropertyExpression="row => row.Name" Searchable Sortable
+                     CardFieldType="CardFieldType.Title" />
+    <CraftGridColumn PropertyExpression="row => row.Team" Filterable Sortable />
+    <CraftGridColumn Title="Permissions" ShowInCardView="false">
+        <Template><a href="@($"/users/{context.Id}/permissions")">Manage @context.Name</a></Template>
+    </CraftGridColumn>
+</CraftGrid>
+
+@code {
+    private sealed record User(int Id, string Name, string Team);
+    private readonly User[] _users = [new(1, "Alex", "Support")];
+    private IReadOnlyCollection<object> _selection = [];
+}
+```
+
+Use property paths rooted at the row. Supply a unique Field alias when a server field differs from its property name. Format uses the current culture. Template controls presentation while queries use the property. Columns without a property are display-only and require a title or field. Hidden columns can supply a default sort. Omit sensitive data from the client entirely.
+
+- Search commits on change and matches any visible Searchable column. Filterable columns add independent contains filters. Search and filters combine with AND. They reset the page. The local grid matches formatted text ignoring case in the current culture.
+- DefaultSort and SortOrder specify ordered defaults. Activating one sortable header replaces the default order. Use a stable tie breaker on the server.
+- Use a unique, stable ItemKey, especially when rows are reloaded. Select page affects the current page. SelectedKeys persists across pages. The caller can clear stale keys after deletion or changing datasets. RowDetails is a RenderFragment of the entity. Toolbar, RowActions, EmptyContent and LoadingContent accept custom markup.
+- AllowAdd, AllowView, AllowEdit, AllowDelete and AllowExport enable commands. Bind OnAdd, OnView, OnEdit and OnDelete. The host owns authorization, confirmation and persistence. An optional OnExport callback replaces the built-in downloads. Read CurrentRequest via a component reference to apply the same filters.
+- InitialPageSize is read at startup. GoToPageAsync uses one-based pages. ChangePageSizeAsync resets to page one. Replace the Items collection or call RefreshAsync after in-place mutations. OnDataLoaded receives the current Page. OnLoadError receives the exception while the user sees a retry action.
+- Virtualize renders a window of rows within the loaded page. Use a consistent row height, configure ItemSize and Height, and omit RowDetails. With local Items, EnablePagination="false" allows scrolling the entire set. Virtualization bounds DOM work. It does not reduce local filtering or sorting work.
+- The grid adapts at 48rem of available container width. ShowCardViewOnSmallScreens="false" keeps the scrollable table. CardFieldType.Title and SubTitle promote fields. Id fields are omitted on cards by default. ShowInCardView overrides that default.
+
+## Asynchronous provider
+
+Use exactly one of Items or ItemsProvider. A GridProvider receives a GridRequest and CancellationToken and returns Task&lt;Page&lt;TEntity&gt;&gt;. Apply filters, sorting and bounded paging once, then return a PageInfo with the requested page, page size and total filtered count. A newer request cancels the previous one. Late responses are discarded even when a provider ignores cancellation. A shrinking dataset can cause one further request for its new last page.
+
+See the [HTTP adapter](../Craft.Blazor.CSS.Http/README.md), [working demo](../../../Samples/Craft.CSS.Showcase/GridDemo.razor) and [V10 migration notes](../../../docs/Craft-Grid.md).
+
+## Filter and view controls
+
+```razor
+<CraftGrid TEntity="User" Items="_users" Title="Users"
+           AllowAdvancedFilters AllowColumnChooser PreferenceKey="users.v1"
+           AllowExport ExportFileName="users">
+    <CraftGridColumn PropertyExpression="row => row.Id" Visible="false" />
+    <CraftGridColumn PropertyExpression="row => row.Name" Searchable Sortable Hideable="false" />
+    <CraftGridColumn PropertyExpression="row => row.Team" Filterable />
+</CraftGrid>
+```
+
+- AllowAdvancedFilters exposes Searchable and Filterable properties in the condition editor. It supports text, numeric values, GUIDs, Boolean values, enums, DateOnly, DateTime and null checks on nullable fields. Text uses the current culture for local comparisons. DateTime values use local date and time input without automatic zone conversion. Choose Match any to join conditions with OR. The default is AND. Quick search and individual text filters further restrict the result. Clear filters removes the advanced conditions.
+- Custom providers receive GridRequest.Conditions and MatchAny. Apply them before paging and counting. GridCondition.Matches compares one typed field value. CraftQueryGrid translates the group into Craft.QuerySpec and retains the host's criteria.
+- AllowColumnChooser exposes View settings. Visible="false" excludes a column entirely. Hideable="false" locks a visible column. At least one column stays visible. Hiding a column removes any interactive filters and sort on it. The grid retains the current page for presentation-only changes.
+- Set a stable PreferenceKey to enable Save view and Reset view. The browser stores hidden column keys, the interactive sort and the page size in localStorage for this origin. Use separate non-sensitive keys for distinct screens, tenants and users sharing a browser. Search text, filter values, selections and records are never saved. Reset removes the saved view. Invalid or inaccessible storage does not block grid use.
+
+## Downloads
+
+AllowExport adds a CSV download. Use the optional [document writer](../Craft.Blazor.CSS.Export/README.md) for Excel and PDF. The browser module loads from `_content/Craft.Blazor.CSS/grid.js`. All matching rows, current page and selected matching rows respect the current query. Set ItemKey to a stable ID for cross-page selection, especially with remote providers.
+
+Only visible, exportable columns are included. ExportValue supplies display text separately from the Razor template. Template-only columns are omitted unless given ExportValue. Set Exportable="false" to exclude any column. The host remains responsible for authorizing access. UI visibility is not a data access policy.
+
+GetExportAsync returns the headers and display values without downloading. All-results and selection exports scan the matching pages without moving the grid. Providers must return complete pages with a stable order. For live data requiring a consistent snapshot, use a host-side export. The default MaxExportRows is 10,000 rows scanned, including for selected exports. Export files are buffered in memory. Use OnExport to replace the download flow with your own handler for larger requests. OnExportError receives built-in export errors.
+
+## Enterprise pages
+
+Place a `CraftAppShell` in a `CraftScope`. Supply brand, navigation and header actions once. Each `CraftPage` owns its heading, actions and loading, empty, ready and error content. Use `CraftDashboard` with `CraftMetric` for summaries.
+
+`CraftMasterDetail<TItem>` accepts a list fragment and a typed detail template. Bind the selection in the parent and call `FocusDetailAsync` after rendering when moving from the list to the detail panel.
+
+Pass a separate draft to `CraftCrudEditor<TModel>`. Supply `Fields` with bound inputs and data annotations on the draft. Providing `Review` adds a validation step before saving. Providing `OnDelete` enables a confirmation step. Save and delete callbacks can be asynchronous. Throw on failure to retain the draft and show the retry message. Use `OnError` for application logging. The parent handles cancellation and persistence.
+
+See [TrailOperations.razor](../../../Samples/Craft.CSS.Showcase/TrailOperations.razor) for a complete page and the [design guide](../../../docs/Craft-Blazor-Design.md) for conventions and tests.

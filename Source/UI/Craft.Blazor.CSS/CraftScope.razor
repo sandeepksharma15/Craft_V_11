@@ -1,0 +1,20 @@
+@inherits CraftComponentBase
+
+@RenderRoot("div", CssBuilder.Default("craft"), ChildContent)
+
+@code {
+    [Parameter] public CraftTheme Theme { get; set; }
+    [Parameter] public CraftDensity Density { get; set; }
+    [Parameter] public bool HighContrast { get; set; }
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    protected override void ConfigureRootAttributes(Dictionary<string, object> attributes)
+    {
+        attributes["data-craft-theme"] = Theme.ToString().ToLowerInvariant();
+        attributes["data-craft-density"] = Density.ToString().ToLowerInvariant();
+        if (HighContrast)
+            attributes["data-craft-contrast"] = "high";
+        else
+            attributes.Remove("data-craft-contrast");
+    }
+}

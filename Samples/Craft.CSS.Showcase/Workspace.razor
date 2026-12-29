@@ -1,0 +1,84 @@
+<CraftScope Theme="@(_dark ? CraftTheme.Dark : CraftTheme.Light)" Density="@(_compact ? CraftDensity.Compact : CraftDensity.Normal)"
+            HighContrast="_contrast" dir="@(_rtl ? "rtl" : "ltr")">
+    <CraftAppShell>
+        <Brand>
+            <CraftCluster>
+                <CraftIcon Size="2rem"><path d="M1 20 9 5l4 7 3-5 7 13H1zm5-3h12l-2-4-3 5-4-7z" /></CraftIcon>
+                Craft / Fieldwork
+            </CraftCluster>
+        </Brand>
+        <HeaderActions>
+            <CraftToolbar Label="Appearance">
+                <CraftButton Secondary OnClick="() => _dark = !_dark">@(_dark ? "Light theme" : "Dark theme")</CraftButton>
+                <CraftAvatar Label="Jordan Davis" Style="color:var(--craft-color-text)">JD</CraftAvatar>
+            </CraftToolbar>
+        </HeaderActions>
+        <Navigation>
+            @foreach ((string path, string title) in Links)
+            {
+                <a href="@path" aria-current="@(path == Active ? "page" : null)" data-enhance-nav="false">@title</a>
+            }
+        </Navigation>
+        <ChildContent>
+            <div data-ready="@(_ready ? "true" : "false")">
+                @switch (Page)
+                {
+                    case "forms":
+                        <WalkForm />
+                        break;
+                    case "navigation":
+                        <NavigationDemo />
+                        break;
+                    case "blazor":
+                        <EverydayDemo />
+                        break;
+                    case "studio.html":
+                        <CraftPage Title="Theme studio" Description="Change the workspace appearance and preview the component set.">
+                            <ChildContent>
+                                <CraftCluster>
+                                    <CraftSwitch Label="Compact" @bind-Value="_compact" />
+                                    <CraftSwitch Label="High contrast" @bind-Value="_contrast" />
+                                    <CraftSwitch Label="Right to left" @bind-Value="_rtl" />
+                                </CraftCluster>
+                                <CraftPanel>
+                                    <CraftText>Primary color</CraftText>
+                                    <input type="color" aria-label="Primary color" @bind="_primary" />
+                                    <CraftText Variant="CraftTextVariant.Code">--craft-color-primary: @_primary;</CraftText>
+                                </CraftPanel>
+                                <div style="--craft-color-primary: @_primary"><EverydayDemo Embedded /></div>
+                            </ChildContent>
+                        </CraftPage>
+                        break;
+                    default:
+                        <TrailOperations />
+                        break;
+                }
+            </div>
+        </ChildContent>
+    </CraftAppShell>
+</CraftScope>
+
+@code {
+    [Parameter] public string Page { get; set; } = string.Empty;
+    private static readonly (string, string)[] Links =
+    [
+        ("/enterprise", "Operations"), ("/grid", "Data grid"), ("/forms", "Forms"),
+        ("/navigation", "Navigation"), ("/blazor", "Components"), ("/studio.html", "Theme studio")
+    ];
+    private bool _dark;
+    private bool _compact;
+    private bool _rtl;
+    private bool _contrast;
+    private bool _ready;
+    private string _primary = "#135b59";
+    private string Active => Page.Length == 0 ? "/enterprise" : "/" + Page;
+
+    protected override void OnAfterRender(bool firstRender)
+    {
+        if (firstRender)
+        {
+            _ready = true;
+            StateHasChanged();
+        }
+    }
+}

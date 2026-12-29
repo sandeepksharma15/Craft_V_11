@@ -1,0 +1,7 @@
+@inherits CraftComponentBase
+
+@RenderRoot("div", CssBuilder.Default("craft-l-cluster"), ChildContent)
+
+@code {
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+}

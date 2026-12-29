@@ -1,0 +1,17 @@
+@namespace Craft.Blazor.CSS
+@inherits CraftComponentBase
+
+@RenderRoot("dl", CssBuilder.Default("craft-panel craft-metric"), @<text>
+    <dt>@Label</dt>
+    <dd>@Value</dd>
+    @if (ChildContent is not null)
+    {
+        <dd class="craft-caption">@ChildContent</dd>
+    }
+</text>)
+
+@code {
+    [Parameter, EditorRequired] public string Label { get; set; } = string.Empty;
+    [Parameter, EditorRequired] public string Value { get; set; } = string.Empty;
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+}

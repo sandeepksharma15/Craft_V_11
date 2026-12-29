@@ -1,0 +1,117 @@
+@namespace Craft.Blazor.CSS
+@typeparam TEntity where TEntity : class
+
+<details class="craft-grid-settings">
+    <summary>Advanced filters (@Conditions.Length)</summary>
+    <div class="craft-grid-tools">
+        <label>Field
+            <select value="@Field.Key" @onchange="ChangeField">
+                @foreach (CraftGridColumn<TEntity> column in Fields)
+                {
+                    <option value="@column.Key">@column.Heading</option>
+                }
+            </select>
+        </label>
+        <label>Comparison
+            <select @bind="_operator">
+                @foreach (GridComparison op in GridValues.Operators(Field.PropertyType))
+                {
+                    <option value="@op">@GridCondition.Caption(op)</option>
+                }
+            </select>
+        </label>
+        @if (NeedsValue)
+        {
+            <label @key="Field.Key">Value
+                @if (Field.ValueType == typeof(bool) || Field.ValueType.IsEnum)
+                {
+                    <select @bind="_text">
+                        <option value="">Choose a value</option>
+                        @foreach (string choice in Choices)
+                        {
+                            <option>@choice</option>
+                        }
+                    </select>
+                }
+                else
+                {
+                    <input type="@InputType" step="any" value="@_text" @oninput="e => _text = e.Value?.ToString() ?? string.Empty" />
+                }
+            </label>
+        }
+        <button type="button" @onclick="AddAsync">Add filter</button>
+        @if (Conditions.Length > 1)
+        {
+            <label><input type="checkbox" checked="@MatchAny" @onchange="e => MatchAnyChanged.InvokeAsync(e.Value is true)" /> Match any</label>
+        }
+        @if (_error is not null)
+        {
+            <span role="alert">@_error</span>
+        }
+    </div>
+</details>
+@if (Conditions.Length > 0)
+{
+    <div class="craft-grid-tools" role="group" aria-label="Active filters">
+        <span>@(MatchAny ? "Any" : "All")</span>
+        @foreach (GridCondition condition in Conditions)
+        {
+            string label = $"{Fields.First(c => c.Key == condition.Field).Heading} {GridCondition.Caption(condition.Operator)} {condition.Value}".Trim();
+            <button type="button" aria-label="Remove @label" @onclick="() => RemoveAsync(condition)">@label ×</button>
+        }
+        <button type="button" @onclick="() => ConditionsChanged.InvokeAsync([])">Clear filters</button>
+    </div>
+}
+
+@code {
+    [Parameter, EditorRequired] public CraftGridColumn<TEntity>[] Fields { get; set; } = [];
+    [Parameter] public GridCondition[] Conditions { get; set; } = [];
+    [Parameter] public EventCallback<GridCondition[]> ConditionsChanged { get; set; }
+    [Parameter] public bool MatchAny { get; set; }
+    [Parameter] public EventCallback<bool> MatchAnyChanged { get; set; }
+
+    private string? _field;
+    private string? _error;
+    private string _text = string.Empty;
+    private GridComparison _operator;
+    private CraftGridColumn<TEntity> Field => Fields.First(c => c.Key == _field);
+    private string[] Choices => Field.ValueType.IsEnum ? Enum.GetNames(Field.ValueType) : ["True", "False"];
+    private bool NeedsValue => _operator is not (GridComparison.IsNull or GridComparison.IsNotNull);
+    private string InputType => GridValues.IsNumber(Field.ValueType) ? "number"
+        : Field.ValueType == typeof(DateOnly) ? "date" : Field.ValueType == typeof(DateTime) ? "datetime-local" : "text";
+
+    protected override void OnParametersSet()
+    {
+        if (!Fields.Any(c => c.Key == _field))
+            SelectField(Fields[0].Key);
+    }
+
+    private void ChangeField(ChangeEventArgs args) => SelectField(args.Value!.ToString()!);
+
+    private void SelectField(string key)
+    {
+        _field = key;
+        _operator = GridValues.Operators(Field.PropertyType).First();
+        _text = string.Empty;
+        _error = null;
+    }
+
+    private async Task AddAsync()
+    {
+        object? value = null;
+        if (NeedsValue && !GridValues.TryParse(Field.ValueType, _text, out value))
+        {
+            _error = $"Enter a valid value for {Field.Heading}.";
+            return;
+        }
+
+        GridCondition condition = new(Field.Key, _operator, value);
+        _error = null;
+        _text = string.Empty;
+        if (!Conditions.Contains(condition))
+            await ConditionsChanged.InvokeAsync([.. Conditions, condition]);
+    }
+
+    private Task RemoveAsync(GridCondition condition)
+        => ConditionsChanged.InvokeAsync([.. Conditions.Where(item => item != condition)]);
+}

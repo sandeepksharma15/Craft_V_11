@@ -1,0 +1,54 @@
+@layer craft.components {
+    .craft-tabs, .craft-breadcrumb, .craft-stepper {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: .5rem;
+        margin: 0;
+        padding: 0;
+    }
+    .craft-breadcrumb, .craft-stepper { list-style: none; }
+    .craft-breadcrumb > * + *::before { content: "/" / ""; margin-inline-end: .5rem; }
+    .craft-stepper { counter-reset: step; }
+    .craft-stepper li { counter-increment: step; }
+    .craft-stepper li::before { content: counter(step) ". "; }
+    .craft-stepper [aria-current=step] { font-weight: 700; text-decoration: underline; }
+    .craft-tabs { border-block-end: 1px solid var(--craft-color-border); }
+    :is(.craft-tabs, .craft-menu, .craft-stepper) button {
+        background: transparent;
+        border: none;
+        text-align: start;
+        padding: .6rem .8rem;
+        border-radius: .3rem;
+    }
+    :is(.craft-tabs,.craft-menu,.craft-stepper) button:is(:hover,[aria-selected=true]) { background: var(--craft-color-selection); }
+    .craft-tabs > [aria-selected=true] { border-block-end: 3px solid; }
+    .craft-accordion summary { font-weight: 650; }
+    .craft-accordion[open] summary { margin-block-end: .75rem; }
+    .craft-dialog, .craft-popover, .craft-drawer, .craft-toast {
+        background: var(--craft-color-raised);
+        color: var(--craft-color-text);
+        padding: 1.25rem;
+        border: 1px solid var(--craft-color-border);
+        border-radius: var(--craft-radius-base);
+        box-shadow: var(--craft-shadow-lg);
+        inline-size: min(var(--craft-dialog-width), 90%);
+    }
+    .craft-menu:popover-open { display: grid; }
+    .craft-dialog::backdrop, .craft-drawer::backdrop { background: var(--craft-color-scrim); }
+    .craft-drawer { margin: 0; margin-inline-start: auto; border-radius: 0; height: 100%; max-height: 100%; }
+    .craft-tooltip { position: relative; display: inline-flex; }
+    .craft-tooltip > [role=tooltip] {
+        position: absolute;
+        inset-block-start: 100%;
+        inset-inline-start: 0;
+        z-index: var(--craft-z-overlay);
+        inline-size: min(14rem, 55vw);
+        background: var(--craft-ink);
+        color: white;
+        border-radius: .5rem;
+        padding: .5rem;
+    }
+    .craft-tooltip:not(:hover, :focus-within) > [role=tooltip] { display: none; }
+    .craft-toast { position: fixed; inset-inline-end: 1rem; inset-block-end: 1rem; z-index: var(--craft-z-notification); justify-content: space-between; }
+}

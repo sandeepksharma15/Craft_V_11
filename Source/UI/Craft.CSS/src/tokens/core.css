@@ -1,0 +1,16 @@
+@layer craft.tokens {
+    :root {
+        --craft-color-primary: #135b59;
+        --craft-color-on-primary: #fff;
+        --craft-color-text: light-dark(#172c36, #e6edf4);
+        --craft-color-muted: light-dark(#526675, #aec0cc);
+        --craft-color-surface: light-dark(white, #192b36);
+        --craft-color-inset: light-dark(#f3f7f7, #213745);
+        --craft-color-border: light-dark(#d7e1e3, #46616f);
+        --craft-color-selection: light-dark(#def3ee, #174e4e);
+        --craft-color-focus: light-dark(#006b75, #7aeee6);
+        --craft-radius-base: .65rem;
+        --craft-space-unit: .25rem;
+        --craft-font-family: system-ui, sans-serif;
+    }
+}

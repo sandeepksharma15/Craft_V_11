@@ -1,0 +1,8 @@
+@inherits CraftGraphicBase
+
+@RenderRoot("span", CssBuilder.Default("craft-avatar"), string.IsNullOrWhiteSpace(Src) ? ChildContent : Image)
+
+@code {
+    [Parameter] public string? Src { get; set; }
+    private RenderFragment Image => @<img src="@Src" alt="" />;
+}

@@ -1,0 +1,27 @@
+@namespace Craft.Blazor.CSS
+@inherits CraftComponentBase
+
+@RenderRoot("div", CssBuilder.Default("craft-field"), @<text>
+    @if (Check)
+    {
+        <div class="craft-check">
+            @ChildContent
+            <label for="@For">@Label</label>
+        </div>
+    }
+    else
+    {
+        <label class="craft-label" for="@For">@Label</label>
+        @ChildContent
+    }
+    <FieldMessages ControlId="@For" HelpText="@HelpText" Errors="@Errors" />
+</text>)
+
+@code {
+    [Parameter, EditorRequired] public string For { get; set; } = string.Empty;
+    [Parameter, EditorRequired] public string Label { get; set; } = string.Empty;
+    [Parameter] public string? HelpText { get; set; }
+    [Parameter] public IEnumerable<string>? Errors { get; set; }
+    [Parameter] public bool Check { get; set; }
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+}

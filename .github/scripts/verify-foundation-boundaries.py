@@ -225,6 +225,13 @@ print("Craft.Blazor.Primitives: boundary verified")
 components = source / "UI/Craft.Blazor.Components/Craft.Blazor.Components.csproj"
 adapter = source / "UI/Craft.Blazor.MudBlazor/Craft.Blazor.MudBlazor.csproj"
 for project, expected_refs, expected_packages in (
+    (source / "UI/Craft.CSS/Craft.CSS.csproj", set(), set()),
+    (source / "UI/Craft.Blazor.CSS/Craft.Blazor.CSS.csproj",
+     {"Craft.CSS", "Craft.Blazor.Components", "Craft.Utilities"}, {"Microsoft.AspNetCore.Components.Web"}),
+    (source / "UI/Craft.Blazor.CSS.Export/Craft.Blazor.CSS.Export.csproj",
+     {"Craft.Blazor.CSS"}, {"DocumentFormat.OpenXml", "PdfPig"}),
+    (source / "UI/Craft.Blazor.CSS.Http/Craft.Blazor.CSS.Http.csproj",
+     {"Craft.Blazor.CSS", "Craft.HttpServices"}, {"Microsoft.AspNetCore.Components.Web"}),
     (components, {"Craft.Core"}, {"Microsoft.AspNetCore.Components.Web"}),
     (adapter, {"Craft.Blazor.Components", "Craft.HttpServices"},
      {"Microsoft.AspNetCore.Components.Web", "Microsoft.Extensions.Localization", "MudBlazor"}),

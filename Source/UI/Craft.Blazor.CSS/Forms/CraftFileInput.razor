@@ -1,0 +1,31 @@
+@namespace Craft.Blazor.CSS
+@inherits CraftInputBase<IReadOnlyList<IBrowserFile>>
+
+@RenderField(@<InputFile @ref="_input" @key="@((Context, Field))" AdditionalAttributes="InputAttributes()" OnChange="FilesChangedAsync" />)
+
+@code {
+    private InputFile? _input;
+
+    [Parameter] public bool Multiple { get; set; }
+    [Parameter] public EventCallback<InputFileChangeEventArgs> OnChange { get; set; }
+    protected override string InputClass => "craft-file";
+    public override ElementReference Element => CaptureElementReference ? _input?.Element ?? default : default;
+
+    protected override void ConfigureRootAttributes(Dictionary<string, object> attributes)
+    {
+        base.ConfigureRootAttributes(attributes);
+        attributes.Remove("value");
+        if (Multiple)
+            attributes["multiple"] = true;
+    }
+
+    private async Task FilesChangedAsync(InputFileChangeEventArgs args)
+    {
+        if (Locked)
+            return;
+
+        await ValueChanged.InvokeAsync(args.GetMultipleFiles(args.FileCount));
+        Context?.NotifyFieldChanged(Field);
+        await OnChange.InvokeAsync(args);
+    }
+}

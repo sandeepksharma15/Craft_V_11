@@ -1,0 +1,23 @@
+@inherits CraftComponentBase
+
+@RenderRoot("article", CssBuilder.Default("craft-card"), @<text>
+    @Media
+    <div class="craft-card__body craft-l-stack">
+        @if (Title is not null)
+        {
+            <h2 class="craft-card__title">@Title</h2>
+        }
+        @ChildContent
+        @if (Actions is not null)
+        {
+            <div class="craft-card__actions">@Actions</div>
+        }
+    </div>
+</text>)
+
+@code {
+    [Parameter] public string? Title { get; set; }
+    [Parameter] public RenderFragment? Media { get; set; }
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+    [Parameter] public RenderFragment? Actions { get; set; }
+}

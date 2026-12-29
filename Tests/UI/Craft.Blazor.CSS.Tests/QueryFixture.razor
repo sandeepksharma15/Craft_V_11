@@ -1,0 +1,15 @@
+@using Craft.Blazor.CSS
+@using Craft.Blazor.CSS.Http
+@using Craft.HttpServices.Abstractions
+@using Craft.QuerySpec
+@using Row = Craft.Blazor.CSS.Tests.GridFixture.Record
+
+<CraftQueryGrid TEntity="Row" HttpService="Service" QueryBuilder="Configure" Title="People">
+    <CraftGridColumn PropertyExpression="row => row.Name" Searchable Sortable />
+</CraftQueryGrid>
+
+@code {
+    [Parameter, EditorRequired] public IHttpQueryService<Row> Service { get; set; } = default!;
+
+    private static void Configure(IQueryBuilder<Row> query) => query.Where("Active", true);
+}

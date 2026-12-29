@@ -1,0 +1,91 @@
+@layer craft.configuration {
+    :root {
+        /* --craft-color-primary: #135b59; */
+        /* --craft-color-on-primary: #fff; */
+        /* --craft-color-text: light-dark(#172c36, #e6edf4); */
+        /* --craft-color-muted: light-dark(#526675, #aec0cc); */
+        /* --craft-color-surface: light-dark(white, #192b36); */
+        /* --craft-color-inset: light-dark(#f3f7f7, #213745); */
+        /* --craft-color-border: light-dark(#d7e1e3, #46616f); */
+        /* --craft-color-selection: light-dark(#def3ee, #174e4e); */
+        /* --craft-color-focus: light-dark(#006b75, #7aeee6); */
+        /* --craft-radius-base: .65rem; */
+        /* --craft-space-unit: .25rem; */
+        /* --craft-font-family: system-ui, sans-serif; */
+        /* --craft-white: #fff; */
+        /* --craft-ink: #192339; */
+        /* --craft-gray-50: #f8fafc; */
+        /* --craft-gray-100: #f1f5f9; */
+        /* --craft-gray-200: #e2e8f0; */
+        /* --craft-gray-300: #cbd5e1; */
+        /* --craft-gray-400: #94a3b8; */
+        /* --craft-gray-500: #64748b; */
+        /* --craft-gray-600: #475569; */
+        /* --craft-gray-700: #334155; */
+        /* --craft-gray-800: #1e293b; */
+        /* --craft-gray-900: #0f172a; */
+        /* --craft-gray-950: #020617; */
+        /* --craft-radius-sm: .35rem; */
+        /* --craft-radius-lg: 1rem; */
+        /* --craft-radius-full: 100vmax; */
+        /* --craft-icon-sm: 1rem; */
+        /* --craft-icon-md: 1.25rem; */
+        /* --craft-icon-lg: 1.5rem; */
+        /* --craft-font-serif: Georgia, serif; */
+        /* --craft-weight-normal: 400; */
+        /* --craft-weight-medium: 500; */
+        /* --craft-weight-semibold: 600; */
+        /* --craft-leading-tight: 1.2; */
+        /* --craft-leading-relaxed: 1.65; */
+        /* --craft-tracking-tight: -.025em; */
+        /* --craft-measure: 66ch; */
+        /* --craft-border-width: 1px; */
+        /* --craft-control-padding-inline: calc(4 * var(--craft-space-unit)); */
+        /* --craft-shadow-sm: 0 1px 3px #132c3810; */
+        /* --craft-motion-fast: 120ms; */
+        /* --craft-motion-normal: 200ms; */
+        /* --craft-motion-slow: 320ms; */
+        /* --craft-ease-standard: cubic-bezier(.2,0,0,1); */
+        /* --craft-color-accent: light-dark(#086461,#9de9de); */
+        /* --craft-color-on-danger: #fff; */
+        /* --craft-color-on-success: #fff; */
+        /* --craft-color-on-info: #fff; */
+        /* --craft-color-on-warning: #172c36; */
+        /* --craft-card-shadow: var(--craft-shadow); */
+        /* --craft-card-radius: var(--craft-radius-base); */
+        /* --craft-card-title-size: clamp(1.25rem, 1rem + 1.25cqi, 1.75rem); */
+        /* --craft-input-radius: var(--craft-control-radius); */
+        /* --craft-input-border: var(--craft-color-muted); */
+        /* --craft-avatar-size: 2.75rem; */
+        /* --craft-shell-padding: .9rem; */
+        /* --craft-dialog-width: 28rem; */
+        /* --craft-toolbar-gap: .5rem; */
+        /* --craft-panel-padding: calc(4 * var(--craft-space-unit)); */
+        /* --craft-color-canvas: light-dark(#f2f6f7, #101c24); */
+        /* --craft-color-raised: var(--craft-color-surface); */
+        /* --craft-color-link: light-dark(#056462, #70d9cf); */
+        /* --craft-color-danger: light-dark(#a32439, #ffa7b7); */
+        /* --craft-color-success: light-dark(#136040, #83e9b9); */
+        /* --craft-color-warning: light-dark(#794112, #ffcb83); */
+        /* --craft-color-info: light-dark(#214e8b, #a4cdff); */
+        /* --craft-color-scrim: #081e2d87; */
+        /* --craft-color-shell: #103f42; */
+        /* --craft-color-on-shell: #f1fffe; */
+        /* --craft-font-size-base: 1rem; */
+        /* --craft-font-weight-bold: 700; */
+        /* --craft-font-mono: ui-monospace, monospace; */
+        /* --craft-line-height: 1.5; */
+        /* --craft-text-sm: calc(var(--craft-font-size-base) * .875); */
+        /* --craft-text-lg: calc(var(--craft-font-size-base) * 1.125); */
+        /* --craft-shadow: 0 2px 5px #132c3810; */
+        /* --craft-shadow-lg: 0 12px 44px #051e3540; */
+        /* --craft-focus-width: 3px; */
+        /* --craft-focus-offset: 2px; */
+        /* --craft-control-height: 2.75rem; */
+        /* --craft-control-radius: .45rem; */
+        /* --craft-opacity-disabled: .55; */
+        /* --craft-container-max: 80rem; */
+        /* --craft-z-overlay: 10; */
+        /* --craft-z-notification: 20; */
+    }
+}

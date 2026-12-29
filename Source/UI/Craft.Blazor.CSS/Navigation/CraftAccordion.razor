@@ -1,0 +1,18 @@
+@namespace Craft.Blazor.CSS
+@inherits CraftDisclosureBase
+
+@RenderRoot("details", CssBuilder.Default("craft-accordion"), @<text>
+    <summary>@Label</summary>
+    @ChildContent
+</text>)
+
+@code {
+    [Parameter, EditorRequired] public string Label { get; set; } = string.Empty;
+    protected override string Behavior => "accordion";
+
+    protected override void ConfigureRootAttributes(Dictionary<string, object> attributes)
+    {
+        base.ConfigureRootAttributes(attributes);
+        attributes["open"] = Open;
+    }
+}

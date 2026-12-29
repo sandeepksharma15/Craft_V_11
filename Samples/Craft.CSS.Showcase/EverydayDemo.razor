@@ -1,0 +1,37 @@
+@if (!Embedded)
+{
+    <CraftHeading Level="1">Components</CraftHeading>
+}
+<CraftDashboard>
+    <CraftCard Title="Cedar Valley">
+        <ChildContent>
+            <CraftCluster>
+                <CraftAvatar Label="Maya Rao">MR</CraftAvatar>
+                <CraftText>Maya Rao</CraftText>
+                <CraftBadge Tone="CraftTone.Success">Available</CraftBadge>
+            </CraftCluster>
+            <CraftDivider />
+            <CraftText>Follow the river through old-growth cedar forest.</CraftText>
+            <CraftText Variant="CraftTextVariant.Caption">4.2 km · 90 minutes</CraftText>
+        </ChildContent>
+        <Actions>
+            <CraftCluster>
+                <CraftButton OnClick="() => _saved = !_saved">@(_saved ? "Remove from list" : "Save walk")</CraftButton>
+                <CraftChip @bind-Pressed="_family">Family friendly</CraftChip>
+            </CraftCluster>
+        </Actions>
+    </CraftCard>
+    <CraftPanel>
+        <CraftStack>
+            <CraftHeading>My list</CraftHeading>
+            <div role="status">@(_saved ? "Cedar Valley" : "No saved walks")</div>
+            <CraftLink Href="/enterprise">View the schedule</CraftLink>
+        </CraftStack>
+    </CraftPanel>
+</CraftDashboard>
+
+@code {
+    [Parameter] public bool Embedded { get; set; }
+    private bool _saved;
+    private bool _family;
+}

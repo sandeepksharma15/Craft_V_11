@@ -1,0 +1,57 @@
+@using System.ComponentModel.DataAnnotations
+
+<CraftPage Title="Walk registration" Description="Try the controls and validation. Files stay on your device.">
+    <ChildContent>
+        <EditForm Model="_entry" OnValidSubmit="() => _submitted = true" OnInvalidSubmit="() => _submitted = false" novalidate>
+            <DataAnnotationsValidator />
+            <CraftStack>
+                <CraftDashboard>
+                    <CraftTextInput Label="Full name" Required @bind-Value="_entry.Name" HelpText="Use the name on your booking." />
+                    <CraftAutocomplete Label="Route" Items="_routes" @bind-Value="_entry.Route" />
+                    <CraftNumberInput Label="Party size" @bind-Value="_entry.Size" />
+                    <CraftDateInput Label="Preferred date" @bind-Value="_entry.Date" />
+                    <CraftSelect Label="Session" @bind-Value="_entry.Session">
+                        <option>Morning</option>
+                        <option>Afternoon</option>
+                    </CraftSelect>
+                    <CraftRadioGroup Label="Pace" @bind-Value="_entry.Pace">
+                        <CraftRadio TValue="string" Value="@("Relaxed")">Relaxed</CraftRadio>
+                        <CraftRadio TValue="string" Value="@("Brisk")">Brisk</CraftRadio>
+                    </CraftRadioGroup>
+                </CraftDashboard>
+                <CraftTextArea Label="Access needs" @bind-Value="_entry.Notes" />
+                <CraftFileInput Label="Trail maps" Multiple @bind-Value="_files" />
+                @foreach (IBrowserFile file in _files)
+                {
+                    <span>@file.Name</span>
+                }
+                <CraftCheckbox Label="Include lunch" @bind-Value="_entry.Lunch" />
+                <CraftSwitch Label="Send reminders" @bind-Value="_entry.Reminders" />
+                <ValidationSummary />
+                <CraftButton type="submit">Check registration</CraftButton>
+                <div role="status">@(_submitted ? "Registration valid." : null)</div>
+            </CraftStack>
+        </EditForm>
+    </ChildContent>
+</CraftPage>
+
+@code {
+    private readonly Entry _entry = new();
+    private readonly string[] _routes = ["Cedar Valley", "Alpine Lake"];
+    private IReadOnlyList<IBrowserFile> _files = [];
+    private bool _submitted;
+
+    private sealed class Entry
+    {
+        [Required(ErrorMessage = "Enter your name.")]
+        public string? Name { get; set; }
+        public string? Route { get; set; }
+        [Range(1, 10)] public int Size { get; set; } = 1;
+        public DateOnly? Date { get; set; }
+        public string Session { get; set; } = "Morning";
+        public string Pace { get; set; } = "Relaxed";
+        public string? Notes { get; set; }
+        public bool Lunch { get; set; }
+        public bool Reminders { get; set; }
+    }
+}

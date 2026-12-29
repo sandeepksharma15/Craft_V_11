@@ -1,0 +1,277 @@
+@namespace Craft.Blazor.CSS
+@typeparam TEntity where TEntity : class
+@attribute [CascadingTypeParameter(nameof(TEntity))]
+@inherits CraftComponentBase
+@implements IDisposable
+
+@{
+    _columns.Clear();
+}
+<CascadingValue Value="_columns" IsFixed>
+    @ChildContent
+    <GridOutput Prepare="PrepareAsync">
+        @RenderRoot("section", Classes, Content)
+    </GridOutput>
+</CascadingValue>
+
+@code {
+    private RenderFragment Content => @<text>
+        <div class="craft-grid-toolbar">
+            <h2>@Title</h2>
+            @Toolbar
+            @if (ShowSearch && _visible.Any(c => c.Searchable))
+            {
+                <input type="search" class="craft-input" placeholder="@SearchPlaceholder" aria-label="Search @Title"
+                       value="@_search" @onchange="SearchAsync" />
+            }
+            @foreach (CraftGridColumn<TEntity> column in _visible.Where(c => c.Filterable && (!AllowAdvancedFilters || c.ValueType == typeof(string))))
+            {
+                <input type="search" class="craft-input" aria-label="Filter @column.Heading" placeholder="Filter @column.Heading"
+                       value="@_filters.GetValueOrDefault(column.Key)" @onchange="args => FilterAsync(column.Key, args)" />
+            }
+            @if (AllowRefresh)
+            {
+                <button type="button" class="craft-button" @onclick="RefreshAsync">Refresh</button>
+            }
+            @if (AllowAdd)
+            {
+                <button type="button" class="craft-button craft-button--primary" @onclick="OnAdd">@AddButtonText</button>
+            }
+        </div>
+        @if (AllowExport)
+        {
+            <div class="craft-grid-tools">
+                @if (!OnExport.HasDelegate)
+                {
+                    <label>Export rows
+                        <select @bind="_scope" disabled="@(_exporting is not null)">
+                            <option value="All">All matching</option>
+                            <option value="Page">Current page</option>
+                            @if (Selectable)
+                            {
+                                <option value="Selected">Selected matching</option>
+                            }
+                        </select>
+                    </label>
+                }
+                @if (DocumentWriter is not null || OnExport.HasDelegate)
+                {
+                    <label>File format
+                        <select @bind="_format" disabled="@(_exporting is not null)">
+                            <option value="Csv">CSV</option>
+                            <option value="Excel">Excel</option>
+                            <option value="Pdf">PDF</option>
+                        </select>
+                    </label>
+                }
+                <button type="button" disabled="@(_exporting is not null || _result is null || TotalCount == 0 || (!OnExport.HasDelegate && !ExportColumns.Any()))"
+                        @onclick="DownloadAsync">Export @_format.ToString().ToUpperInvariant()</button>
+                @if (_exporting is not null)
+                {
+                    <button type="button" @onclick="() => _exporting?.Cancel()">Cancel export</button>
+                }
+                <span role="status">@_exportMessage</span>
+            </div>
+        }
+        @if (AllowColumnChooser || StorageKey is not null)
+        {
+            <details class="craft-grid-settings">
+                <summary>View settings</summary>
+                <div class="craft-grid-tools">
+                    @if (AllowColumnChooser)
+                    {
+                        @foreach (CraftGridColumn<TEntity> column in _columns.Where(c => c.Visible))
+                        {
+                            bool shown = !_hidden.Contains(column.Key);
+                            <label @key="column.Key">
+                                <input type="checkbox" checked="@shown" disabled="@(!column.Hideable || (shown && _visible.Length == 1))"
+                                       @onchange="() => ToggleColumn(column.Key)" /> @column.Heading
+                            </label>
+                        }
+                    }
+                    @if (StorageKey is not null)
+                    {
+                        <button type="button" @onclick="SaveViewAsync">Save view</button>
+                    }
+                    <button type="button" @onclick="ResetViewAsync">Reset view</button>
+                    <span role="status">@_viewMessage</span>
+                </div>
+            </details>
+        }
+        @if (AllowAdvancedFilters && _visible.Any(c => c.CanFilter))
+        {
+            <GridFilterEditor TEntity="TEntity" Fields="@_visible.Where(c => c.CanFilter).ToArray()"
+                              Conditions="_conditions" ConditionsChanged="ApplyConditionsAsync"
+                              MatchAny="_matchAny" MatchAnyChanged="MatchAnyAsync" />
+        }
+        @if (_failed)
+        {
+            <div role="alert">Unable to load records. <button type="button" @onclick="RefreshAsync">Retry</button></div>
+        }
+        else if (_result is null)
+        {
+            <div role="status">@(LoadingContent ?? (builder => builder.AddContent(0, LoadingMessage)))</div>
+        }
+        else if (_result.Items.Count == 0)
+        {
+            <div role="status">@(EmptyContent ?? (builder => builder.AddContent(0, NoRecordsMessage)))</div>
+        }
+        else
+        {
+            @if (Selectable || _visible.Any(c => c.Sortable))
+            {
+                <div class="craft-grid-card-sort" aria-label="Card controls" role="group">
+                    @if (Selectable)
+                    {
+                        <label><input type="checkbox" checked="@_result.Items.All(row => _selected.Contains(Key(row)))"
+                                      @onchange="e => SelectAsync(_result.Items, e.Value is true)" /> Select page</label>
+                    }
+                    @foreach (CraftGridColumn<TEntity> column in _visible.Where(c => c.Sortable))
+                    {
+                        @SortButton(column)
+                    }
+                </div>
+            }
+            <div class="craft-grid-scroll" style="@ScrollStyle" tabindex="0" role="region" aria-label="@Title">
+                <table class="craft-table" aria-label="@Title">
+                    <thead>
+                        <tr>
+                            @if (Selectable)
+                            {
+                                <th scope="col">
+                                    <span class="craft-grid-label">Select</span>
+                                    <input type="checkbox" aria-label="Select page" checked="@_result.Items.All(row => _selected.Contains(Key(row)))"
+                                           @onchange="e => SelectAsync(_result.Items, e.Value is true)" />
+                                </th>
+                            }
+                            @if (RowDetails is not null)
+                            {
+                                <th scope="col">Details</th>
+                            }
+                            @foreach (CraftGridColumn<TEntity> column in _visible)
+                            {
+                                <th scope="col" aria-label="@column.Heading" style="@ColumnStyle(column)" aria-sort="@(SortState(column.Key) == "none" ? null : SortState(column.Key))">
+                                    @if (column.Sortable)
+                                    {
+                                        <span class="craft-grid-label">@column.Heading</span>
+                                        @SortButton(column)
+                                    }
+                                    else
+                                    {
+                                        @column.Heading
+                                    }
+                                </th>
+                            }
+                            @if (HasActions)
+                            {
+                                <th scope="col">Actions</th>
+                            }
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @if (Virtualize)
+                        {
+                            <Virtualize TItem="TEntity" Items="@((ICollection<TEntity>)_result.Items)" ItemSize="ItemSize"
+                                        SpacerElement="tr" ChildContent="Row" />
+                        }
+                        else
+                        {
+                            @foreach (TEntity row in _result.Items)
+                            {
+                                @Row(row)
+                            }
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+        @if (_result is not null)
+        {
+            <div class="craft-grid-footer">
+                @if (Selectable)
+                {
+                    <span role="status">@_selected.Count selected</span>
+                }
+                @if (EnablePagination)
+                {
+                    <label>Rows per page
+                        <select value="@PageSize" @onchange="e => ChangePageSizeAsync(int.Parse(e.Value!.ToString()!))">
+                            @foreach (int size in PageSizeOptions.Append(PageSize).Where(n => n > 0).Distinct().Order())
+                            {
+                                <option value="@size">@size</option>
+                            }
+                        </select>
+                    </label>
+                    <Craft.Blazor.Components.Pager Pagination="_result.Pagination" PageChanged="GoToPageAsync" />
+                }
+            </div>
+        }
+    </text>;
+
+    private string? ScrollStyle => Height is null && !Virtualize ? null
+        : StyleBuilder.Default("max-block-size", Height ?? "28rem").Build();
+
+    private static string ColumnStyle(CraftGridColumn<TEntity> column)
+        => StyleBuilder.Default("text-align", column.Align).AddStyle("width", column.Width ?? "", column.Width is not null).Build();
+
+    private RenderFragment SortButton(CraftGridColumn<TEntity> column) => @<button type="button"
+        @onclick="() => SortAsync(column.Key)">@column.Heading @(SortState(column.Key) switch
+        {
+            "ascending" => "↑",
+            "descending" => "↓",
+            _ => "↕"
+        })</button>;
+
+    private RenderFragment<TEntity> Row => row => @<text>
+        <tr @key="Key(row)" class="craft-grid-row" data-selected="@(_selected.Contains(Key(row)) ? "true" : null)">
+            @if (Selectable)
+            {
+                <td><label><input type="checkbox" aria-label="Select @RowName(row)" checked="@_selected.Contains(Key(row))"
+                           @onchange="e => SelectAsync([row], e.Value is true)" /> Select</label></td>
+            }
+            @if (RowDetails is not null)
+            {
+                <td><button type="button" aria-label="Details for @RowName(row)" aria-expanded="@(_expanded.Contains(Key(row)) ? "true" : "false")"
+                            @onclick="() => ToggleDetails(Key(row))">Details</button></td>
+            }
+            @foreach (CraftGridColumn<TEntity> column in _visible)
+            {
+                <td class="@(column.CardVisible ? null : "craft-grid-table-only")" data-card-field="@column.CardFieldType" style="text-align:@column.Align">
+                    <span class="craft-grid-label" aria-hidden="true">@column.Heading</span>
+                    @if (column.Template is not null)
+                    {
+                        @column.Template(row)
+                    }
+                    else
+                    {
+                        @column.Text(row)
+                    }
+                </td>
+            }
+            @if (HasActions)
+            {
+                <td>
+                    <div class="craft-grid-actions">
+                        @if (AllowView)
+                        {
+                            <button type="button" aria-label="View @RowName(row)" @onclick="() => OnView.InvokeAsync(row)">View</button>
+                        }
+                        @if (AllowEdit)
+                        {
+                            <button type="button" aria-label="Edit @RowName(row)" @onclick="() => OnEdit.InvokeAsync(row)">Edit</button>
+                        }
+                        @if (AllowDelete)
+                        {
+                            <button type="button" aria-label="Delete @RowName(row)" @onclick="() => OnDelete.InvokeAsync(row)">Delete</button>
+                        }
+                        @RowActions?.Invoke(row)
+                    </div>
+                </td>
+            }
+        </tr>
+        @if (RowDetails is not null && _expanded.Contains(Key(row)))
+        {
+            <tr><td colspan="@ColumnCount">@RowDetails(row)</td></tr>
+        }
+    </text>;
+}

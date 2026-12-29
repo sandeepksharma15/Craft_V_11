@@ -1,0 +1,53 @@
+@namespace Craft.Blazor.CSS
+@typeparam TItem
+@inherits CraftHierarchyBase<TItem>
+
+@RenderRoot("div", CssBuilder.Default("craft-tree-grid"), @<table>
+    <caption>@Label</caption>
+    <thead>
+        <tr>
+            <th scope="col">@NameHeading</th>
+            @foreach (string heading in Headings)
+            {
+                <th scope="col">@heading</th>
+            }
+        </tr>
+    </thead>
+    <tbody>
+        @foreach (Row row in Rows)
+        {
+            string name = ItemText(row.Item);
+            <tr @key="row.Key" data-level="@row.Level">
+                <th scope="row">
+                    <div class="craft-tree-cell" style="--craft-depth:@(row.Level - 1)">
+                        @if (row.Branch)
+                        {
+                            <button type="button" aria-label="@($"{(row.Expanded ? "Collapse" : "Expand")} {name}")"
+                                    aria-expanded="@(row.Expanded ? "true" : "false")" @onclick="() => ToggleAsync(row)">
+                                @(row.Expanded ? "−" : "+")
+                            </button>
+                        }
+                        else
+                        {
+                            <span aria-hidden="true">·</span>
+                        }
+                        <button type="button" aria-pressed="@(Selected(row) ? "true" : "false")" @onclick="() => SelectAsync(row)">@name</button>
+                    </div>
+                </th>
+                @Cells(row.Item)
+            </tr>
+        }
+        @if (Rows.Count == 0)
+        {
+            <tr><td colspan="@(Headings.Count + 1)">@EmptyText</td></tr>
+        }
+    </tbody>
+</table>)
+
+@code {
+    [Parameter] public string NameHeading { get; set; } = "Name";
+    [Parameter, EditorRequired] public IReadOnlyList<string> Headings { get; set; } = [];
+    [Parameter, EditorRequired] public RenderFragment<TItem> Cells { get; set; } = default!;
+
+    protected override string Behavior => string.Empty;
+}

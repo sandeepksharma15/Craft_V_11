@@ -24,6 +24,9 @@ public abstract class CraftNavigationBase : CraftComponentBase, IAsyncDisposable
     {
         try
         {
+            if (string.IsNullOrEmpty(Behavior))
+                return;
+
             if (firstRender)
             {
                 await using IJSObjectReference module = await JS.InvokeAsync<IJSObjectReference>(

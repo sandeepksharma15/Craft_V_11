@@ -42,7 +42,7 @@ public abstract class CraftHierarchyBase<TItem> : CraftNavigationBase
         Rows.Clear();
         HashSet<string> seen = [];
         AddRows(Items, 1, seen);
-        TabStop = seen.Contains(_selected!) ? _selected : Rows.FirstOrDefault()?.Key;
+        TabStop = _selected is not null && seen.Contains(_selected) ? _selected : Rows.FirstOrDefault()?.Key;
     }
 
     private void AddRows(IReadOnlyList<TItem> items, int level, HashSet<string> seen)

@@ -31,9 +31,6 @@ export function attach(root, behavior, receiver) {
     const controller = { dispose: () => lifetime.abort() };
 
     if (behavior === "tree") {
-        listen(root, "focusin", event => {
-            for (const item of root.children) item.tabIndex = item === event.target ? 0 : -1;
-        });
         listen(root, "keydown", event => {
             const item = event.target;
             const rows = [...root.children];

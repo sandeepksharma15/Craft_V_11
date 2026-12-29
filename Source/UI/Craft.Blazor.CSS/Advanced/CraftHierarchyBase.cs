@@ -21,7 +21,7 @@ public abstract class CraftHierarchyBase<TItem> : CraftNavigationBase
     [Parameter] public string EmptyText { get; set; } = "No items";
 
     protected List<Row> Rows { get; } = [];
-    protected string? TabStop { get; private set; }
+    protected string? TabStop { get; set; }
     protected bool Selected(Row row) => row.Key == _selected;
 
     public override Task SetParametersAsync(ParameterView parameters)

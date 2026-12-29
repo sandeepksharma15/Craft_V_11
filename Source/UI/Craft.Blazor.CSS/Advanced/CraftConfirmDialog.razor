@@ -3,7 +3,7 @@
 
 @RenderRoot("div", CssBuilder.Default("craft-overlay"), @<text>
     <button type="button" class="craft-button" aria-haspopup="dialog" aria-controls="@(RootId + "-panel")"
-            aria-expanded="false" disabled="@(_busy || Disabled)">@Label</button>
+            aria-expanded="false" disabled="@Disabled">@Label</button>
     <dialog id="@(RootId + "-panel")" class="craft-dialog" aria-labelledby="@(RootId + "-title")"
             aria-describedby="@(RootId + "-message")">
         <div class="craft-l-stack">

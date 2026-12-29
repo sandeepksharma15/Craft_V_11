@@ -70,7 +70,7 @@
         (FieldIdentifier Field, string Message)? next = Error is string error
             ? (FieldIdentifier.Create(Start is null ? StartExpression : EndExpression), error) : null;
 
-        if (_previous == next)
+        if (Nullable.Equals(_previous, next))
             return;
 
         _previous = next;

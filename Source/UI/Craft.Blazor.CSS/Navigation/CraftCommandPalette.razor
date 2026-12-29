@@ -41,7 +41,7 @@
         _running = true;
         try
         {
-            await command.Execute();
+            await command.Execute.InvokeAsync();
         }
         finally
         {

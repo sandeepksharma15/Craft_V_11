@@ -101,3 +101,29 @@ See the [equipment sample](../../../Samples/Craft.CSS.Showcase/ManagementDemo.ra
 - **Arrange columns.** Enable `AllowColumnLayout`. In View settings use Earlier and Later, adjust the width slider by pointer or keyboard, and choose how many leading data columns stay visible. This mode uses pixel widths from 100 to 600, defaulting to 180. Leave enough room to see unfrozen columns. Card view ignores fixed widths and sticky positioning. Set `PreferenceKey` to include order, widths and frozen count in Save view.
 - **Summarize rows.** Set `Groupable` on property columns and supply a `Summary` fragment such as `<Summary>@context.Sum(row => row.Units) units</Summary>`. Each group header receives its own members. The footer receives the loaded page, or all filtered local rows when pagination is disabled. Collapsing groups keeps their values in the totals. Grouping is unavailable with virtual rows.
 - **Scroll a remote dataset.** Use `ItemsProvider`, `ItemKey`, `Virtualize`, `EnablePagination="false"` and a bounded `InitialPageSize`. Use fixed-height rows, set `Height` and tune `ItemSize` in pixels. Return consistently ordered, complete pages and the filtered count, honoring cancellation. The grid loads page one and fetches pages intersecting each requested window. Changing totals or incomplete pages trigger a retry prompt. Render server totals separately. Page selection and current-page export require pagination. Virtual rows exclude inline editors and row details.
+
+## Input and productivity components
+
+The [trip briefing sample](../../../Samples/Craft.CSS.Showcase/ProductivityDemo.razor) at `/productivity` combines these controls in an interactive Blazor page. Use an EditForm with DataAnnotationsValidator, model annotations and `@bind-Value` for validation. Recheck values and permissions on the server.
+
+| Control | Usage and behavior |
+| --- | --- |
+| CraftMultiSelect&lt;TItem&gt; | Bind a `TItem[]` and pass `Items`. Search uses the displayed `ItemText` and preserves hidden selections. Equality follows the default comparer. `IsDisabled` locks options even when clearing. Use MinLength on a non-null array for a minimum count. |
+| CraftMaskedInput | Set `Mask="AA-####"`. Each A accepts one ASCII letter, # a digit and * either. Other characters are separators. Raw and formatted text are accepted on change. Incomplete values cause parsing errors and leave the last valid value intact. Use Required on the string property to disallow empty values. |
+| CraftDateTimePicker | Bind a DateTime or nullable DateTime. The native datetime-local field represents wall-clock time. Resolve a time zone in the application when converting to an instant. |
+| CraftRichTextEditor | Bind a `CraftTextRun[]`. Select text and apply bold, italic, underline or clear formatting. Pasting inserts plain text. The editor accepts up to 24 KiB of UTF-8 JSON per document to fit the default server interop limit. Over-limit edits revert. |
+| CraftRichText | Pass the runs via `Value` for an encoded, read-only preview. Store the text and formatting flags. No HTML parser is needed. |
+| CraftFileUpload | Supply a label, a maximum byte count and an asynchronous `OpenDestination` callback returning a new writable stream per attempt. The component owns and disposes that stream. It copies one browser file in 32 KiB chunks, reports bytes written and supports cancellation and retry. |
+| CraftCommandPalette | Supply a list of `CraftCommand` records with labels, EventCallbacks, optional keywords and disabled states. Search, use arrow keys and Enter, or dismiss with Escape. Create callbacks with `EventCallback.Factory.Create(this, handler)` so owner state refreshes. |
+| CraftShortcutScope | Wrap buttons declaring `aria-keyshortcuts` or a palette with `Shortcut`. Default scope requires focus inside the wrapper. Use `Global` for document-wide activation. Native text entry and editable surfaces retain their own shortcuts. Use a modifier and a key, with spaces between alternatives. |
+
+```razor
+<CraftShortcutScope Global>
+    <CraftCommandPalette Commands="_commands" Shortcut="Control+k Meta+k" />
+    <CraftButton aria-keyshortcuts="Alt+p" OnClick="TogglePreview">Preview</CraftButton>
+</CraftShortcutScope>
+```
+
+For uploads, treat client filenames, file sizes, MIME types and `Accept` as untrusted. Generate storage keys on the server, enforce quotas and inspect content before publication. Use a staging destination that cleans up partial writes on cancellation or failure. Finalize storage in `OnUploaded` after successful transfer and stream disposal. Make retries idempotent. The sample uses Stream.Null and stores nothing.
+
+The editor and palette require interactive rendering and the packaged JavaScript modules. The CSS variables `--craft-choice-height` and `--craft-editor-height` control the maximum list height and minimum editor height.

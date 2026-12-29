@@ -17,6 +17,7 @@
              aria-describedby="@Description" aria-invalid="@(Errors?.Any() == true ? "true" : null)"
              aria-required="@(Required ? "true" : null)" aria-readonly="@(ReadOnly ? "true" : null)"
              aria-disabled="@(Disabled ? "true" : null)" contenteditable="@(Locked ? "false" : "true")" tabindex="@(Disabled ? -1 : 0)"></div>
+        <span class="craft-error" role="alert" hidden>@LimitMessage</span>
     </text>)
     <FieldMessages ControlId="@ControlId" HelpText="@HelpText" Errors="@Errors" />
 </div>
@@ -26,6 +27,8 @@
     private IJSObjectReference? _editor;
     private CraftTextRun[]? _rendered;
     private bool _disposed;
+
+    [Parameter] public string LimitMessage { get; set; } = "The formatted note is too large. The last change was undone.";
 
     protected override bool RequiresElementReference => true;
     private string Description => string.Join(' ', new[]
@@ -60,7 +63,7 @@
             if (_editor is not null && (_rendered is null || !_rendered.SequenceEqual(runs)))
             {
                 _rendered = runs;
-                await _editor.InvokeVoidAsync("render", runs);
+                await _editor.InvokeVoidAsync("render", (object)runs);
             }
         }
         catch (JSDisconnectedException) { }

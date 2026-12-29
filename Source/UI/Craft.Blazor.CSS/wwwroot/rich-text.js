@@ -27,7 +27,21 @@ export function attachEditor(root, receiver) {
     const editor = root.querySelector("[role=textbox]");
     const lifetime = new AbortController();
     const on = (node, event, handler) => node.addEventListener(event, handler, { signal: lifetime.signal });
-    const notify = () => receiver.invokeMethodAsync("UpdateAsync", readRuns(editor));
+    const warning = root.querySelector("[role=alert]");
+    let accepted = [];
+    const notify = () => {
+        const runs = readRuns(editor);
+        // Leave room for the interop envelope within the default Blazor Server message limit.
+        if (new TextEncoder().encode(JSON.stringify(runs)).length > 24576) {
+            warning.hidden = false;
+            render(accepted);
+            saved = null;
+            return;
+        }
+        warning.hidden = true;
+        accepted = runs;
+        receiver.invokeMethodAsync("UpdateAsync", runs);
+    };
     const render = runs => {
         editor.replaceChildren(...runs.filter(run => run.text).map(run => {
             const span = document.createElement("span");
@@ -131,5 +145,13 @@ export function attachEditor(root, receiver) {
         on(button, "mousedown", event => event.preventDefault());
         on(button, "click", () => format(button.dataset.format));
     }
-    return { render: runs => { saved = null; render(runs); }, dispose: () => lifetime.abort() };
+    return {
+        render: runs => {
+            accepted = runs;
+            warning.hidden = true;
+            saved = null;
+            render(runs);
+        },
+        dispose: () => lifetime.abort()
+    };
 }

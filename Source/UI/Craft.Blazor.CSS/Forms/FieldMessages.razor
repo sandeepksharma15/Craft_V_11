@@ -1,0 +1,20 @@
+@namespace Craft.Blazor.CSS
+@if (!string.IsNullOrWhiteSpace(HelpText))
+{
+    <div class="craft-help" id="@(ControlId + "-help")">@HelpText</div>
+}
+@if (Errors?.Any() == true)
+{
+    <div class="craft-error" id="@(ControlId + "-errors")" role="alert">
+        @foreach (string message in Errors)
+        {
+            <div>@message</div>
+        }
+    </div>
+}
+
+@code {
+    [Parameter] public string ControlId { get; set; } = string.Empty;
+    [Parameter] public string? HelpText { get; set; }
+    [Parameter] public IEnumerable<string>? Errors { get; set; }
+}

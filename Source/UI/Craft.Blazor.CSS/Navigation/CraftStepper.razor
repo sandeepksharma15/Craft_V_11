@@ -1,0 +1,45 @@
+@namespace Craft.Blazor.CSS
+@inherits CraftComponentBase
+
+@RenderRoot("nav", default, @<ol class="craft-stepper">
+    @for (int i = 0; i < Steps.Count; i++)
+    {
+        int index = i;
+        <li>
+            <button type="button" aria-current="@(index == Current ? "step" : null)"
+                    disabled="@(Linear && index > Current + 1)"
+                    @onclick="() => SelectAsync(index)">@Steps[index]</button>
+        </li>
+    }
+</ol>)
+
+@code {
+    [Parameter] public string Label { get; set; } = "Progress";
+    [Parameter, EditorRequired] public IReadOnlyList<string> Steps { get; set; } = [];
+    [Parameter] public int SelectedIndex { get; set; }
+    [Parameter] public EventCallback<int> SelectedIndexChanged { get; set; }
+    [Parameter] public bool Linear { get; set; }
+    private int Current { get; set; }
+
+    protected override void ConfigureRootAttributes(Dictionary<string, object> attributes)
+        => attributes["aria-label"] = Label;
+
+    public override Task SetParametersAsync(ParameterView parameters)
+    {
+        if (parameters.TryGetValue(nameof(SelectedIndex), out int index))
+            Current = index;
+
+        return base.SetParametersAsync(parameters);
+    }
+
+    protected override void OnParametersSet() => Current = Math.Clamp(Current, 0, Math.Max(0, Steps.Count - 1));
+
+    private async Task SelectAsync(int index)
+    {
+        if (index == Current || (Linear && index > Current + 1))
+            return;
+
+        Current = index;
+        await SelectedIndexChanged.InvokeAsync(index);
+    }
+}

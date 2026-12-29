@@ -1,0 +1,11 @@
+@inherits CraftComponentBase
+
+@RenderRoot(Tag, CssBuilder.Default(TextClass), ChildContent)
+
+@code {
+    [Parameter] public CraftTextVariant Variant { get; set; }
+    [Parameter] public bool Inline { get; set; }
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+    private string Tag => Variant == CraftTextVariant.Code ? "code" : Inline ? "span" : "p";
+    private string TextClass => Variant == CraftTextVariant.Body ? "craft-text" : $"craft-{Variant.ToString().ToLowerInvariant()}";
+}

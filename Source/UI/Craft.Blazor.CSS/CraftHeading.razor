@@ -1,0 +1,11 @@
+@inherits CraftComponentBase
+
+@RenderRoot(Tag, CssBuilder.Default(Display ? "craft-display" : "craft-heading"), ChildContent)
+
+@code {
+    [Parameter] public int Level { get; set; } = 2;
+    [Parameter] public bool Display { get; set; }
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    private string Tag => Level is >= 1 and <= 6 ? $"h{Level}" : throw new ArgumentOutOfRangeException(nameof(Level));
+}

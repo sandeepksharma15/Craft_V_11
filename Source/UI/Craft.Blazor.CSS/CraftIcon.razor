@@ -1,0 +1,17 @@
+@inherits CraftGraphicBase
+
+@RenderRoot("svg", CssBuilder.Default("craft-icon"), ChildContent, IconStyles)
+
+@code {
+    [Parameter] public string? Size { get; set; }
+    [Parameter] public string ViewBox { get; set; } = "0 0 24 24";
+
+    private StyleBuilder IconStyles => string.IsNullOrWhiteSpace(Size) ? default : StyleBuilder.Default("font-size", Size);
+
+    protected override void ConfigureRootAttributes(Dictionary<string, object> attributes)
+    {
+        base.ConfigureRootAttributes(attributes);
+        attributes["viewBox"] = ViewBox;
+        attributes["focusable"] = "false";
+    }
+}

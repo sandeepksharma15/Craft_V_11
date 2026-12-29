@@ -1,0 +1,27 @@
+@namespace Craft.Blazor.CSS
+@inherits CraftInputBase<string?>
+
+@RenderField(@<text>
+    <InputText @ref="_input" @key="@((Context, Field))" AdditionalAttributes="InputAttributes()"
+               Value="@Value" ValueChanged="Change" ValueExpression="Binding" DisplayName="@Label" />
+    <datalist id="@(ControlId + "-options")">
+        @foreach (string item in Items)
+        {
+            <option value="@item"></option>
+        }
+    </datalist>
+</text>)
+
+@code {
+    private InputText? _input;
+
+    [Parameter, EditorRequired] public IEnumerable<string> Items { get; set; } = [];
+    protected override bool SupportsReadOnly => true;
+    public override ElementReference Element => CaptureElementReference ? _input?.Element ?? default : default;
+
+    protected override void ConfigureRootAttributes(Dictionary<string, object> attributes)
+    {
+        base.ConfigureRootAttributes(attributes);
+        attributes["list"] = $"{ControlId}-options";
+    }
+}

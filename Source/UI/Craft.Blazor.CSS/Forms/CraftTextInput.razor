@@ -1,0 +1,12 @@
+@namespace Craft.Blazor.CSS
+@inherits CraftInputBase<string?>
+
+@RenderField(@<InputText @ref="_input" @key="@((Context, Field))" AdditionalAttributes="InputAttributes()"
+    Value="@Value" ValueChanged="Change" ValueExpression="Binding" DisplayName="@Label" />)
+
+@code {
+    private InputText? _input;
+
+    protected override bool SupportsReadOnly => true;
+    public override ElementReference Element => CaptureElementReference ? _input?.Element ?? default : default;
+}

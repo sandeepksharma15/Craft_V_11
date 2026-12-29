@@ -1,0 +1,16 @@
+@namespace Craft.Blazor.CSS
+@inherits CraftComponentBase
+
+@RenderRoot("div", CssBuilder.Default("craft-button-group"), ChildContent)
+
+@code {
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    [Parameter] public string Label { get; set; } = "Options";
+
+    protected override void ConfigureRootAttributes(Dictionary<string, object> attributes)
+    {
+        attributes["role"] = "group";
+        attributes["aria-label"] = Label;
+    }
+}

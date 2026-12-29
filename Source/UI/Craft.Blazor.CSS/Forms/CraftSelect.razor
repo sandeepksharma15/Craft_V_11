@@ -1,0 +1,13 @@
+@namespace Craft.Blazor.CSS
+@typeparam TValue
+@inherits CraftInputBase<TValue>
+
+@RenderField(@<InputSelect TValue="TValue" @ref="_input" @key="@((Context, Field))" AdditionalAttributes="InputAttributes()"
+    Value="@Value" ValueChanged="Change" ValueExpression="Binding" DisplayName="@Label">@ChildContent</InputSelect>)
+
+@code {
+    private InputSelect<TValue>? _input;
+
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+    public override ElementReference Element => CaptureElementReference ? _input?.Element ?? default : default;
+}

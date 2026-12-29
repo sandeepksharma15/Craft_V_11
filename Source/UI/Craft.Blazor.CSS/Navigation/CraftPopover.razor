@@ -1,0 +1,39 @@
+@namespace Craft.Blazor.CSS
+@inherits CraftDisclosureBase
+
+@RenderRoot("div", CssBuilder.Default("craft-overlay"), @<text>
+    <button type="button" class="craft-button" aria-haspopup="@(IsMenu ? "menu" : "dialog")"
+            aria-controls="@PanelId" aria-expanded="false">@Label</button>
+    @if (Modal)
+    {
+        <dialog id="@PanelId" class="@PanelClass" aria-labelledby="@TitleId">@Content</dialog>
+    }
+    else if (IsMenu)
+    {
+        <div popover="auto" role="menu" id="@PanelId" class="craft-popover craft-menu" aria-label="@Label">
+            @ChildContent
+        </div>
+    }
+    else
+    {
+        <div popover="auto" role="dialog" id="@PanelId" class="@PanelClass" aria-labelledby="@TitleId">@Content</div>
+    }
+</text>)
+
+@code {
+    [Parameter, EditorRequired] public string Label { get; set; } = string.Empty;
+    [Parameter] public string? Title { get; set; }
+    [Parameter] public string CloseLabel { get; set; } = "Close";
+    protected override string Behavior => "popover";
+    protected virtual bool Modal => false;
+    protected virtual bool IsMenu => false;
+    protected virtual string PanelClass => "craft-popover";
+    private string PanelId => $"{RootId}-panel";
+    private string TitleId => $"{RootId}-title";
+
+    private RenderFragment Content => @<div class="craft-l-stack">
+        <h2 class="craft-heading" id="@TitleId">@(Title ?? Label)</h2>
+        @ChildContent
+        <button type="button" class="craft-button craft-button--secondary" data-craft-dismiss>@CloseLabel</button>
+    </div>;
+}

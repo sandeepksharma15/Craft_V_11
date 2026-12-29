@@ -16,7 +16,7 @@ public abstract class CraftComponentBase : ComponentBase
     [Parameter] public string? PreventDefault { get; set; }
     [Parameter] public string? StopPropagation { get; set; }
     [Parameter(CaptureUnmatchedValues = true)] public IReadOnlyDictionary<string, object>? Attributes { get; set; }
-    public ElementReference Element => CaptureElementReference ? _element : default;
+    public virtual ElementReference Element => CaptureElementReference ? _element : default;
 
     [Parameter] public EventCallback<MouseEventArgs> OnClick { get; set; }
     [Parameter] public EventCallback<MouseEventArgs> OnDoubleClick { get; set; }
@@ -44,8 +44,53 @@ public abstract class CraftComponentBase : ComponentBase
 
     protected virtual void ConfigureRootAttributes(Dictionary<string, object> attributes) { }
 
+    protected virtual bool RequiresElementReference => false;
+    protected ElementReference RootElement => _element;
+
     protected RenderFragment RenderRoot(string tag, CssBuilder classes, RenderFragment? content,
         StyleBuilder styles = default) => builder =>
+    {
+        Dictionary<string, object> root = BuildRootAttributes(classes, styles);
+        builder.OpenElement(0, tag);
+        builder.AddMultipleAttributes(1, root);
+
+        if (PreventDefault is { } prevent)
+            builder.AddEventPreventDefaultAttribute(2, EventName(prevent), true);
+
+        if (StopPropagation is { } stop)
+            builder.AddEventStopPropagationAttribute(3, EventName(stop), true);
+
+        _captureRegistered |= CaptureElementReference || RequiresElementReference;
+
+        if (_captureRegistered)
+            builder.AddElementReferenceCapture(4, element => _element = element);
+
+        builder.AddContent(5, content);
+        builder.CloseElement();
+    };
+
+    protected Dictionary<string, object> BuildNativeAttributes(CssBuilder classes)
+    {
+        Dictionary<string, object> root = BuildRootAttributes(classes, default);
+        if (PreventDefault is { } prevent)
+            root[$"__internal_preventDefault_{EventName(prevent)}"] = true;
+
+        if (StopPropagation is { } stop)
+            root[$"__internal_stopPropagation_{EventName(stop)}"] = true;
+
+        return root;
+    }
+
+    private static string EventName(string name)
+    {
+        if (name.Length < 3 || !name.StartsWith("on", StringComparison.Ordinal)
+            || name.Any(c => !char.IsAsciiLetterLower(c) && !char.IsAsciiDigit(c)))
+            throw new ArgumentException("Use a native event name such as onclick.", nameof(name));
+
+        return name;
+    }
+
+    private Dictionary<string, object> BuildRootAttributes(CssBuilder classes, StyleBuilder styles)
     {
         Dictionary<string, object> root = new(StringComparer.OrdinalIgnoreCase);
 
@@ -94,23 +139,8 @@ public abstract class CraftComponentBase : ComponentBase
         AddHandler(root, "onfocusout", OnFocusOut);
 
         ConfigureRootAttributes(root);
-        builder.OpenElement(0, tag);
-        builder.AddMultipleAttributes(1, root);
-
-        if (PreventDefault is { } prevent)
-            builder.AddEventPreventDefaultAttribute(2, prevent, true);
-
-        if (StopPropagation is { } stop)
-            builder.AddEventStopPropagationAttribute(3, stop, true);
-
-        _captureRegistered |= CaptureElementReference;
-
-        if (_captureRegistered)
-            builder.AddElementReferenceCapture(4, element => _element = element);
-
-        builder.AddContent(5, content);
-        builder.CloseElement();
-    };
+        return root;
+    }
 
     private static void AddHandler<T>(Dictionary<string, object> root, string name, EventCallback<T> callback)
     {

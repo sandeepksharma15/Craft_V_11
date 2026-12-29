@@ -1,0 +1,8 @@
+@namespace Craft.Blazor.CSS
+@inherits CraftComponentBase
+
+@RenderRoot("div", CssBuilder.Default("craft-dashboard"), ChildContent)
+
+@code {
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+}

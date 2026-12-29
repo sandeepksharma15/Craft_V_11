@@ -1,0 +1,23 @@
+@namespace Craft.Blazor.CSS
+@typeparam TValue
+@inherits CraftInputBase<TValue>
+
+@RenderRoot("fieldset", CssBuilder.Default("craft-fieldset craft-field").AddClass(FieldClass ?? string.Empty), @<text>
+    <legend class="craft-label">@Label</legend>
+    <InputRadioGroup TValue="TValue" @key="@((Context, Field))" Name="@Name" Value="@Value" ValueChanged="Change"
+                     ValueExpression="Binding" DisplayName="@Label">
+        <CascadingValue Name="CraftRadioRequired" Value="Required">@ChildContent</CascadingValue>
+    </InputRadioGroup>
+    <FieldMessages ControlId="@ControlId" HelpText="@HelpText" Errors="@Errors" />
+</text>)
+
+@code {
+    [Parameter] public string? Name { get; set; }
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    protected override void ConfigureRootAttributes(Dictionary<string, object> attributes)
+    {
+        base.ConfigureRootAttributes(attributes);
+        attributes.Remove("required");
+    }
+}

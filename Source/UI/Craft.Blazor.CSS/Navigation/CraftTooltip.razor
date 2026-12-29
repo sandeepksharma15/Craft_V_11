@@ -1,0 +1,13 @@
+@namespace Craft.Blazor.CSS
+@inherits CraftNavigationBase
+
+@RenderRoot("span", CssBuilder.Default("craft-tooltip"), @<text>
+    <button type="button" class="craft-button craft-button--secondary" aria-describedby="@(RootId + "-tip")">@ChildContent</button>
+    <span role="tooltip" id="@(RootId + "-tip")">@Text</span>
+</text>)
+
+@code {
+    [Parameter, EditorRequired] public string Text { get; set; } = string.Empty;
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+    protected override string Behavior => "tooltip";
+}

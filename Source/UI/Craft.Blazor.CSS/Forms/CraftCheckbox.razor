@@ -1,0 +1,13 @@
+@namespace Craft.Blazor.CSS
+@inherits CraftInputBase<bool>
+
+@RenderField(@<InputCheckbox @ref="_input" @key="@((Context, Field))" AdditionalAttributes="InputAttributes()"
+    Value="@Value" ValueChanged="Change" ValueExpression="Binding" DisplayName="@Label" />)
+
+@code {
+    private InputCheckbox? _input;
+
+    protected override bool Check => true;
+    protected override string InputClass => string.Empty;
+    public override ElementReference Element => CaptureElementReference ? _input?.Element ?? default : default;
+}

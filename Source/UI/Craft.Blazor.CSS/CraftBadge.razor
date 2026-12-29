@@ -1,0 +1,8 @@
+@inherits CraftComponentBase
+
+@RenderRoot("span", CssBuilder.Default("craft-badge").AddClass($"craft-badge--{Tone.ToString().ToLowerInvariant()}", Tone != CraftTone.Info), ChildContent)
+
+@code {
+    [Parameter] public CraftTone Tone { get; set; }
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+}

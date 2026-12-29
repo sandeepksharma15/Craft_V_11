@@ -116,8 +116,17 @@ public partial class CraftGrid<TEntity> where TEntity : class
         if (OnBatch.HasDelegate && (!Selectable || ItemKey is null))
             throw new InvalidOperationException("Batch actions require Selectable and ItemKey.");
 
-        if (Provider is not null && !EnablePagination)
-            throw new InvalidOperationException("Providers require bounded paging.");
+        if (Provider is not null && !EnablePagination && !Virtualize)
+            throw new InvalidOperationException("Providers require paging or virtualization.");
+
+        if (RemoteScroll && ItemKey is null)
+            throw new InvalidOperationException("Provide a stable ItemKey for remote scrolling.");
+
+        if (RemoteScroll && Summary is not null)
+            throw new InvalidOperationException("Remote scrolling requires server-side totals outside the grid.");
+
+        if (RemoteScroll && _scope == ExportScope.Page)
+            _scope = ExportScope.All;
 
         if (EditFields is null)
             CancelEdit();
@@ -202,9 +211,9 @@ public partial class CraftGrid<TEntity> where TEntity : class
             .OrderBy(c => c.SortOrder)
             .Select(c => new GridSort(c.Key, c.DefaultSort == GridSortDirection.Descending))];
 
-        int size = EnablePagination ? PageSize : Math.Max(1, Items!.Count);
+        int size = EnablePagination || RemoteScroll ? PageSize : Math.Max(1, Items!.Count);
         return new GridRequest(EnablePagination ? CurrentPage : 1, size, _search,
-            _visible.Where(c => c.Searchable).Select(c => c.Key).ToArray(),
+            _columns.Where(c => _visible.Contains(c) && c.Searchable).Select(c => c.Key).ToArray(),
             new Dictionary<string, string>(_filters), order) { Conditions = _conditions, MatchAny = _matchAny };
     }
 

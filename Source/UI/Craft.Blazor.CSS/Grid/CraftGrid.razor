@@ -74,7 +74,10 @@
                     <label>Export rows
                         <select @bind="_scope" disabled="@(_exporting is not null)">
                             <option value="All">All matching</option>
-                            <option value="Page">Current page</option>
+                            @if (!RemoteScroll)
+                            {
+                                <option value="Page">Current page</option>
+                            }
                             @if (Selectable)
                             {
                                 <option value="Selected">Selected matching</option>
@@ -172,10 +175,10 @@
         }
         else
         {
-            @if (Selectable || _visible.Any(c => c.Sortable))
+            @if ((Selectable && !RemoteScroll) || _visible.Any(c => c.Sortable))
             {
                 <div class="craft-grid-card-sort" aria-label="Card controls" role="group">
-                    @if (Selectable)
+                    @if (Selectable && !RemoteScroll)
                     {
                         <label><input type="checkbox" checked="@_result.Items.All(row => _selected.Contains(Key(row)))"
                                       @onchange="e => SelectAsync(_result.Items, e.Value is true)" /> Select page</label>
@@ -193,9 +196,16 @@
                             @if (Selectable)
                             {
                                 <th scope="col">
-                                    <span class="craft-grid-label">Select</span>
-                                    <input type="checkbox" aria-label="Select page" checked="@_result.Items.All(row => _selected.Contains(Key(row)))"
-                                           @onchange="e => SelectAsync(_result.Items, e.Value is true)" />
+                                    @if (RemoteScroll)
+                                    {
+                                        <span>Select</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="craft-grid-label">Select</span>
+                                        <input type="checkbox" aria-label="Select page" checked="@_result.Items.All(row => _selected.Contains(Key(row)))"
+                                               @onchange="e => SelectAsync(_result.Items, e.Value is true)" />
+                                    }
                                 </th>
                             }
                             @if (RowDetails is not null)
@@ -223,7 +233,12 @@
                         </tr>
                     </thead>
                     <tbody>
-                        @if (Virtualize)
+                        @if (RemoteScroll)
+                        {
+                            <Virtualize @key="_result" TItem="TEntity" ItemsProvider="FetchWindowAsync" ItemComparer="RowComparer" ItemSize="ItemSize"
+                                        SpacerElement="tr" ChildContent="Row" />
+                        }
+                        else if (Virtualize)
                         {
                             <Virtualize TItem="TEntity" Items="@((ICollection<TEntity>)_result.Items)" ItemSize="ItemSize"
                                         SpacerElement="tr" ChildContent="Row" />
@@ -269,6 +284,10 @@
                 @if (Selectable)
                 {
                     <span role="status">@_selected.Count selected</span>
+                }
+                @if (RemoteScroll)
+                {
+                    <span role="status">@TotalCount records</span>
                 }
                 @if (Summary is not null && _result.Items.Count > 0)
                 {

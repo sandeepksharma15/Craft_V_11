@@ -1,0 +1,44 @@
+@layer craft.patterns {
+    .craft-toolbar { gap: var(--craft-toolbar-gap); }
+    .craft-shell { container: craft-shell / inline-size; min-block-size: 100vh; }
+    .craft-shell__bar, .craft-page__heading {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 1rem;
+    }
+    .craft-shell__bar { color: var(--craft-color-on-shell); background: var(--craft-color-shell); padding: var(--craft-shell-padding) clamp(1rem, 3cqi, 3rem); }
+    .craft-shell__brand { font-size: 1.2rem; font-weight: 700; letter-spacing: -.02em; }
+    .craft-shell__layout { display: grid; grid-template-columns: minmax(0, 1fr); }
+    .craft-shell__layout > main { padding: clamp(.75rem, 2.5cqi, 2.25rem); min-inline-size: 0; }
+    .craft-shell__nav {
+        display: flex;
+        flex-wrap: wrap;
+        padding: .75rem;
+        gap: .45rem;
+        background: var(--craft-color-surface);
+        border-block-end: 1px solid var(--craft-color-border);
+    }
+    .craft-shell__nav > :is(a,button) { text-decoration: none; padding: .65rem .85rem; color: var(--craft-color-text); border-radius: var(--craft-control-radius); }
+    .craft-shell__nav > :is(:hover,[aria-current=page]) { background: var(--craft-color-selection); font-weight: 600; }
+    @container craft-shell (inline-size >= 68rem) {
+        .craft-shell__layout:has(> nav) { grid-template-columns: var(--craft-sidebar-width, 14rem) minmax(0, 1fr); }
+        .craft-shell__nav { flex-direction: column; padding: 1.3rem .85rem; border-inline-end: 1px solid var(--craft-color-border); min-height: calc(100vh - 5rem); }
+    }
+    .craft-page { gap: 1.4rem; max-width: var(--craft-page-max, 94rem); margin-inline: auto; }
+    .craft-page__heading p { margin-block-start: .3rem; }
+    .craft-dashboard { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--craft-metric-min, 12rem)), 1fr)); gap: 1rem; }
+    .craft-metric dt { font-size: var(--craft-text-sm); font-weight: 600; color: var(--craft-color-muted); }
+    .craft-metric dd:first-of-type { font-size: 1.85rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+    .craft-master-detail { container: craft-split / inline-size; }
+    .craft-master-detail__layout { display: grid; gap: 1rem; grid-template-columns: minmax(0, 1fr); align-items: start; }
+    .craft-master-detail__detail { min-inline-size: 0; scroll-margin: 1rem; }
+    @container craft-split (inline-size >= 60rem) {
+        .craft-master-detail__layout { grid-template-columns: minmax(0, 1fr) var(--craft-detail-width, 22rem); }
+    }
+    .craft-editor__fields { margin: 0; padding: 0; border: 0; min-inline-size: 0; }
+    .craft-editor__fields legend { font-size: 1.25rem; padding: 0 0 .75rem; }
+    .craft-editor__fields .craft-stepper { color: var(--craft-color-muted); font-size: var(--craft-text-sm); }
+    .craft-editor__fields .validation-errors { margin: 0; }
+}

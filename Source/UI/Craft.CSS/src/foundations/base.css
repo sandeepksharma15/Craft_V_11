@@ -1,0 +1,31 @@
+@layer craft.foundations {
+    :where(.craft, .craft *, .craft *::before, .craft *::after) { box-sizing: border-box; }
+    .craft {
+        color-scheme: light dark;
+        font: var(--craft-font-size-base)/var(--craft-line-height) var(--craft-font-family);
+        color: var(--craft-color-text);
+        background: var(--craft-color-canvas);
+        overflow-wrap: anywhere;
+    }
+    [data-craft-theme=dark] { color-scheme: dark; }
+    [data-craft-theme=light] { color-scheme: light; }
+    [data-craft-density=compact] { --craft-control-height: 2.25rem; --craft-space-unit: .2rem; }
+    [data-craft-density=comfortable] { --craft-control-height: 3rem; --craft-space-unit: .3rem; }
+    [data-craft-contrast=high] { --craft-color-border: currentColor; --craft-color-muted: var(--craft-color-text); }
+    .craft :where(h1,h2,h3,h4,h5,h6,p,dl,dd) { margin: 0; }
+    .craft :where(input,button,textarea,select) { font: inherit; color: inherit; accent-color: var(--craft-color-primary); }
+    .craft :where(button:enabled,summary) { cursor: pointer; }
+    .craft :focus-visible { outline: var(--craft-focus-width) solid var(--craft-color-focus); outline-offset: var(--craft-focus-offset); }
+    .craft-link, .craft :where(a) { color: var(--craft-color-link); text-underline-offset: .2em; }
+    .craft-heading, .craft-display { line-height: 1.2; letter-spacing: -.025em; font-weight: var(--craft-font-weight-bold); }
+    .craft-heading { font-size: clamp(1.3rem, 1rem + 2cqi, 2rem); }
+    .craft-display { font-size: clamp(1.75rem, 1rem + 5cqi, 3.75rem); }
+    .craft-label { font-size: var(--craft-text-sm); font-weight: 600; }
+    .craft-caption, .craft-help { font-size: var(--craft-text-sm); color: var(--craft-color-muted); }
+    .craft-code { font-family: var(--craft-font-mono); background: var(--craft-color-inset); }
+    .craft-skip:not(:focus) { position: absolute; clip-path: inset(50%); inline-size: 1px; overflow: hidden; }
+    .craft-skip:focus { display: block; padding: 1rem; }
+    @media (prefers-reduced-motion: reduce) {
+        .craft * { transition-duration: 0s !important; animation-duration: 0s !important; }
+    }
+}

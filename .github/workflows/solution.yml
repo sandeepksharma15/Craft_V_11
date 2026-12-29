@@ -34,6 +34,9 @@ jobs:
       - name: Verify generated semantic elements
         run: python3 .github/scripts/generate-blazor-primitives.py --check
 
+      - name: Verify generated Craft.CSS assets
+        run: python3 Source/UI/Craft.CSS/build.py --check
+
       - name: Restore
         run: dotnet restore Craft_V_11.slnx
 

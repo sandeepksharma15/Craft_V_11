@@ -1,0 +1,185 @@
+@using System.ComponentModel.DataAnnotations
+
+<CraftPage Title="Trail operations" Description="Plan guided walks and review staffing. Changes last until you leave this page.">
+    <Actions>
+        <CraftToolbar Label="Schedule actions">
+            <CraftButton OnClick="Create" Disabled="@(_draft is not null)">+ New walk</CraftButton>
+        </CraftToolbar>
+    </Actions>
+    <ChildContent>
+        <CraftDashboard>
+            <CraftMetric Label="Scheduled walks" Value="@_walks.Length.ToString()">Across all routes</CraftMetric>
+            <CraftMetric Label="Open for booking" Value="@_walks.Count(w => w.Active).ToString()">Accepting walkers</CraftMetric>
+            <CraftMetric Label="Open capacity" Value="@_walks.Where(w => w.Active).Sum(w => w.Capacity).ToString()">Places available</CraftMetric>
+        </CraftDashboard>
+        <div role="status" aria-live="polite">@_notice</div>
+        <CraftMasterDetail TItem="Walk" SelectedItem="@(_draft ?? _selected)" @ref="_split" ListLabel="Schedule" DetailLabel="Walk details">
+            <ListContent>
+                <CraftGrid TEntity="Walk" Title="Walk schedule" Items="_walks" ItemKey="w => w.Id"
+                           Dense AllowRefresh="false" InitialPageSize="5" NoRecordsMessage="No matching walks.">
+                    <CraftGridColumn PropertyExpression="w => w.Route" Title="Route" Searchable Sortable CardFieldType="CardFieldType.Title">
+                        <Template>
+                            <CraftButton Secondary Disabled="@(_draft is not null)" OnClick="() => Select(context)"
+                                         aria-pressed="@(context.Id == _selected?.Id ? "true" : "false")">@context.Route</CraftButton>
+                        </Template>
+                    </CraftGridColumn>
+                    <CraftGridColumn PropertyExpression="w => w.Guide" Title="Guide" Searchable Sortable />
+                    <CraftGridColumn PropertyExpression="w => w.Date" Title="Date" Format="dd MMM yyyy" Sortable DefaultSort="GridSortDirection.Ascending" />
+                    <CraftGridColumn PropertyExpression="w => w.Active" Title="Booking">
+                        <Template>@Booking(context)</Template>
+                    </CraftGridColumn>
+                </CraftGrid>
+            </ListContent>
+            <EmptyContent>
+                <CraftText>Select a walk or create a new one.</CraftText>
+            </EmptyContent>
+            <DetailTemplate Context="walk">
+                @if (_draft is null)
+                {
+                    <CraftStack>
+                        <CraftHeading>@walk.Route</CraftHeading>
+                        @Summary(walk)
+                        <CraftButton OnClick="Edit">Edit walk</CraftButton>
+                    </CraftStack>
+                }
+                else
+                {
+                    <CraftCrudEditor TModel="Walk" Model="_draft" Title="@(walk.Id == 0 ? "New walk" : "Edit walk")" SaveLabel="Save walk"
+                                     OnSave="Save" OnCancel="Cancel" OnDelete="@(walk.Id == 0 ? default : EventCallback.Factory.Create<Walk>(this, Delete))"
+                                     DeletePrompt="@($"Remove {_selected?.Route} from the schedule?")">
+                        <Fields Context="draft">
+                            <CraftTextInput Label="Route name" Required @bind-Value="draft.Route" />
+                            <CraftAutocomplete Label="Guide" Required Items="_guides" @bind-Value="draft.Guide" />
+                            <CraftDateInput Label="Walk date" Required @bind-Value="draft.Date" />
+                            <CraftNumberInput Label="Capacity" min="1" max="50" HelpText="1 to 50 walkers" @bind-Value="draft.Capacity" />
+                            <CraftSwitch Label="Open for booking" @bind-Value="draft.Active" />
+                        </Fields>
+                        <Review Context="draft">
+                            <CraftText><strong>@draft.Route</strong></CraftText>
+                            @Summary(draft)
+                        </Review>
+                    </CraftCrudEditor>
+                }
+            </DetailTemplate>
+        </CraftMasterDetail>
+    </ChildContent>
+</CraftPage>
+
+@code {
+    private sealed class Walk
+    {
+        public int Id { get; set; }
+
+        [Required(ErrorMessage = "Enter a route name."), StringLength(60)]
+        public string? Route { get; set; }
+
+        [Required(ErrorMessage = "Enter a guide."), StringLength(60)]
+        public string? Guide { get; set; }
+
+        [Required(ErrorMessage = "Choose a walk date.")]
+        public DateOnly? Date { get; set; }
+
+        [Range(1, 50, ErrorMessage = "Capacity must be between 1 and 50.")]
+        public int Capacity { get; set; } = 10;
+        public bool Active { get; set; } = true;
+
+        public Walk Copy() => (Walk)MemberwiseClone();
+    }
+
+    private static readonly string[] _guides = ["Jordan Davis", "Maya Rao", "Alex Chen"];
+    private readonly DateOnly _today = DateOnly.FromDateTime(DateTime.Today);
+    private CraftMasterDetail<Walk>? _split;
+    private Walk[] _walks = [];
+    private Walk? _selected;
+    private Walk? _draft;
+    private int _next = 1;
+    private string? _notice;
+    private bool _focus;
+
+    protected override void OnInitialized()
+    {
+        string[] routes = ["Alpine Lake", "North Ridge", "Cedar Valley", "Fern Canyon", "Summit Loop", "Pine Falls"];
+        _walks = [.. routes.Select((route, i) => new Walk
+        {
+            Id = _next++,
+            Route = route,
+            Guide = _guides[i % 3],
+            Date = _today.AddDays(i + 1),
+            Capacity = 8 + 2 * i,
+            Active = i != 1
+        })];
+        _selected = _walks[0];
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (_focus && _split is not null)
+        {
+            _focus = false;
+            await _split.FocusDetailAsync();
+        }
+    }
+
+    private RenderFragment<Walk> Booking => walk =>
+        @<CraftBadge Tone="@(walk.Active ? CraftTone.Success : CraftTone.Warning)">@(walk.Active ? "Open" : "Paused")</CraftBadge>;
+
+    private RenderFragment<Walk> Summary => walk => @<CraftStack>
+        <CraftCluster>@Booking(walk)<span>@walk.Capacity places</span></CraftCluster>
+        <CraftText>@walk.Date?.ToString("dddd, dd MMMM yyyy")</CraftText>
+        <CraftDivider />
+        <CraftText>Guide · @walk.Guide</CraftText>
+    </CraftStack>;
+
+    private void Select(Walk walk)
+    {
+        _selected = walk;
+        _notice = null;
+        _focus = true;
+    }
+
+    private void Create()
+    {
+        _draft = new Walk { Date = _today.AddDays(1) };
+        _notice = null;
+        _focus = true;
+    }
+
+    private void Edit()
+    {
+        _draft = _selected?.Copy();
+        _notice = null;
+        _focus = true;
+    }
+
+    private void Cancel()
+    {
+        _draft = null;
+        _notice = "Changes discarded.";
+        _focus = true;
+    }
+
+    private void Save(Walk walk)
+    {
+        if (walk.Id == 0)
+        {
+            walk.Id = _next++;
+            _walks = [.. _walks, walk];
+        }
+        else
+            _walks = [.. _walks.Select(item => item.Id == walk.Id ? walk : item)];
+
+        _selected = walk;
+        _draft = null;
+        _notice = $"Saved {walk.Route}.";
+        _focus = true;
+    }
+
+    private void Delete(Walk walk)
+    {
+        _walks = [.. _walks.Where(item => item.Id != walk.Id)];
+        _selected = _walks.FirstOrDefault();
+        _draft = null;
+        _notice = "Walk removed.";
+        _focus = true;
+    }
+}

@@ -1,0 +1,8 @@
+@layer craft.utilities {
+    .craft-u-pad { padding: calc(4 * var(--craft-space-unit)); }
+    .craft-u-scroll { overflow: auto; }
+    .craft-u-center { text-align: center; }
+    .craft-u-bold { font-weight: var(--craft-font-weight-bold); }
+    .craft-u-muted { color: var(--craft-color-muted); }
+    .craft-u-truncate { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+}

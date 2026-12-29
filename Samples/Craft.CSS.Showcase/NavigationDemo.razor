@@ -1,0 +1,34 @@
+<CraftPage Title="Navigation and overlays">
+    <ChildContent>
+        <CraftBreadcrumbs Items="_crumbs" />
+        <CraftTabs Label="Walk information" Items="_tabs">
+            <CraftText>@(context == 0 ? "Meet at the trailhead." : "Bring waterproof shoes.")</CraftText>
+        </CraftTabs>
+        <CraftAccordion Label="Weather policy">Walks pause during lightning.</CraftAccordion>
+        <CraftStepper Steps="_steps" Linear @bind-SelectedIndex="_step" />
+        <CraftText>Current step · @_steps[_step]</CraftText>
+        <CraftCluster>
+            <CraftDialog Label="Safety briefing">
+                <CraftText>Stay with your guide.</CraftText>
+                <CraftPopover Label="Meeting point">North gate</CraftPopover>
+            </CraftDialog>
+            <CraftDrawer Label="Equipment">Carry a water bottle.</CraftDrawer>
+            <CraftMenu Label="Schedule options">
+                <CraftMenuItem OnClick="() => _toast = true">Set reminder</CraftMenuItem>
+                <CraftMenuItem OnClick="() => _toast = false">Clear reminder</CraftMenuItem>
+            </CraftMenu>
+            <CraftTooltip Text="Show a sample reminder">
+                Reminder help
+            </CraftTooltip>
+        </CraftCluster>
+        <CraftToast @bind-Open="_toast">Walk starts in 30 minutes.</CraftToast>
+    </ChildContent>
+</CraftPage>
+
+@code {
+    private readonly CraftCrumb[] _crumbs = [new("Operations", "/enterprise"), new("Navigation")];
+    private readonly CraftTab[] _tabs = [new("Overview"), new("Preparation")];
+    private readonly string[] _steps = ["Choose route", "Register", "Review"];
+    private int _step;
+    private bool _toast;
+}

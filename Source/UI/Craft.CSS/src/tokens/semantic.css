@@ -1,0 +1,30 @@
+@layer craft.tokens {
+    :root {
+        --craft-color-canvas: light-dark(#f2f6f7, #101c24);
+        --craft-color-raised: var(--craft-color-surface);
+        --craft-color-link: light-dark(#056462, #70d9cf);
+        --craft-color-danger: light-dark(#a32439, #ffa7b7);
+        --craft-color-success: light-dark(#136040, #83e9b9);
+        --craft-color-warning: light-dark(#794112, #ffcb83);
+        --craft-color-info: light-dark(#214e8b, #a4cdff);
+        --craft-color-scrim: #081e2d87;
+        --craft-color-shell: #103f42;
+        --craft-color-on-shell: #f1fffe;
+        --craft-font-size-base: 1rem;
+        --craft-font-weight-bold: 700;
+        --craft-font-mono: ui-monospace, monospace;
+        --craft-line-height: 1.5;
+        --craft-text-sm: calc(var(--craft-font-size-base) * .875);
+        --craft-text-lg: calc(var(--craft-font-size-base) * 1.125);
+        --craft-shadow: 0 2px 5px #132c3810;
+        --craft-shadow-lg: 0 12px 44px #051e3540;
+        --craft-focus-width: 3px;
+        --craft-focus-offset: 2px;
+        --craft-control-height: 2.75rem;
+        --craft-control-radius: .45rem;
+        --craft-opacity-disabled: .55;
+        --craft-container-max: 80rem;
+        --craft-z-overlay: 10;
+        --craft-z-notification: 20;
+    }
+}

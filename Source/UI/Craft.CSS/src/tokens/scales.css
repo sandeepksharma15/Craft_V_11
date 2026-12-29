@@ -1,0 +1,53 @@
+@layer craft.tokens {
+    :root {
+        --craft-white: #fff;
+        --craft-ink: #192339;
+        --craft-gray-50: #f8fafc;
+        --craft-gray-100: #f1f5f9;
+        --craft-gray-200: #e2e8f0;
+        --craft-gray-300: #cbd5e1;
+        --craft-gray-400: #94a3b8;
+        --craft-gray-500: #64748b;
+        --craft-gray-600: #475569;
+        --craft-gray-700: #334155;
+        --craft-gray-800: #1e293b;
+        --craft-gray-900: #0f172a;
+        --craft-gray-950: #020617;
+        --craft-radius-sm: .35rem;
+        --craft-radius-lg: 1rem;
+        --craft-radius-full: 100vmax;
+        --craft-icon-sm: 1rem;
+        --craft-icon-md: 1.25rem;
+        --craft-icon-lg: 1.5rem;
+        --craft-font-serif: Georgia, serif;
+        --craft-weight-normal: 400;
+        --craft-weight-medium: 500;
+        --craft-weight-semibold: 600;
+        --craft-leading-tight: 1.2;
+        --craft-leading-relaxed: 1.65;
+        --craft-tracking-tight: -.025em;
+        --craft-measure: 66ch;
+        --craft-border-width: 1px;
+        --craft-control-padding-inline: calc(4 * var(--craft-space-unit));
+        --craft-shadow-sm: 0 1px 3px #132c3810;
+        --craft-motion-fast: 120ms;
+        --craft-motion-normal: 200ms;
+        --craft-motion-slow: 320ms;
+        --craft-ease-standard: cubic-bezier(.2,0,0,1);
+        --craft-color-accent: light-dark(#086461,#9de9de);
+        --craft-color-on-danger: #fff;
+        --craft-color-on-success: #fff;
+        --craft-color-on-info: #fff;
+        --craft-color-on-warning: #172c36;
+        --craft-card-shadow: var(--craft-shadow);
+        --craft-card-radius: var(--craft-radius-base);
+        --craft-card-title-size: clamp(1.25rem, 1rem + 1.25cqi, 1.75rem);
+        --craft-input-radius: var(--craft-control-radius);
+        --craft-input-border: var(--craft-color-muted);
+        --craft-avatar-size: 2.75rem;
+        --craft-shell-padding: .9rem;
+        --craft-dialog-width: 28rem;
+        --craft-toolbar-gap: .5rem;
+        --craft-panel-padding: calc(4 * var(--craft-space-unit));
+    }
+}

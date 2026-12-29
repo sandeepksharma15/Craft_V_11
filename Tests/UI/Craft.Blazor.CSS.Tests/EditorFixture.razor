@@ -1,0 +1,30 @@
+@using System.ComponentModel.DataAnnotations
+
+<CraftCrudEditor TModel="Item" Model="Draft" OnSave="Save" OnDelete="() => Deletes++" OnCancel="() => Cancels++">
+    <Fields>
+        <CraftTextInput Label="Name" Required @bind-Value="context.Name" />
+    </Fields>
+    <Review>Reviewing @context.Name</Review>
+</CraftCrudEditor>
+
+@code {
+    public sealed class Item
+    {
+        [Required(ErrorMessage = "Enter a name.")]
+        public string? Name { get; set; }
+    }
+
+    public Item Draft { get; } = new();
+    public int Saves { get; private set; }
+    public int Deletes { get; private set; }
+    public int Cancels { get; private set; }
+    public bool Fail { get; set; }
+
+    private void Save()
+    {
+        if (Fail)
+            throw new InvalidOperationException("Internal details");
+
+        Saves++;
+    }
+}

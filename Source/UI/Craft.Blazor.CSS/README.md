@@ -71,3 +71,13 @@ AllowExport adds a CSV download. Use the optional [document writer](../Craft.Bla
 Only visible, exportable columns are included. ExportValue supplies display text separately from the Razor template. Template-only columns are omitted unless given ExportValue. Set Exportable="false" to exclude any column. The host remains responsible for authorizing access. UI visibility is not a data access policy.
 
 GetExportAsync returns the headers and display values without downloading. All-results and selection exports scan the matching pages without moving the grid. Providers must return complete pages with a stable order. For live data requiring a consistent snapshot, use a host-side export. The default MaxExportRows is 10,000 rows scanned, including for selected exports. Export files are buffered in memory. Use OnExport to replace the download flow with your own handler for larger requests. OnExportError receives built-in export errors.
+
+## Enterprise pages
+
+Place a `CraftAppShell` in a `CraftScope`. Supply brand, navigation and header actions once. Each `CraftPage` owns its heading, actions and loading, empty, ready and error content. Use `CraftDashboard` with `CraftMetric` for summaries.
+
+`CraftMasterDetail<TItem>` accepts a list fragment and a typed detail template. Bind the selection in the parent and call `FocusDetailAsync` after rendering when moving from the list to the detail panel.
+
+Pass a separate draft to `CraftCrudEditor<TModel>`. Supply `Fields` with bound inputs and data annotations on the draft. Providing `Review` adds a validation step before saving. Providing `OnDelete` enables a confirmation step. Save and delete callbacks can be asynchronous. Throw on failure to retain the draft and show the retry message. Use `OnError` for application logging. The parent handles cancellation and persistence.
+
+See [TrailOperations.razor](../../../Samples/Craft.CSS.Showcase/TrailOperations.razor) for a complete page and the [design guide](../../../docs/Craft-Blazor-Design.md) for conventions and tests.

@@ -1,0 +1,39 @@
+# Craft.CSS and Craft.Blazor.CSS
+
+Craft.CSS provides native styles for HTML. Craft.Blazor.CSS supplies reusable Razor components and interactive behavior. The design follows PatternFly's separation of layouts, components and application patterns. The sample uses its own visual language and depends on no PatternFly assets.
+
+## Implementation guide
+
+| Milestone | Responsibility | Where to start |
+| --- | --- | --- |
+| 1 | Shared rendering, attributes, element references, mouse and keyboard callbacks | CraftComponentBase |
+| 2 | Typography, layout, graphics, actions and feedback | CraftScope, CraftStack, CraftCard, CraftButton |
+| 3 | Typed controls, field labels, descriptions and validation messages | Forms/CraftInputBase.cs |
+| 4 | Focus, keyboard navigation and overlay dismissal | Navigation and wwwroot/navigation.js |
+| 5 | Adaptive data grid, queries and exports | [Grid guide](Craft-Grid.md) |
+| 6 | Shell, dashboard, page states, master-detail and CRUD | Patterns and [Trail operations](../Samples/Craft.CSS.Showcase/TrailOperations.razor) |
+
+Use the shared base and Craft.Utilities builders for root attributes, classes and styles. Prefer native elements with keyboard behavior. Keep JavaScript scoped to the owning component and dispose its listeners. Use the default Blazor EditContext with an appropriate validator for standalone forms. Required markup communicates intent to the browser. Annotate the model to enforce the same rule during validation.
+
+## Layout and themes
+
+The [stylesheet](../Source/UI/Craft.CSS/README.md) layers tokens, foundations, layouts, components, patterns, utilities and configuration. Set semantic properties such as `--craft-color-primary` in the application configuration. Components consume them through CSS variables. Override a specific component property to limit a change to that component. Use the theme, density and high contrast parameters of CraftScope and the native dir attribute.
+
+Container widths govern layout. Cards adapt at 24rem, the grid presents cards below 48rem, master-detail moves side by side at 60rem and the shell places navigation alongside the page at 68rem. Each measures its own available inline size.
+
+## Run the showcase
+
+```sh
+dotnet run --project Samples/Craft.CSS.Showcase --urls http://127.0.0.1:5270
+```
+
+Open /enterprise for an in-memory schedule, /grid for data operations, /forms for validation, /navigation for keyboard interactions, /blazor for basic components and /studio.html for live appearance controls. The schedule resets on reload. Production applications must enforce permissions, validate writes on the server and handle storage and concurrency.
+
+With Python Playwright and Chromium installed, run the following against the host. Set CHROMIUM_PATH to use an installed Chromium. Omit the axe argument to run interaction checks alone.
+
+```sh
+python3 .github/scripts/verify-craft-enterprise.py http://127.0.0.1:5270 --axe /path/to/axe.min.js
+python3 .github/scripts/verify-craft-grid.py http://127.0.0.1:5270 --axe /path/to/axe.min.js
+```
+
+Follow up with Firefox and WebKit checks, manual screen reader testing and reviewed visual baselines before treating browser coverage as complete.

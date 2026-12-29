@@ -1,0 +1,38 @@
+@namespace Craft.Blazor.CSS
+@inherits CraftComponentBase
+@implements IDisposable
+@inject CraftNotificationService Notifications
+
+@RenderRoot("div", CssBuilder.Default("craft-notifications"), @<text>
+    @foreach (CraftNotification notice in Notifications.Items)
+    {
+        <div class="craft-panel craft-l-cluster" @key="notice.Id">
+            <CraftBadge Tone="notice.Tone">@notice.Tone</CraftBadge>
+            <span>@notice.Message</span>
+            <CraftButton Secondary aria-label="@($"{DismissLabel} {notice.Message}")"
+                         OnClick="() => Notifications.Dismiss(notice.Id)">@DismissLabel</CraftButton>
+        </div>
+    }
+</text>)
+
+@code {
+    [Parameter] public string DismissLabel { get; set; } = "Dismiss";
+
+    protected override void ConfigureRootAttributes(Dictionary<string, object> attributes)
+    {
+        attributes["role"] = "region";
+        attributes.TryAdd("aria-label", "Notifications");
+        attributes["aria-live"] = "polite";
+        attributes["aria-relevant"] = "additions";
+    }
+
+    protected override void OnInitialized() => Notifications.Changed += Refresh;
+
+    private void Refresh() => _ = InvokeAsync(StateHasChanged);
+
+    public void Dispose()
+    {
+        Notifications.Changed -= Refresh;
+        GC.SuppressFinalize(this);
+    }
+}

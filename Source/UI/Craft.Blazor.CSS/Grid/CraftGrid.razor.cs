@@ -86,7 +86,7 @@ public partial class CraftGrid<TEntity> where TEntity : class
     protected virtual GridProvider<TEntity>? Provider => ItemsProvider;
     protected void InvalidateSource() => _request = null;
 
-    private bool HasActions => ShowActions && (AllowView || AllowEdit || AllowDelete || RowActions is not null);
+    private bool HasActions => ShowActions && (AllowView || AllowEdit || EditFields is not null || AllowDelete || RowActions is not null);
     private int ColumnCount => _visible.Length + (Selectable ? 1 : 0) + (HasActions ? 1 : 0) + (RowDetails is null ? 0 : 1);
     private CssBuilder Classes => CssBuilder.Default("craft-data-grid")
         .AddClass("craft-data-grid--responsive", ShowCardViewOnSmallScreens)
@@ -110,11 +110,29 @@ public partial class CraftGrid<TEntity> where TEntity : class
         if ((Items is null) == (Provider is null))
             throw new InvalidOperationException("Supply exactly one grid source.");
 
-        if (Provider is not null && !EnablePagination)
-            throw new InvalidOperationException("Providers require bounded paging.");
+        if (EditFields is not null && (CreateDraft is null || !OnSave.HasDelegate || ItemKey is null))
+            throw new InvalidOperationException("Inline editing requires CreateDraft, OnSave and ItemKey.");
 
-        if (Virtualize && (RowDetails is not null || ItemSize <= 0))
-            throw new InvalidOperationException("Virtual rows require a positive ItemSize and no expandable details.");
+        if (OnBatch.HasDelegate && (!Selectable || ItemKey is null))
+            throw new InvalidOperationException("Batch actions require Selectable and ItemKey.");
+
+        if (Provider is not null && !EnablePagination && !Virtualize)
+            throw new InvalidOperationException("Providers require paging or virtualization.");
+
+        if (RemoteScroll && ItemKey is null)
+            throw new InvalidOperationException("Provide a stable ItemKey for remote scrolling.");
+
+        if (RemoteScroll && Summary is not null)
+            throw new InvalidOperationException("Remote scrolling requires server-side totals outside the grid.");
+
+        if (RemoteScroll && _scope == ExportScope.Page)
+            _scope = ExportScope.All;
+
+        if (EditFields is null)
+            CancelEdit();
+
+        if (Virtualize && (RowDetails is not null || EditFields is not null || !float.IsFinite(ItemSize) || ItemSize <= 0))
+            throw new InvalidOperationException("Virtual rows require a positive ItemSize and no expandable details or inline editing.");
 
         if (_loadedKey is not null && _loadedKey != StorageKey)
         {
@@ -142,6 +160,11 @@ public partial class CraftGrid<TEntity> where TEntity : class
     private Task PrepareAsync()
     {
         ResolveColumns();
+        if (GroupColumn is null || Virtualize)
+        {
+            _groupKey = null;
+            _collapsed.Clear();
+        }
 
         _nameColumn = _visible.FirstOrDefault(c => c.CardFieldType == CardFieldType.Title && c.PropertyExpression is not null)
             ?? _visible.FirstOrDefault(c => c.CardVisible && c.PropertyExpression is not null);
@@ -188,9 +211,9 @@ public partial class CraftGrid<TEntity> where TEntity : class
             .OrderBy(c => c.SortOrder)
             .Select(c => new GridSort(c.Key, c.DefaultSort == GridSortDirection.Descending))];
 
-        int size = EnablePagination ? PageSize : Math.Max(1, Items!.Count);
+        int size = EnablePagination || RemoteScroll ? PageSize : Math.Max(1, Items!.Count);
         return new GridRequest(EnablePagination ? CurrentPage : 1, size, _search,
-            _visible.Where(c => c.Searchable).Select(c => c.Key).ToArray(),
+            _columns.Where(c => _visible.Contains(c) && c.Searchable).Select(c => c.Key).ToArray(),
             new Dictionary<string, string>(_filters), order) { Conditions = _conditions, MatchAny = _matchAny };
     }
 
@@ -219,6 +242,10 @@ public partial class CraftGrid<TEntity> where TEntity : class
 
             if (result.Pagination.CurrentPage != request.Page || result.Pagination.PageSize != request.PageSize)
                 throw new InvalidOperationException("The provider returned a different page or size.");
+
+            if (RemoteScroll && (result.Pagination.TotalCount > int.MaxValue
+                || result.Items.Count != Math.Min(request.PageSize, result.Pagination.TotalCount)))
+                throw new InvalidOperationException("Remote scrolling requires a complete first page and a count that fits Int32.");
 
             long last = Math.Max(1, result.Pagination.TotalPages);
             if (request.Page > last)

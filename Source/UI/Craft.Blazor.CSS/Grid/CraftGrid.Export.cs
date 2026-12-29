@@ -31,6 +31,9 @@ public partial class CraftGrid<TEntity>
 
     public async Task<GridExport> GetExportAsync(ExportScope scope, CancellationToken cancellationToken = default)
     {
+        if (RemoteScroll && scope == ExportScope.Page)
+            throw new InvalidOperationException("Remote scrolling has no current page.");
+
         if (!AllowExport || _request is null || _result is null)
             throw new InvalidOperationException("Load the grid and enable exports first.");
 

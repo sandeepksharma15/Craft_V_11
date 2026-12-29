@@ -27,6 +27,7 @@ public sealed class CraftGridColumn<TEntity> : ComponentBase where TEntity : cla
     [Parameter] public Func<TEntity, string>? ExportValue { get; set; }
     [Parameter] public bool? ShowInCardView { get; set; }
     [Parameter] public CardFieldType? CardFieldType { get; set; }
+    [Parameter] public bool Groupable { get; set; }
     [Parameter] public bool Sortable { get; set; }
     [Parameter] public bool Searchable { get; set; }
     [Parameter] public bool Filterable { get; set; }

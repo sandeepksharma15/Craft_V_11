@@ -23,6 +23,9 @@
             <div data-ready="@(_ready ? "true" : "false")">
                 @switch (Page)
                 {
+                    case "management":
+                        <ManagementDemo />
+                        break;
                     case "advanced":
                         <AdvancedDemo />
                         break;
@@ -65,7 +68,8 @@
     [Parameter] public string Page { get; set; } = string.Empty;
     private static readonly (string, string)[] Links =
     [
-        ("/enterprise", "Operations"), ("/advanced", "Team planning"), ("/grid", "Data grid"), ("/forms", "Forms"),
+        ("/enterprise", "Operations"), ("/advanced", "Team planning"), ("/grid", "Data grid"),
+        ("/management", "Equipment"), ("/forms", "Forms"),
         ("/navigation", "Navigation"), ("/blazor", "Components"), ("/studio.html", "Theme studio")
     ];
     private bool _dark;

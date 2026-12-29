@@ -1,0 +1,33 @@
+@layer craft.components {
+    .craft-grid-layout {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: .5rem;
+        inline-size: 100%;
+    }
+    .craft-grid-layout label { flex: 1 1 15rem; }
+    .craft-grid-layout input[type=range] { flex: 1; min-inline-size: 5rem; }
+    .craft-table[data-layout=fixed] {
+        table-layout: fixed;
+        inline-size: var(--craft-grid-width);
+        overflow-wrap: anywhere;
+    }
+    .craft-table [data-frozen] {
+        position: sticky;
+        inset-inline-start: var(--craft-grid-offset);
+        border-inline-end: 1px solid var(--craft-color-border);
+    }
+    .craft-table td[data-frozen] { background: var(--craft-color-surface); }
+    .craft-table tr[data-selected] td[data-frozen] { background: var(--craft-color-selection); }
+    .craft-grid-group { background: var(--craft-color-inset); }
+    .craft-grid-group button { margin-inline-end: .75rem; }
+    .craft-grid-summary { font-weight: 650; }
+    .craft-grid-editor .craft-editor { inline-size: 100%; }
+    .craft-grid-scroll { isolation: isolate; }
+    @container craft-data (inline-size < 48rem) {
+        .craft-data-grid--responsive .craft-table[data-layout=fixed] { inline-size: 100%; }
+        .craft-data-grid--responsive .craft-table [data-frozen] { position: static; border-inline-end: 0; background: transparent; }
+        .craft-data-grid--responsive :is(.craft-grid-group, .craft-grid-editor) { display: block; margin-block-end: .75rem; }
+    }
+}

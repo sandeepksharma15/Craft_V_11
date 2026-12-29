@@ -1,0 +1,89 @@
+@using Craft.Core.Pagination
+@using System.ComponentModel.DataAnnotations
+
+<CraftPage Title="Equipment management" Description="Edit stock, group by depot or mark selected supplies as checked. Stock resets on reload.">
+    <ChildContent>
+        <CraftGrid TEntity="Supply" Items="_supplies" ItemKey="item => item.Id" Title="Trail supplies"
+                   AllowColumnLayout AllowColumnChooser PreferenceKey="showcase.equipment" AllowExport
+                   Selectable OnBatch="CheckStock" BatchLabel="Mark checked" InitialPageSize="5" PageSizeOptions="_sizes"
+                   CreateDraft="item => item.Copy()" OnSave="Save" AllowRefresh="false">
+            <ChildContent>
+                <CraftGridColumn PropertyExpression="item => item.Name" Title="Supply" Width="240px" Searchable Sortable
+                                 CardFieldType="CardFieldType.Title" Hideable="false" />
+                <CraftGridColumn PropertyExpression="item => item.Depot" Groupable Sortable />
+                <CraftGridColumn PropertyExpression="item => item.Units" Sortable />
+                <CraftGridColumn PropertyExpression="item => item.Cost" Title="Unit cost" Format="0.00" Sortable />
+                <CraftGridColumn PropertyExpression="item => item.Status" Groupable Sortable />
+            </ChildContent>
+            <EditFields Context="draft">
+                <CraftDashboard>
+                    <CraftTextInput Label="Supply name" Required @bind-Value="draft.Name" />
+                    <CraftNumberInput Label="Units available" @bind-Value="draft.Units" />
+                    <CraftNumberInput Label="Unit cost" step="0.01" @bind-Value="draft.Cost" />
+                </CraftDashboard>
+            </EditFields>
+            <Summary Context="rows">
+                <strong>@rows.Sum(item => item.Units) units</strong> · @rows.Sum(item => item.Units * item.Cost).ToString("N2") USD
+            </Summary>
+        </CraftGrid>
+        <div role="status">@_notice</div>
+        <CraftText>Scroll the movement log to load more records. The provider returns at most 40 records per request.</CraftText>
+        <CraftGrid TEntity="Movement" Title="Movement log" ItemsProvider="LoadMovements" ItemKey="entry => entry.Id"
+                   Virtualize EnablePagination="false" InitialPageSize="40" Height="22rem" FixedHeader Dense
+                   ShowCardViewOnSmallScreens="false" ItemSize="44">
+            <CraftGridColumn PropertyExpression="entry => entry.Id" Title="Record" />
+            <CraftGridColumn PropertyExpression="entry => entry.Depot" />
+            <CraftGridColumn PropertyExpression="entry => entry.Units" Title="Units moved" />
+        </CraftGrid>
+    </ChildContent>
+</CraftPage>
+
+@code {
+    private sealed class Supply(int id, string name, string depot, int units, decimal cost)
+    {
+        public int Id { get; } = id;
+        [Required, StringLength(40)] public string Name { get; set; } = name;
+        public string Depot { get; } = depot;
+        [Range(0, 9999)] public int Units { get; set; } = units;
+        [Range(typeof(decimal), "0.01", "9999")] public decimal Cost { get; set; } = cost;
+        public string Status { get; set; } = "Pending";
+        public Supply Copy() => (Supply)MemberwiseClone();
+    }
+
+    private sealed record Movement(int Id, string Depot, int Units);
+    private readonly int[] _sizes = [5, 10];
+    private string? _notice;
+    private Supply[] _supplies =
+    [
+        new(1, "Headlamps", "North", 12, 24),
+        new(2, "Water filters", "South", 8, 38),
+        new(3, "Radios", "North", 4, 72),
+        new(4, "First aid kits", "South", 10, 16),
+        new(5, "Compasses", "North", 6, 12),
+        new(6, "Rain covers", "South", 15, 9),
+        new(7, "Walking poles", "North", 20, 32)
+    ];
+
+    private void Save(Supply draft)
+    {
+        _supplies = [.. _supplies.Select(item => item.Id == draft.Id ? draft : item)];
+        _notice = $"Saved {draft.Name}.";
+    }
+
+    private void CheckStock(IReadOnlyCollection<object> keys)
+    {
+        foreach (Supply item in _supplies.Where(item => keys.Contains(item.Id)))
+            item.Status = "Checked";
+
+        _notice = $"Checked {keys.Count} supplies.";
+    }
+
+    private static Task<Page<Movement>> LoadMovements(GridRequest request, CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        PageInfo info = new(request.Page, request.PageSize, 10000);
+        Movement[] records = [.. Enumerable.Range((int)info.Offset + 1, (int)(info.To - info.From + 1))
+            .Select(id => new Movement(id, id % 2 == 0 ? "South" : "North", 1 + id % 20))];
+        return Task.FromResult(new Page<Movement>(records, info));
+    }
+}

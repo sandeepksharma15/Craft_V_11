@@ -1,0 +1,46 @@
+@using Craft.Blazor.CSS
+
+<CraftGrid TEntity="Stock" Items="Items" ItemKey="row => row.Id" AllowColumnLayout
+           Selectable InitialPageSize="2" OnBatch="Batch" @bind-SelectedKeys="Selected"
+           CreateDraft="row => row.Copy()" OnSave="Save" OnCommandError="error => Errors++">
+    <ChildContent>
+        <CraftGridColumn PropertyExpression="row => row.Name" Groupable />
+        <CraftGridColumn PropertyExpression="row => row.Units" />
+    </ChildContent>
+    <EditFields>
+        <CraftNumberInput Label="Quantity" @bind-Value="context.Units" />
+    </EditFields>
+    <Summary>@context.Sum(row => row.Units) total</Summary>
+</CraftGrid>
+
+@code {
+    public sealed class Stock(int id, string name, int units)
+    {
+        public int Id { get; } = id;
+        public string Name { get; } = name;
+        public int Units { get; set; } = units;
+        public Stock Copy() => (Stock)MemberwiseClone();
+    }
+
+    public Stock[] Items { get; } = [new(1, "Blue", 2), new(2, "Blue", 5), new(3, "Red", 9)];
+    public IReadOnlyCollection<object> Selected { get; set; } = [];
+    public IReadOnlyCollection<object> Applied { get; private set; } = [];
+    public bool Fail { get; set; }
+    public int Errors { get; private set; }
+
+    private void Save(Stock row)
+    {
+        if (Fail)
+            throw new InvalidOperationException("Internal error");
+
+        Items[row.Id - 1] = row;
+    }
+
+    private void Batch(IReadOnlyCollection<object> keys)
+    {
+        if (Fail)
+            throw new InvalidOperationException("Internal error");
+
+        Applied = keys;
+    }
+}

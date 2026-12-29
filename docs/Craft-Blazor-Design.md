@@ -13,6 +13,7 @@ Craft.CSS provides native styles for HTML. Craft.Blazor.CSS supplies reusable Ra
 | 5 | Adaptive data grid, queries and exports | [Grid guide](Craft-Grid.md) |
 | 6 | Shell, dashboard, page states, master-detail and CRUD | Patterns and [Trail operations](../Samples/Craft.CSS.Showcase/TrailOperations.razor) |
 | 7 | Trees, hierarchical tables, range filters, date ranges, notifications and confirmations | [Team planning](../Samples/Craft.CSS.Showcase/AdvancedDemo.razor) and [usage guide](../Source/UI/Craft.Blazor.CSS/README.md#advanced-enterprise-controls) |
+| 8 | Inline editing, batch actions, column layout, grouping, summaries and virtual scrolling | [Equipment management](../Samples/Craft.CSS.Showcase/ManagementDemo.razor) and [grid options](../Source/UI/Craft.Blazor.CSS/README.md#grid-management) |
 
 Use the shared base and Craft.Utilities builders for root attributes, classes and styles. Prefer native elements with keyboard behavior. Keep JavaScript scoped to the owning component and dispose its listeners. Use the default Blazor EditContext with an appropriate validator for standalone forms. Required markup communicates intent to the browser. Annotate the model to enforce the same rule during validation.
 
@@ -28,13 +29,14 @@ Container widths govern layout. Cards adapt at 24rem, the grid presents cards be
 dotnet run --project Samples/Craft.CSS.Showcase --urls http://127.0.0.1:5270
 ```
 
-Open /enterprise for an in-memory schedule, /advanced for team planning, /grid for data operations, /forms for validation, /navigation for keyboard interactions, /blazor for basic components and /studio.html for live appearance controls. The schedule resets on reload. Production applications must enforce permissions, validate writes on the server and handle storage and concurrency.
+Open /enterprise for an in-memory schedule, /advanced for team planning, /management for stock and movement logs, /grid for data operations, /forms for validation, /navigation for keyboard interactions, /blazor for basic components and /studio.html for live appearance controls. The schedule resets on reload. Production applications must enforce permissions, validate writes on the server and handle storage and concurrency.
 
 With Python Playwright and Chromium installed, run the following against the host. Set CHROMIUM_PATH to use an installed Chromium. Omit the axe argument to run interaction checks alone.
 
 ```sh
 python3 .github/scripts/verify-craft-enterprise.py http://127.0.0.1:5270 --axe /path/to/axe.min.js
 python3 .github/scripts/verify-craft-grid.py http://127.0.0.1:5270 --axe /path/to/axe.min.js
+python3 .github/scripts/verify-craft-management.py http://127.0.0.1:5270 --axe /path/to/axe.min.js
 ```
 
 Follow up with Firefox and WebKit checks, manual screen reader testing and reviewed visual baselines before treating browser coverage as complete.

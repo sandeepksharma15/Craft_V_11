@@ -199,6 +199,7 @@
         /* --craft-text-6xl: calc(var(--craft-font-size-base) * 3.75); */
         /* --craft-stack-gap: calc(3 * var(--craft-space-unit)); */
         /* --craft-cluster-gap: calc(2 * var(--craft-space-unit)); */
+        /* --craft-tree-indent: 1.25rem; */
         /* --craft-card-background: var(--craft-color-surface); */
         /* --craft-card-padding: calc(6 * var(--craft-space-unit)); */
         /* --craft-button-background: var(--craft-color-primary); */

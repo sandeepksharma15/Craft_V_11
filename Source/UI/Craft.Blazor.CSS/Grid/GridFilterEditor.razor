@@ -1,7 +1,8 @@
+@using System.Globalization
 @namespace Craft.Blazor.CSS
 @typeparam TEntity where TEntity : class
 
-<details class="craft-grid-settings">
+<details class="craft-grid-settings" open="@(_editing is not null)">
     <summary>Advanced filters (@Conditions.Length)</summary>
     <div class="craft-grid-tools">
         <label>Field
@@ -39,7 +40,17 @@
                 }
             </label>
         }
-        <button type="button" @onclick="AddAsync">Add filter</button>
+        @if (_operator == GridComparison.Between)
+        {
+            <label>Through
+                <input type="@InputType" step="any" value="@_upper" @oninput="e => _upper = e.Value?.ToString() ?? string.Empty" />
+            </label>
+        }
+        <button type="button" @onclick="AddAsync">@(_editing is null ? "Add filter" : "Update filter")</button>
+        @if (_editing is not null)
+        {
+            <button type="button" @onclick="Reset">Cancel edit</button>
+        }
         @if (Conditions.Length > 1)
         {
             <label><input type="checkbox" checked="@MatchAny" @onchange="e => MatchAnyChanged.InvokeAsync(e.Value is true)" /> Match any</label>
@@ -57,6 +68,10 @@
         @foreach (GridCondition condition in Conditions)
         {
             string label = $"{Fields.First(c => c.Key == condition.Field).Heading} {GridCondition.Caption(condition.Operator)} {condition.Value}".Trim();
+            if (condition.Operator == GridComparison.Between)
+                label += $" and {condition.UpperBound}";
+
+            <button type="button" aria-label="Edit @label" @onclick="() => Edit(condition)">Edit</button>
             <button type="button" aria-label="Remove @label" @onclick="() => RemoveAsync(condition)">@label ×</button>
         }
         <button type="button" @onclick="() => ConditionsChanged.InvokeAsync([])">Clear filters</button>
@@ -70,6 +85,8 @@
     [Parameter] public bool MatchAny { get; set; }
     [Parameter] public EventCallback<bool> MatchAnyChanged { get; set; }
 
+    private GridCondition? _editing;
+    private string _upper = string.Empty;
     private string? _field;
     private string? _error;
     private string _text = string.Empty;
@@ -82,6 +99,9 @@
 
     protected override void OnParametersSet()
     {
+        if (_editing is not null && !Conditions.Contains(_editing))
+            Reset();
+
         if (!Fields.Any(c => c.Key == _field))
             SelectField(Fields[0].Key);
     }
@@ -92,8 +112,31 @@
     {
         _field = key;
         _operator = GridValues.Operators(Field.PropertyType).First();
+        _upper = string.Empty;
         _text = string.Empty;
         _error = null;
+    }
+
+    private void Reset()
+    {
+        _editing = null;
+        SelectField(Fields[0].Key);
+    }
+
+    private static string Format(object? value) => value switch
+    {
+        DateOnly date => date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+        DateTime date => date.ToString("yyyy-MM-ddTHH:mm:ss.fff", CultureInfo.InvariantCulture),
+        _ => Convert.ToString(value, CultureInfo.InvariantCulture) ?? string.Empty
+    };
+
+    private void Edit(GridCondition condition)
+    {
+        SelectField(condition.Field);
+        _editing = condition;
+        _operator = condition.Operator;
+        _text = Format(condition.Value);
+        _upper = Format(condition.UpperBound);
     }
 
     private async Task AddAsync()
@@ -105,11 +148,22 @@
             return;
         }
 
-        GridCondition condition = new(Field.Key, _operator, value);
+        object? upper = null;
+        if (_operator == GridComparison.Between && (!GridValues.TryParse(Field.ValueType, _upper, out upper)
+            || value is not IComparable lower || lower.CompareTo(upper) > 0))
+        {
+            _error = "Enter an end value at or above the start.";
+            return;
+        }
+
+        GridCondition condition = new(Field.Key, _operator, value) { UpperBound = upper };
+        GridCondition[] updated = [.. Conditions.Where(item => item != _editing).Append(condition).Distinct()];
+        _editing = null;
         _error = null;
         _text = string.Empty;
-        if (!Conditions.Contains(condition))
-            await ConditionsChanged.InvokeAsync([.. Conditions, condition]);
+        _upper = string.Empty;
+        if (!Conditions.SequenceEqual(updated))
+            await ConditionsChanged.InvokeAsync(updated);
     }
 
     private Task RemoveAsync(GridCondition condition)

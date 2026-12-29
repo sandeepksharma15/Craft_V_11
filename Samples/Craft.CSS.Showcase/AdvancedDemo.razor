@@ -1,0 +1,103 @@
+@inject CraftNotificationService Notifications
+
+<CraftPage Title="Team planning" Description="Explore guide teams and filter scheduled walks by date and capacity.">
+    <Actions>
+        <CraftConfirmDialog Label="Reset plan" Title="Reset team and dates?" ConfirmLabel="Reset" Danger OnConfirm="Reset">
+            Restore the full schedule and default team selection. Grid filters are kept.
+        </CraftConfirmDialog>
+    </Actions>
+    <ChildContent>
+        <CraftDashboard Style="--craft-metric-min: 20rem">
+            <CraftPanel>
+                <CraftStack>
+                    <CraftHeading>Teams</CraftHeading>
+                    <CraftTreeView TItem="Team" Label="Guide teams" Items="_teams" Children="team => team.Members"
+                                   ItemKey="team => team.Name" ItemText="team => team.Name"
+                                   @bind-ExpandedKeys="_expanded" @bind-SelectedKey="_selected" />
+                    <CraftText>Selected · @_selected</CraftText>
+                </CraftStack>
+            </CraftPanel>
+            <CraftPanel>
+                <CraftTreeGrid TItem="Team" Label="Team allocations" NameHeading="Team or guide" Headings="_headings"
+                               Items="_teams" Children="team => team.Members" ItemKey="team => team.Name" ItemText="team => team.Name"
+                               @bind-ExpandedKeys="_expanded" @bind-SelectedKey="_selected">
+                    <Cells><td>@context.Walks</td></Cells>
+                </CraftTreeGrid>
+            </CraftPanel>
+        </CraftDashboard>
+        <CraftPanel>
+            <EditForm Model="_window" OnValidSubmit="Apply" novalidate>
+                <CraftStack>
+                    <CraftDateRangePicker Label="Schedule window" Required @bind-Start="_window.Start" @bind-End="_window.End" />
+                    <CraftCluster>
+                        <CraftButton type="submit">Apply dates</CraftButton>
+                        <CraftText>@_visible.Length @(_visible.Length == 1 ? "walk" : "walks") in the applied window</CraftText>
+                    </CraftCluster>
+                </CraftStack>
+            </EditForm>
+        </CraftPanel>
+        <CraftGrid TEntity="Walk" Title="Walk assignments" Items="_visible" AllowAdvancedFilters AllowRefresh="false">
+            <CraftGridColumn PropertyExpression="w => w.Capacity" Filterable Sortable />
+            <CraftGridColumn PropertyExpression="w => w.Route" Searchable Filterable CardFieldType="CardFieldType.Title" />
+            <CraftGridColumn PropertyExpression="w => w.Guide" Filterable />
+            <CraftGridColumn PropertyExpression="w => w.Date" Filterable Sortable Format="dd MMM yyyy" />
+        </CraftGrid>
+        <CraftNotificationHost />
+    </ChildContent>
+</CraftPage>
+
+@code {
+    private sealed record Team(string Name, int Walks, params Team[] Members);
+    private sealed record Walk(string Route, string Guide, DateOnly Date, int Capacity);
+
+    private sealed class Window
+    {
+        public DateOnly? Start { get; set; }
+        public DateOnly? End { get; set; }
+    }
+
+    private readonly Team[] _teams =
+    [
+        new("North", 3, new Team("Maya Rao", 2), new Team("Alex Chen", 1)),
+        new("South", 1, new Team("Jordan Davis", 1))
+    ];
+    private readonly string[] _headings = ["Walks"];
+    private readonly DateOnly _today = DateOnly.FromDateTime(DateTime.Today);
+    private IReadOnlyCollection<string> _expanded = ["North"];
+    private string? _selected = "North";
+    private Window _window = new();
+    private Walk[] _walks = [];
+    private Walk[] _visible = [];
+
+    protected override void OnInitialized()
+    {
+        _walks =
+        [
+            new("Cedar Valley", "Maya Rao", _today, 6),
+            new("Summit Loop", "Jordan Davis", _today.AddDays(1), 10),
+            new("North Ridge", "Alex Chen", _today.AddDays(2), 14),
+            new("Alpine Lake", "Maya Rao", _today.AddDays(3), 18)
+        ];
+        RestoreWindow();
+    }
+
+    private void RestoreWindow()
+    {
+        _window = new() { Start = _today, End = _today.AddDays(3) };
+        _visible = _walks;
+    }
+
+    private void Apply()
+    {
+        _visible = [.. _walks.Where(w => w.Date >= _window.Start && w.Date <= _window.End)];
+        Notifications.Show("Schedule window applied.", CraftTone.Success);
+    }
+
+    private void Reset()
+    {
+        _expanded = ["North"];
+        _selected = "North";
+        RestoreWindow();
+        Notifications.Show("Team and dates reset.");
+    }
+}

@@ -30,7 +30,32 @@ export function attach(root, behavior, receiver) {
     };
     const controller = { dispose: () => lifetime.abort() };
 
-    if (behavior === "tabs") {
+    if (behavior === "tree") {
+        listen(root, "keydown", event => {
+            const item = event.target;
+            const rows = [...root.children];
+            const index = rows.indexOf(item);
+            if (index < 0 || event.altKey || event.ctrlKey || event.metaKey) return;
+            const expanded = item.getAttribute("aria-expanded");
+            const rtl = getComputedStyle(root).direction === "rtl";
+            const toggle = () => item.querySelector("[data-toggle]")?.click();
+            switch (event.key) {
+                case "Enter":
+                case " ": item.click(); break;
+                case rtl ? "ArrowLeft" : "ArrowRight":
+                    if (expanded === "true") rows[index + 1]?.focus();
+                    else toggle();
+                    break;
+                case rtl ? "ArrowRight" : "ArrowLeft":
+                    if (expanded === "true") toggle();
+                    else rows.slice(0, index).reverse().find(row =>
+                        Number(row.ariaLevel) < Number(item.ariaLevel))?.focus();
+                    break;
+                default: return move(event, rows, false);
+            }
+            event.preventDefault();
+        });
+    } else if (behavior === "tabs") {
         const list = root.querySelector(":scope > [role=tablist]");
         listen(list, "keydown", event => move(event, [...list.querySelectorAll(":scope > button:enabled")], true));
     } else if (behavior === "tooltip") {

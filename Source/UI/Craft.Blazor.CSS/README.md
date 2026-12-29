@@ -81,3 +81,13 @@ Place a `CraftAppShell` in a `CraftScope`. Supply brand, navigation and header a
 Pass a separate draft to `CraftCrudEditor<TModel>`. Supply `Fields` with bound inputs and data annotations on the draft. Providing `Review` adds a validation step before saving. Providing `OnDelete` enables a confirmation step. Save and delete callbacks can be asynchronous. Throw on failure to retain the draft and show the retry message. Use `OnError` for application logging. The parent handles cancellation and persistence.
 
 See [TrailOperations.razor](../../../Samples/Craft.CSS.Showcase/TrailOperations.razor) for a complete page and the [design guide](../../../docs/Craft-Blazor-Design.md) for conventions and tests.
+
+## Advanced enterprise controls
+
+The [Team planning sample](../../../Samples/Craft.CSS.Showcase/AdvancedDemo.razor) runs at `/advanced`.
+
+- Give `CraftTreeView<TItem>` and `CraftTreeGrid<TItem>` an in-memory hierarchy with stable unique string keys, item text and a child selector. Bind both to the same `ExpandedKeys` and `SelectedKey` to synchronize them. Arrow keys navigate the tree, Home and End jump to the edges, and Enter or Space selects. Collapsing a branch preserves its selection. The table uses native buttons and one extra cell per heading in the typed `Cells` fragment. It renders visible rows without paging or virtualization.
+- In the regular data grid, enable `AllowAdvancedFilters`. Use **Between** on numeric and date columns for an inclusive range. Edit an existing condition to replace it. Custom providers should evaluate both endpoints as one condition even when matching any rule. The HTTP adapter sends an AND subgroup and the local provider uses `GridCondition.Matches`.
+- Use `<CraftDateRangePicker Label="Travel" Required @bind-Start="draft.Start" @bind-End="draft.End" />` with nullable DateOnly properties. Inside EditForm, required and ordering errors participate in validation. Equal endpoints are valid. Validate the same rules on the server.
+- Register `builder.Services.AddScoped<CraftNotificationService>()` and render one `<CraftNotificationHost />` in the interactive scope. Inject the service and call `Show(message, CraftTone.Success)`. Dismiss by returned ID or call `Clear()`. The five newest messages stay available until dismissed or displaced. These are transient UI messages.
+- Set `Label`, `Title`, explanatory child content and `OnConfirm` on `CraftConfirmDialog`. The trigger opens a modal with initial focus on Cancel. Escape and Cancel close it without invoking the action. Use `Danger` for destructive actions and `@bind-Open` for external control.

@@ -1,0 +1,38 @@
+@namespace Craft.Blazor.CSS
+@typeparam TItem
+@inherits CraftHierarchyBase<TItem>
+
+@RenderRoot("div", CssBuilder.Default("craft-tree"), @<text>
+    @foreach (Row row in Rows)
+    {
+        <div role="treeitem" @key="row.Key" aria-level="@row.Level" aria-posinset="@row.Position" aria-setsize="@row.Count"
+             aria-selected="@(Selected(row) ? "true" : "false")" aria-expanded="@(row.Branch ? row.Expanded ? "true" : "false" : null)"
+             style="--craft-depth:@(row.Level - 1)" tabindex="@(TabStop == row.Key ? 0 : -1)"
+             @onfocus="() => TabStop = row.Key" @onclick="() => SelectAsync(row)">
+            @if (row.Branch)
+            {
+                <span aria-hidden="true" data-toggle @onclick:stopPropagation @onclick="() => ToggleAsync(row)">@(row.Expanded ? "−" : "+")</span>
+            }
+            else
+            {
+                <span aria-hidden="true">·</span>
+            }
+            @ItemText(row.Item)
+        </div>
+    }
+</text>)
+@if (Rows.Count == 0)
+{
+    <div role="status">@EmptyText</div>
+}
+
+@code {
+    protected override string Behavior => "tree";
+
+    protected override void ConfigureRootAttributes(Dictionary<string, object> attributes)
+    {
+        base.ConfigureRootAttributes(attributes);
+        attributes["role"] = "tree";
+        attributes["aria-label"] = Label;
+    }
+}

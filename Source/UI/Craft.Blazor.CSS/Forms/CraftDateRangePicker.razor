@@ -1,0 +1,103 @@
+@namespace Craft.Blazor.CSS
+@using System.Linq.Expressions
+@inherits CraftComponentBase
+@implements IDisposable
+
+@RenderRoot("fieldset", CssBuilder.Default("craft-fieldset craft-range"), @<text>
+    <legend class="craft-label">@Label</legend>
+    <div class="craft-range__dates">
+        <CraftDateInput TValue="DateOnly?" Label="@StartLabel" Value="Start" ValueChanged="StartChanged"
+                        ValueExpression="StartExpression" Required="Required" Disabled="Disabled" />
+        <CraftDateInput TValue="DateOnly?" Label="@EndLabel" Value="End" ValueChanged="EndChanged"
+                        ValueExpression="EndExpression" Required="Required" Disabled="Disabled" />
+    </div>
+    @if (Context is null && Error is not null)
+    {
+        <div class="craft-error" role="alert">@Error</div>
+    }
+</text>)
+
+@code {
+    private EditContext? _context;
+    private ValidationMessageStore? _messages;
+    private bool _submitted;
+    private (FieldIdentifier Field, string Message)? _previous;
+
+    [CascadingParameter] private EditContext? Context { get; set; }
+    [Parameter, EditorRequired] public string Label { get; set; } = string.Empty;
+    [Parameter] public string StartLabel { get; set; } = "Start date";
+    [Parameter] public string EndLabel { get; set; } = "End date";
+    [Parameter] public DateOnly? Start { get; set; }
+    [Parameter] public DateOnly? End { get; set; }
+    [Parameter] public EventCallback<DateOnly?> StartChanged { get; set; }
+    [Parameter] public EventCallback<DateOnly?> EndChanged { get; set; }
+    [Parameter] public Expression<Func<DateOnly?>>? StartExpression { get; set; }
+    [Parameter] public Expression<Func<DateOnly?>>? EndExpression { get; set; }
+    [Parameter] public bool Required { get; set; }
+    [Parameter] public bool Disabled { get; set; }
+    [Parameter] public string OrderError { get; set; } = "End date must be on or after the start date.";
+
+    private string? Error => Disabled ? null : End < Start ? OrderError
+        : Required && _submitted && (Start is null || End is null) ? "Choose both dates." : null;
+
+    protected override void OnParametersSet()
+    {
+        if (_context != Context)
+        {
+            Detach();
+            _context = Context;
+            if (_context is not null)
+            {
+                _messages = new(_context);
+                _context.OnValidationRequested += Validate;
+            }
+        }
+
+        UpdateMessages();
+    }
+
+    private void Validate(object? sender, ValidationRequestedEventArgs args)
+    {
+        _submitted = true;
+        UpdateMessages();
+    }
+
+    private void UpdateMessages()
+    {
+        if (_context is null || _messages is null || EndExpression is null || StartExpression is null)
+            return;
+
+        (FieldIdentifier Field, string Message)? next = Error is string error
+            ? (FieldIdentifier.Create(Start is null ? StartExpression : EndExpression), error) : null;
+
+        if (Nullable.Equals(_previous, next))
+            return;
+
+        _previous = next;
+        _messages.Clear();
+        if (next is { } issue)
+            _messages.Add(issue.Field, issue.Message);
+
+        _context.NotifyValidationStateChanged();
+    }
+
+    private void Detach()
+    {
+        if (_context is null)
+            return;
+
+        _context.OnValidationRequested -= Validate;
+        _messages?.Clear();
+        if (_previous is not null)
+            _context.NotifyValidationStateChanged();
+
+        _previous = null;
+        _submitted = false;
+    }
+
+    public void Dispose()
+    {
+        Detach();
+        GC.SuppressFinalize(this);
+    }
+}

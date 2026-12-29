@@ -348,6 +348,56 @@
 }
 
 @layer craft.components {
+    .craft-tree [role=treeitem], .craft-tree-cell {
+        display: flex;
+        align-items: center;
+        padding-inline-start: min(40%, calc(var(--craft-depth) * var(--craft-tree-indent, 1.25rem)));
+        border-radius: var(--craft-radius-base);
+        cursor: pointer;
+    }
+    .craft-tree [role=treeitem]:hover, .craft-tree-cell button:hover { background: var(--craft-color-inset); }
+    .craft-tree [aria-selected=true], .craft-tree-cell button[aria-pressed=true] {
+        background: var(--craft-color-selection);
+        font-weight: 700;
+    }
+    .craft-tree [role=treeitem] > span, .craft-tree-cell > :first-child {
+        flex: 0 0 2.25rem;
+        text-align: center;
+        line-height: 2.25rem;
+    }
+    .craft-tree-grid { overflow-x: auto; }
+    .craft-tree-grid table { inline-size: 100%; border-collapse: collapse; }
+    .craft-tree-grid caption { text-align: start; font-size: 1.25rem; font-weight: 700; padding-block-end: .75rem; }
+    .craft-tree-grid :is(th, td) { text-align: start; border-block-end: 1px solid var(--craft-color-border); padding: .35rem; }
+    .craft-tree-grid thead { color: var(--craft-color-muted); background: var(--craft-color-inset); }
+    .craft-tree-cell button {
+        background: transparent;
+        border: 0;
+        border-radius: var(--craft-radius-base);
+        padding: .25rem;
+        min-block-size: 2.25rem;
+        text-align: start;
+    }
+    .craft-range { container: craft-range / inline-size; min-inline-size: 0; }
+    .craft-range__dates { display: grid; gap: .75rem; }
+    @container craft-range (inline-size >= 32rem) {
+        .craft-range__dates { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    .craft-notifications {
+        position: fixed;
+        z-index: var(--craft-z-notification);
+        inset-inline-end: 1rem;
+        inset-block-end: 1rem;
+        display: grid;
+        gap: .5rem;
+        max-inline-size: min(28rem, 100% - 2rem);
+        max-block-size: 50dvh;
+        overflow: auto;
+    }
+    .craft-notifications .craft-panel { justify-content: space-between; }
+}
+
+@layer craft.components {
     .craft-panel, .craft-card, .craft-accordion {
         background: var(--craft-color-raised);
         border: 1px solid var(--craft-color-border);

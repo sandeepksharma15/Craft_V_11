@@ -1,0 +1,16 @@
+@namespace Craft.Blazor.CSS
+@inherits CraftNavigationBase
+
+@RenderRoot("div", default, ChildContent)
+
+@code {
+    [Parameter] public bool Global { get; set; }
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+    protected override string Behavior => "shortcuts";
+
+    protected override void ConfigureRootAttributes(Dictionary<string, object> attributes)
+    {
+        base.ConfigureRootAttributes(attributes);
+        attributes["data-craft-shortcuts"] = Global ? "global" : "local";
+    }
+}

@@ -21,6 +21,66 @@ function move(event, items, horizontal) {
     if (horizontal) target.click();
 }
 
+function matchesShortcut(event, shortcut) {
+    const keys = shortcut.toLowerCase().split("+");
+    const key = keys.pop();
+    const modifiers = new Set(keys);
+    if (!modifiers.size || keys.some(k => !["control", "meta", "shift", "alt"].includes(k))) return false;
+    return key === event.key.toLowerCase() && event.ctrlKey === modifiers.has("control")
+        && event.metaKey === modifiers.has("meta") && event.shiftKey === modifiers.has("shift")
+        && event.altKey === modifiers.has("alt");
+}
+
+function shortcuts(root, listen) {
+    listen(document, "keydown", event => {
+        if (event.defaultPrevented || event.repeat || event.isComposing || !root.isConnected) return;
+        if (root.dataset.craftShortcuts !== "global" && !root.contains(event.target)) return;
+        if (event.target.isContentEditable || event.target.closest("input, textarea, select, [role=textbox]")) return;
+        const modal = event.target.closest("dialog[open]");
+        for (const button of root.querySelectorAll("button:enabled[aria-keyshortcuts]")) {
+            if (button.closest("[data-craft-shortcuts]") !== root || !button.getClientRects().length) continue;
+            if (modal && !modal.contains(button) || button.closest("[inert], [aria-disabled=true]")) continue;
+            if (!button.getAttribute("aria-keyshortcuts").split(/\s+/).some(key => matchesShortcut(event, key))) continue;
+            event.preventDefault();
+            button.click();
+            return;
+        }
+    });
+}
+
+function palette(panel, listen) {
+    const search = panel.querySelector("input[type=search]");
+    const results = panel.querySelector(".craft-palette__results");
+    const filter = () => {
+        const term = search.value.trim().toLocaleLowerCase();
+        for (const item of results.children) {
+            const text = item.textContent + " " + (item.dataset.keywords ?? "");
+            item.hidden = !text.toLocaleLowerCase().includes(term);
+        }
+        panel.querySelector("[role=status]").hidden = !!results.querySelector("button:not([hidden])");
+    };
+    listen(search, "input", filter);
+    listen(panel, "beforetoggle", event => {
+        if (event.newState !== "open") return;
+        search.value = "";
+        filter();
+    });
+    listen(panel, "keydown", event => {
+        if (event.isComposing) return;
+        const items = [...results.querySelectorAll("button:enabled:not([hidden])")];
+        if (event.target === search) {
+            if (event.key === "Enter") items[0]?.click();
+            else if (event.key === "ArrowDown") items[0]?.focus();
+            else if (event.key === "ArrowUp") items.at(-1)?.focus();
+            else return;
+            event.preventDefault();
+        } else if (event.target === items[0] && event.key === "ArrowUp") {
+            event.preventDefault();
+            search.focus();
+        } else move(event, items, false);
+    });
+}
+
 export function attach(root, behavior, receiver) {
     const lifetime = new AbortController();
     const listen = (node, type, handler, capture = false) =>
@@ -30,7 +90,9 @@ export function attach(root, behavior, receiver) {
     };
     const controller = { dispose: () => lifetime.abort() };
 
-    if (behavior === "tree") {
+    if (behavior === "shortcuts") {
+        shortcuts(root, listen);
+    } else if (behavior === "tree") {
         listen(root, "keydown", event => {
             const item = event.target;
             const rows = [...root.children];
@@ -101,6 +163,7 @@ export function attach(root, behavior, receiver) {
     } else {
         const trigger = root.querySelector(":scope > button");
         const panel = root.querySelector(":scope > dialog, :scope > [popover]");
+        if (behavior === "palette") palette(panel, listen);
         const modal = panel instanceof HTMLDialogElement;
         const menu = behavior === "menu";
         const isOpen = () => modal ? panel.open : panel.matches(":popover-open");

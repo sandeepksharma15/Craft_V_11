@@ -1,0 +1,128 @@
+@namespace Craft.Blazor.CSS
+@inherits CraftComponentBase
+@implements IDisposable
+
+@RenderRoot("div", CssBuilder.Default("craft-field craft-upload"), @<text>
+    <label class="craft-label" for="@_inputId">@Label</label>
+    <InputFile @key="_generation" id="@_inputId" accept="@Accept" class="craft-file" OnChange="Choose"
+               disabled="@(Disabled || _pending is not null)" aria-describedby="@(_inputId + "-status")" />
+    @if (_file is not null)
+    {
+        <div class="craft-l-cluster">
+            <span>@_file.Name</span>
+            @if (_pending is null)
+            {
+                <CraftButton Disabled="Disabled" OnClick="UploadAsync">@UploadLabel</CraftButton>
+            }
+            else
+            {
+                <CraftButton Secondary OnClick="Cancel">@CancelLabel</CraftButton>
+            }
+        </div>
+        <progress aria-label="@($"Upload {_file.Name}")" max="@Math.Max(1, _file.Size)" value="@_written"></progress>
+    }
+    <div id="@(_inputId + "-status")" role="status">@_status</div>
+</text>)
+
+@code {
+    private readonly string _inputId = $"upload-{Guid.NewGuid():N}";
+    private IBrowserFile? _file;
+    private CancellationTokenSource? _pending;
+    private string? _status;
+    private int _generation;
+    private long _written;
+    private bool _disposed;
+
+    [Parameter, EditorRequired] public string Label { get; set; } = string.Empty;
+    [Parameter, EditorRequired] public Func<IBrowserFile, CancellationToken, Task<Stream>> OpenDestination { get; set; } = default!;
+    [Parameter] public long MaxFileSize { get; set; } = 5 * 1024 * 1024;
+    [Parameter] public string? Accept { get; set; }
+    [Parameter] public bool Disabled { get; set; }
+    [Parameter] public string UploadLabel { get; set; } = "Upload";
+    [Parameter] public string CancelLabel { get; set; } = "Cancel upload";
+    [Parameter] public EventCallback<IBrowserFile> OnUploaded { get; set; }
+    [Parameter] public EventCallback<Exception> OnError { get; set; }
+
+    protected override void OnParametersSet() => ArgumentOutOfRangeException.ThrowIfNegativeOrZero(MaxFileSize);
+
+    private void Choose(InputFileChangeEventArgs args)
+    {
+        if (Disabled || _pending is not null)
+            return;
+
+        _written = 0;
+        _file = args.FileCount == 1 && args.File.Size <= MaxFileSize ? args.File : null;
+        _status = _file is null ? $"Choose one file up to {MaxFileSize} bytes." : $"{_file.Size} bytes ready.";
+    }
+
+    private async Task UploadAsync()
+    {
+        if (Disabled || _pending is not null || _file is not { } file || file.Size > MaxFileSize)
+            return;
+
+        using CancellationTokenSource source = new();
+        _pending = source;
+        _written = 0;
+        _status = "Uploading…";
+        try
+        {
+            await CopyAsync(file, source.Token);
+            source.Token.ThrowIfCancellationRequested();
+            await OnUploaded.InvokeAsync(file);
+            _status = $"Uploaded {file.Name} ({_written} bytes).";
+            _file = null;
+            _generation++;
+        }
+        catch (OperationCanceledException) when (source.IsCancellationRequested)
+        {
+            _status = "Upload cancelled.";
+        }
+        catch (Exception error)
+        {
+            _status = "Upload failed. Try again.";
+            if (!_disposed)
+                await OnError.InvokeAsync(error);
+        }
+        finally
+        {
+            _pending = null;
+        }
+    }
+
+    private async Task CopyAsync(IBrowserFile file, CancellationToken token)
+    {
+        await using Stream input = file.OpenReadStream(MaxFileSize, token);
+        await using Stream output = await OpenDestination(file, token);
+        byte[] buffer = new byte[32768];
+        int lastPercent = 0;
+        int read;
+        while ((read = await input.ReadAsync(buffer, token)) != 0)
+        {
+            if (read > file.Size - _written)
+                throw new InvalidDataException("File size changed during transfer.");
+
+            await output.WriteAsync(buffer.AsMemory(0, read), token);
+            _written += read;
+            int percent = (int)(100d * _written / file.Size);
+            if (percent != lastPercent && !_disposed)
+            {
+                lastPercent = percent;
+                StateHasChanged();
+            }
+        }
+
+        if (_written != file.Size)
+            throw new EndOfStreamException();
+
+        await output.FlushAsync(token);
+    }
+
+    public void Cancel() => _pending?.Cancel();
+
+    public void Dispose()
+    {
+        _disposed = true;
+        Cancel();
+        GC.SuppressFinalize(this);
+    }
+}

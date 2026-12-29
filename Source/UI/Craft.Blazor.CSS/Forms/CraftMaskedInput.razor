@@ -1,0 +1,19 @@
+@namespace Craft.Blazor.CSS
+@inherits CraftInputBase<string?>
+
+@RenderField(@<MaskedText @ref="_input" @key="@((Context, Field, Mask))" Mask="@Mask" AdditionalAttributes="InputAttributes()"
+    Value="@Value" ValueChanged="Change" ValueExpression="Binding" DisplayName="@Label" />)
+
+@code {
+    private MaskedText? _input;
+
+    [Parameter, EditorRequired] public string Mask { get; set; } = string.Empty;
+    protected override bool SupportsReadOnly => true;
+    public override ElementReference Element => CaptureElementReference ? _input?.Control ?? default : default;
+
+    protected override void ConfigureRootAttributes(Dictionary<string, object> attributes)
+    {
+        base.ConfigureRootAttributes(attributes);
+        attributes.TryAdd("placeholder", Mask);
+    }
+}

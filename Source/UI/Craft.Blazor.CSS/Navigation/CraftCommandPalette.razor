@@ -1,0 +1,51 @@
+@namespace Craft.Blazor.CSS
+@inherits CraftDisclosureBase
+
+@RenderRoot("div", CssBuilder.Default("craft-overlay"), @<text>
+    <button type="button" class="craft-button" aria-controls="@(RootId + "-panel")" aria-haspopup="dialog"
+            aria-expanded="false" aria-keyshortcuts="@Shortcut">@Label</button>
+    <dialog class="craft-dialog craft-palette" id="@(RootId + "-panel")" aria-labelledby="@(RootId + "-title")">
+        <div class="craft-l-stack">
+            <h2 class="craft-heading" id="@(RootId + "-title")">@Label</h2>
+            <input type="search" autofocus class="craft-input" placeholder="@SearchLabel" aria-label="@SearchLabel" />
+            <div class="craft-palette__results">
+                @foreach (CraftCommand command in Commands)
+                {
+                    <button type="button" data-craft-command data-keywords="@command.Keywords" data-craft-dismiss
+                            disabled="@command.Disabled" @onclick="() => RunAsync(command)">@command.Label</button>
+                }
+            </div>
+            <span role="status" hidden>@EmptyText</span>
+            @ChildContent
+            <button type="button" class="craft-button craft-button--secondary" data-craft-dismiss>@CloseLabel</button>
+        </div>
+    </dialog>
+</text>)
+
+@code {
+    private bool _running;
+
+    [Parameter, EditorRequired] public IReadOnlyList<CraftCommand> Commands { get; set; } = [];
+    [Parameter] public string Label { get; set; } = "Commands";
+    [Parameter] public string SearchLabel { get; set; } = "Search commands";
+    [Parameter] public string EmptyText { get; set; } = "No matching commands";
+    [Parameter] public string CloseLabel { get; set; } = "Close";
+    [Parameter] public string? Shortcut { get; set; }
+    protected override string Behavior => "palette";
+
+    private async Task RunAsync(CraftCommand command)
+    {
+        if (_running || command.Disabled)
+            return;
+
+        _running = true;
+        try
+        {
+            await command.Execute.InvokeAsync();
+        }
+        finally
+        {
+            _running = false;
+        }
+    }
+}

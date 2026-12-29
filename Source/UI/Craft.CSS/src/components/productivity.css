@@ -1,0 +1,27 @@
+@layer craft.components {
+    .craft-multi, .craft-upload, .craft-rich, .craft-palette { min-inline-size: 0; }
+    .craft-multi__choices, .craft-palette__results {
+        display: grid;
+        max-block-size: var(--craft-choice-height, 14rem);
+        overflow: auto;
+        padding: .35rem;
+        gap: .25rem;
+    }
+    .craft-multi__choices .craft-check { min-block-size: 2.25rem; }
+    .craft-upload :is(input, progress) { inline-size: 100%; min-inline-size: 0; accent-color: var(--craft-color-primary); }
+    .craft-rich { display: grid; gap: .5rem; }
+    .craft-rich button, .craft-palette__results button {
+        border: 1px solid var(--craft-color-border);
+        border-radius: var(--craft-control-radius);
+        padding: .45rem .8rem;
+        text-align: start;
+        background: var(--craft-color-surface);
+        color: var(--craft-color-text);
+    }
+    :is(.craft-rich, .craft-palette__results) button:enabled:hover { background: var(--craft-color-selection); }
+    .craft-rich-text { white-space: pre-wrap; overflow-wrap: anywhere; }
+    .craft-rich-text[role=textbox] { min-block-size: var(--craft-editor-height, 8rem); padding: .75rem; }
+    .craft-run--bold { font-weight: 700; }
+    .craft-run--italic { font-style: italic; }
+    .craft-run--underline { text-decoration: underline; }
+}

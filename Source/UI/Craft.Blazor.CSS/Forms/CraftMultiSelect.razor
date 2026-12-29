@@ -1,0 +1,71 @@
+@namespace Craft.Blazor.CSS
+@typeparam TItem where TItem : notnull
+@inherits CraftInputBase<TItem[]>
+
+@RenderRoot("fieldset", CssBuilder.Default("craft-fieldset craft-field craft-multi").AddClass(FieldClass ?? string.Empty), @<text>
+    <legend class="craft-label">@Label</legend>
+    <input type="search" class="craft-input" aria-label="@($"Search {Label}")" placeholder="@SearchPlaceholder"
+           @bind="_query" @bind:event="oninput" />
+    <div class="craft-multi__choices">
+        @foreach (TItem item in Matches)
+        {
+            <label class="craft-check" @key="item">
+                <input type="checkbox" checked="@Selected.Contains(item)" disabled="@(IsDisabled?.Invoke(item) == true)"
+                       @onchange="args => ToggleAsync(item, args.Value is true)" />
+                @ItemText(item)
+            </label>
+        }
+        @if (!Matches.Any())
+        {
+            <span>@EmptyText</span>
+        }
+    </div>
+    <div class="craft-l-cluster">
+        <span role="status">@Selected.Length selected</span>
+        <button type="button" class="craft-button craft-button--secondary" disabled="@(!Selected.Any(CanChange))"
+                @onclick="ClearAsync">@ClearLabel</button>
+    </div>
+    <FieldMessages ControlId="@ControlId" HelpText="@HelpText" Errors="@Errors" />
+</text>)
+
+@code {
+    private string _query = string.Empty;
+
+    [Parameter, EditorRequired] public IReadOnlyList<TItem> Items { get; set; } = [];
+    [Parameter] public Func<TItem, string> ItemText { get; set; } = item => item.ToString() ?? string.Empty;
+    [Parameter] public Func<TItem, bool>? IsDisabled { get; set; }
+    [Parameter] public string SearchPlaceholder { get; set; } = "Filter options";
+    [Parameter] public string ClearLabel { get; set; } = "Clear selection";
+    [Parameter] public string EmptyText { get; set; } = "No matches";
+
+    private TItem[] Selected => Value ?? [];
+    private IEnumerable<TItem> Matches => Items.Distinct().Where(item =>
+        ItemText(item).Contains(_query.Trim(), StringComparison.CurrentCultureIgnoreCase));
+
+    protected override void ConfigureRootAttributes(Dictionary<string, object> attributes)
+    {
+        base.ConfigureRootAttributes(attributes);
+        attributes.Remove("required");
+    }
+
+    private bool CanChange(TItem item) => !Locked && IsDisabled?.Invoke(item) != true;
+
+    private Task ClearAsync() => SetAsync([.. Selected.Where(item => !CanChange(item))]);
+
+    private Task ToggleAsync(TItem item, bool add)
+    {
+        if (!CanChange(item))
+            return Task.CompletedTask;
+
+        return SetAsync(add ? [.. Selected.Append(item).Distinct()] : [.. Selected.Except([item])]);
+    }
+
+    private async Task SetAsync(TItem[] items)
+    {
+        if (Locked)
+            return;
+
+        await ValueChanged.InvokeAsync(items);
+        Context?.NotifyFieldChanged(Field);
+    }
+}

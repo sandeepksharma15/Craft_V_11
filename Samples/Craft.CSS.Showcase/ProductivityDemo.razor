@@ -1,0 +1,114 @@
+@using System.ComponentModel.DataAnnotations
+
+<CraftShortcutScope Global>
+    <CraftPage Title="Trip briefing" Description="Prepare a briefing for your guides. Changes last until you leave this page.">
+        <Actions>
+            <CraftCluster>
+                <CraftCommandPalette Commands="_commands" Shortcut="Control+k Meta+k" />
+                <CraftButton Secondary aria-keyshortcuts="Alt+p" aria-pressed="@(_preview ? "true" : "false")"
+                             OnClick="TogglePreview">Toggle preview</CraftButton>
+            </CraftCluster>
+        </Actions>
+        <ChildContent>
+            <CraftText Variant="CraftTextVariant.Caption">Outside text fields, press Ctrl or ⌘ + K for commands and Alt + P for preview.</CraftText>
+            <EditForm Model="_briefing" OnValidSubmit="Check" OnInvalidSubmit="() => _notice = null" novalidate>
+                <DataAnnotationsValidator />
+                <CraftStack>
+                    <CraftDashboard Style="--craft-metric-min: 19rem">
+                        <CraftPanel>
+                            <CraftStack>
+                                <CraftMaskedInput Label="Trip code" Mask="AA-####" Required HelpText="Two letters and four digits, for example AL-1024."
+                                                  @bind-Value="_briefing.Code" />
+                                <CraftDateTimePicker Label="Departure" Required HelpText="Local date and time at the trailhead."
+                                                     @bind-Value="_briefing.Departure" />
+                            </CraftStack>
+                        </CraftPanel>
+                        <CraftPanel>
+                            <CraftMultiSelect TItem="string" Label="Guides" Items="_guides" HelpText="Choose at least one guide."
+                                              @bind-Value="_briefing.Guides" />
+                        </CraftPanel>
+                    </CraftDashboard>
+                    <CraftPanel>
+                        <CraftRichTextEditor Label="Briefing notes" @bind-Value="_briefing.Notes"
+                                             HelpText="Select text to format it. Paste inserts plain text." />
+                    </CraftPanel>
+                    @if (_preview)
+                    {
+                        <CraftPanel>
+                            <CraftStack>
+                                <CraftHeading>Briefing preview</CraftHeading>
+                                <CraftText>@_briefing.Code · @_briefing.Departure?.ToString("dd MMM yyyy HH:mm")</CraftText>
+                                <CraftText>@string.Join(", ", _briefing.Guides)</CraftText>
+                                <CraftRichText Value="_briefing.Notes" />
+                            </CraftStack>
+                        </CraftPanel>
+                    }
+                    <ValidationSummary />
+                    <CraftCluster>
+                        <CraftButton type="submit">Check briefing</CraftButton>
+                        <span role="status">@_notice</span>
+                    </CraftCluster>
+                </CraftStack>
+            </EditForm>
+            <CraftPanel>
+                <CraftStack>
+                    <CraftHeading>Attachment transfer</CraftHeading>
+                    <CraftText>Choose a test file up to 2 MiB. The demo streams it to the server and discards the contents.</CraftText>
+                    <CraftFileUpload Label="Test attachment" MaxFileSize="2097152" OpenDestination="OpenAsync" />
+                </CraftStack>
+            </CraftPanel>
+        </ChildContent>
+    </CraftPage>
+</CraftShortcutScope>
+
+@code {
+    private sealed class Briefing
+    {
+        [Required(ErrorMessage = "Enter a trip code.")]
+        public string? Code { get; set; }
+
+        [Required(ErrorMessage = "Choose a departure time.")]
+        public DateTime? Departure { get; set; }
+
+        [MinLength(1, ErrorMessage = "Choose at least one guide.")]
+        public string[] Guides { get; set; } = [];
+
+        public CraftTextRun[] Notes { get; set; } = [new("Meet at the north gate.")];
+    }
+
+    private readonly Briefing _briefing = new();
+    private readonly string[] _guides = ["Maya Rao", "Alex Chen", "Jordan Davis", "Ari Singh"];
+    private CraftCommand[] _commands = [];
+    private bool _preview;
+    private string? _notice;
+
+    protected override void OnInitialized()
+    {
+        _commands =
+        [
+            new("Toggle briefing preview", EventCallback.Factory.Create(this, TogglePreview), "show hide"),
+            new("Add safety reminder", EventCallback.Factory.Create(this, AddReminder), "water equipment")
+        ];
+    }
+
+    private Task TogglePreview()
+    {
+        _preview = !_preview;
+        return Task.CompletedTask;
+    }
+
+    private Task AddReminder()
+    {
+        _briefing.Notes = [.. _briefing.Notes, new CraftTextRun("\nBring water and a first aid kit.", Bold: true)];
+        return Task.CompletedTask;
+    }
+
+    private void Check()
+    {
+        _preview = true;
+        _notice = "Briefing valid.";
+    }
+
+    private static Task<Stream> OpenAsync(IBrowserFile file, CancellationToken token)
+        => Task.FromResult(Stream.Null);
+}

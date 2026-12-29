@@ -7,5 +7,6 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="../../Source/UI/Craft.Blazor.CSS/Craft.Blazor.CSS.csproj" />
+    <ProjectReference Include="../../Source/UI/Craft.Blazor.CSS.Export/Craft.Blazor.CSS.Export.csproj" />
   </ItemGroup>
 </Project>

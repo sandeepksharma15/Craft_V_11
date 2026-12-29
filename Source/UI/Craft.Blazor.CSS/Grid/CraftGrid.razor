@@ -24,7 +24,7 @@
                 <input type="search" class="craft-input" placeholder="@SearchPlaceholder" aria-label="Search @Title"
                        value="@_search" @onchange="SearchAsync" />
             }
-            @foreach (CraftGridColumn<TEntity> column in _visible.Where(c => c.Filterable))
+            @foreach (CraftGridColumn<TEntity> column in _visible.Where(c => c.Filterable && (!AllowAdvancedFilters || c.ValueType == typeof(string))))
             {
                 <input type="search" class="craft-input" aria-label="Filter @column.Heading" placeholder="Filter @column.Heading"
                        value="@_filters.GetValueOrDefault(column.Key)" @onchange="args => FilterAsync(column.Key, args)" />
@@ -37,11 +37,73 @@
             {
                 <button type="button" class="craft-button craft-button--primary" @onclick="OnAdd">@AddButtonText</button>
             }
-            @if (AllowExport)
-            {
-                <button type="button" class="craft-button" @onclick="() => OnExport.InvokeAsync(ExportFormat.Csv)">Export CSV</button>
-            }
         </div>
+        @if (AllowExport)
+        {
+            <div class="craft-grid-tools">
+                @if (!OnExport.HasDelegate)
+                {
+                    <label>Export rows
+                        <select @bind="_scope" disabled="@(_exporting is not null)">
+                            <option value="All">All matching</option>
+                            <option value="Page">Current page</option>
+                            @if (Selectable)
+                            {
+                                <option value="Selected">Selected matching</option>
+                            }
+                        </select>
+                    </label>
+                }
+                @if (DocumentWriter is not null || OnExport.HasDelegate)
+                {
+                    <label>File format
+                        <select @bind="_format" disabled="@(_exporting is not null)">
+                            <option value="Csv">CSV</option>
+                            <option value="Excel">Excel</option>
+                            <option value="Pdf">PDF</option>
+                        </select>
+                    </label>
+                }
+                <button type="button" disabled="@(_exporting is not null || _result is null || TotalCount == 0 || (!OnExport.HasDelegate && !ExportColumns.Any()))"
+                        @onclick="DownloadAsync">Export @_format.ToString().ToUpperInvariant()</button>
+                @if (_exporting is not null)
+                {
+                    <button type="button" @onclick="() => _exporting?.Cancel()">Cancel export</button>
+                }
+                <span role="status">@_exportMessage</span>
+            </div>
+        }
+        @if (AllowColumnChooser || StorageKey is not null)
+        {
+            <details class="craft-grid-settings">
+                <summary>View settings</summary>
+                <div class="craft-grid-tools">
+                    @if (AllowColumnChooser)
+                    {
+                        @foreach (CraftGridColumn<TEntity> column in _columns.Where(c => c.Visible))
+                        {
+                            bool shown = !_hidden.Contains(column.Key);
+                            <label @key="column.Key">
+                                <input type="checkbox" checked="@shown" disabled="@(!column.Hideable || (shown && _visible.Length == 1))"
+                                       @onchange="() => ToggleColumn(column.Key)" /> @column.Heading
+                            </label>
+                        }
+                    }
+                    @if (StorageKey is not null)
+                    {
+                        <button type="button" @onclick="SaveViewAsync">Save view</button>
+                    }
+                    <button type="button" @onclick="ResetViewAsync">Reset view</button>
+                    <span role="status">@_viewMessage</span>
+                </div>
+            </details>
+        }
+        @if (AllowAdvancedFilters && _visible.Any(c => c.CanFilter))
+        {
+            <GridFilterEditor TEntity="TEntity" Fields="@_visible.Where(c => c.CanFilter).ToArray()"
+                              Conditions="_conditions" ConditionsChanged="ApplyConditionsAsync"
+                              MatchAny="_matchAny" MatchAnyChanged="MatchAnyAsync" />
+        }
         @if (_failed)
         {
             <div role="alert">Unable to load records. <button type="button" @onclick="RefreshAsync">Retry</button></div>

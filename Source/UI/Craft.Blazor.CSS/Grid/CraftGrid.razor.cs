@@ -8,6 +8,8 @@ public partial class CraftGrid<TEntity> where TEntity : class
 {
     #region Fields
 
+    private GridCondition[] _conditions = [];
+    private bool _matchAny;
     private readonly Dictionary<string, string> _filters = [];
     private readonly HashSet<object> _expanded = [];
     private HashSet<object> _selected = [];
@@ -49,6 +51,7 @@ public partial class CraftGrid<TEntity> where TEntity : class
     [Parameter] public bool EnablePagination { get; set; } = true;
     [Parameter] public int InitialPageSize { get; set; } = 10;
     [Parameter] public int[] PageSizeOptions { get; set; } = [10, 25, 50, 100];
+    [Parameter] public bool AllowAdvancedFilters { get; set; }
     [Parameter] public bool ShowSearch { get; set; } = true;
     [Parameter] public string SearchPlaceholder { get; set; } = "Search…";
     [Parameter] public bool AllowRefresh { get; set; } = true;
@@ -113,6 +116,18 @@ public partial class CraftGrid<TEntity> where TEntity : class
         if (Virtualize && (RowDetails is not null || ItemSize <= 0))
             throw new InvalidOperationException("Virtual rows require a positive ItemSize and no expandable details.");
 
+        if (_loadedKey is not null && _loadedKey != StorageKey)
+        {
+            RestoreDefaults();
+            _loadedKey = null;
+        }
+
+        if (!Selectable && _scope == ExportScope.Selected)
+            _scope = ExportScope.All;
+
+        if (DocumentWriter is null && !OnExport.HasDelegate)
+            _format = ExportFormat.Csv;
+
         if (SelectedKeys is not null)
             _selected = [.. SelectedKeys];
 
@@ -126,10 +141,7 @@ public partial class CraftGrid<TEntity> where TEntity : class
 
     private Task PrepareAsync()
     {
-        _visible = [.. _columns.Where(c => c.Visible)];
-
-        if (_visible.Length == 0)
-            throw new InvalidOperationException("Define at least one visible CraftGridColumn.");
+        ResolveColumns();
 
         _nameColumn = _visible.FirstOrDefault(c => c.CardFieldType == CardFieldType.Title && c.PropertyExpression is not null)
             ?? _visible.FirstOrDefault(c => c.CardVisible && c.PropertyExpression is not null);
@@ -143,9 +155,13 @@ public partial class CraftGrid<TEntity> where TEntity : class
         if (!ShowSearch || !_visible.Any(c => c.Searchable))
             _search = string.Empty;
 
+        _conditions = [.. _conditions.Where(condition => AllowAdvancedFilters && _visible.Any(c =>
+            c.Key == condition.Field && c.CanFilter && GridValues.Operators(c.PropertyType).Contains(condition.Operator)))];
+
         GridRequest query = CreateRequest();
         if (_request is not null && query.Search == _request.Search && query.Page == _request.Page
             && query.PageSize == _request.PageSize && query.Filters.SequenceEqual(_request.Filters)
+            && query.Conditions.SequenceEqual(_request.Conditions) && query.MatchAny == _request.MatchAny
             && query.SearchFields.SequenceEqual(_request.SearchFields) && query.Sort.SequenceEqual(_request.Sort))
             return Task.CompletedTask;
 
@@ -155,6 +171,7 @@ public partial class CraftGrid<TEntity> where TEntity : class
     public void Dispose()
     {
         _disposed = true;
+        _exporting?.Cancel();
         _pending?.Cancel();
         _pending = null;
         GC.SuppressFinalize(this);
@@ -174,7 +191,7 @@ public partial class CraftGrid<TEntity> where TEntity : class
         int size = EnablePagination ? PageSize : Math.Max(1, Items!.Count);
         return new GridRequest(EnablePagination ? CurrentPage : 1, size, _search,
             _visible.Where(c => c.Searchable).Select(c => c.Key).ToArray(),
-            new Dictionary<string, string>(_filters), order);
+            new Dictionary<string, string>(_filters), order) { Conditions = _conditions, MatchAny = _matchAny };
     }
 
     private async Task LoadAsync(GridRequest request)
@@ -182,6 +199,7 @@ public partial class CraftGrid<TEntity> where TEntity : class
         if (_disposed)
             return;
 
+        _exporting?.Cancel();
         using CancellationTokenSource load = new();
         CancellationTokenSource? previous = _pending;
         _pending = load;
@@ -243,6 +261,13 @@ public partial class CraftGrid<TEntity> where TEntity : class
         foreach ((string field, string value) in request.Filters)
             rows = rows.Where(row => fields[field].Text(row).Contains(value, StringComparison.CurrentCultureIgnoreCase));
 
+        if (request.Conditions.Count > 0)
+        {
+            rows = rows.Where(row => request.MatchAny
+                ? request.Conditions.Any(rule => rule.Matches(fields[rule.Field].Value(row)))
+                : request.Conditions.All(rule => rule.Matches(fields[rule.Field].Value(row))));
+        }
+
         IOrderedEnumerable<TEntity>? ordered = null;
         foreach (GridSort sort in request.Sort)
         {
@@ -283,6 +308,18 @@ public partial class CraftGrid<TEntity> where TEntity : class
     {
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(size);
         PageSize = size;
+        return GoToPageAsync(1);
+    }
+
+    private Task ApplyConditionsAsync(GridCondition[] conditions)
+    {
+        _conditions = conditions;
+        return GoToPageAsync(1);
+    }
+
+    private Task MatchAnyAsync(bool any)
+    {
+        _matchAny = any;
         return GoToPageAsync(1);
     }
 

@@ -22,6 +22,9 @@ public sealed class CraftGridColumn<TEntity> : ComponentBase where TEntity : cla
     [Parameter] public string? Format { get; set; }
     [Parameter] public RenderFragment<TEntity>? Template { get; set; }
     [Parameter] public bool Visible { get; set; } = true;
+    [Parameter] public bool Hideable { get; set; } = true;
+    [Parameter] public bool Exportable { get; set; } = true;
+    [Parameter] public Func<TEntity, string>? ExportValue { get; set; }
     [Parameter] public bool? ShowInCardView { get; set; }
     [Parameter] public CardFieldType? CardFieldType { get; set; }
     [Parameter] public bool Sortable { get; set; }
@@ -31,6 +34,10 @@ public sealed class CraftGridColumn<TEntity> : ComponentBase where TEntity : cla
     [Parameter] public int SortOrder { get; set; }
     [Parameter] public string? Width { get; set; }
     [Parameter] public Alignment Alignment { get; set; }
+
+    internal Type PropertyType { get; private set; } = typeof(object);
+    internal Type ValueType => Nullable.GetUnderlyingType(PropertyType) ?? PropertyType;
+    internal bool CanFilter => (Filterable || Searchable) && GridValues.Operators(PropertyType).Any();
 
     internal bool CardVisible => ShowInCardView ?? (CardFieldType.HasValue
         ? CardFieldType != CSS.CardFieldType.Id
@@ -63,6 +70,7 @@ public sealed class CraftGridColumn<TEntity> : ComponentBase where TEntity : cla
             if (node is UnaryExpression { NodeType: ExpressionType.Convert } convert)
                 node = convert.Operand;
 
+            PropertyType = node.Type;
             Stack<string> names = [];
             while (node is MemberExpression member)
             {

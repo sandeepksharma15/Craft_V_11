@@ -21,3 +21,5 @@ Use the optional CraftQueryGrid when a V11 IHttpQueryService already owns server
 ```
 
 Register the service in the host. QueryBuilder adds external filters and details to a fresh builder per request. Let the grid own page and sort fields. Call RefreshAsync when captured filter values change, or use a new component key to start again. Search builds an OR group of Contains filters. Column filters are ANDed with the screen's existing conditions. Use string fields for Contains and configure the server's allowed field aliases, operators and paging limits. Server policies must enforce access independently of the UI. An unsuccessful HTTP outcome produces the grid's retry state.
+
+With AllowAdvancedFilters enabled, the adapter translates GridRequest.Conditions to a nested AND or OR group. It passes typed values to the V11 query builder. Authorize the corresponding field names and comparison operators in the query policy. When exporting multiple pages, apply a deterministic tie breaker on the server.

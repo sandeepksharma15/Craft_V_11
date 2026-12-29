@@ -101,3 +101,37 @@
         }
     }
 }
+
+@layer craft.components {
+    .craft-grid-tools {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: .75rem;
+        padding: .65rem 1rem;
+        border-block-start: 1px solid var(--craft-color-border);
+    }
+    .craft-grid-tools label {
+        display: inline-flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: .45rem;
+        max-inline-size: 100%;
+    }
+    .craft-grid-tools :is(input:not([type=checkbox]), select) {
+        background: var(--craft-color-surface);
+        border: 1px solid var(--craft-color-muted);
+        border-radius: .45rem;
+        min-inline-size: 0;
+        max-inline-size: 100%;
+        padding: .42rem .72rem;
+    }
+    .craft-grid-tools button { overflow-wrap: anywhere; }
+    .craft-grid-settings > summary {
+        padding: .65rem 1rem;
+        cursor: pointer;
+        font-weight: 600;
+        border-block-start: 1px solid var(--craft-color-border);
+    }
+    .craft-grid-settings[open] { background: var(--craft-color-inset); }
+}

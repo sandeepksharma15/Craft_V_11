@@ -2,7 +2,7 @@
 @using Microsoft.AspNetCore.Components.Web
 
 <CraftGrid TEntity="Record" Items="@(Provider is null ? Records : null)" ItemsProvider="@Provider"
-           Title="Users" InitialPageSize="2" ItemKey="user => user.Id" Selectable @bind-SelectedKeys="Selected"
+           Title="Users" AllowAdvancedFilters AllowExport AllowColumnChooser InitialPageSize="2" ItemKey="user => user.Id" Selectable @bind-SelectedKeys="Selected"
            AllowView OnView="user => Viewed = user.Id" RowDetails="Details">
     <CraftGridColumn PropertyExpression="user => user.Id" Visible="false" />
     <CraftGridColumn PropertyExpression="user => user.Name" Searchable Sortable DefaultSort="GridSortDirection.Ascending" />

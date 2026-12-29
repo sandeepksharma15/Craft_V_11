@@ -70,6 +70,8 @@ def verify_package(path, version):
 
         if package_id == "Craft.Expressions":
             require("buildTransitive/Craft.Expressions.props" in names, prefix + "missing transitive imports")
+        if package_id == "Craft.Blazor.CSS":
+            require(any(name.endswith("/grid.js") for name in names), prefix + "missing grid download module")
         if package_id == "Craft.CSS":
             require(any(name.endswith("/craft.css") for name in names), prefix + "missing Craft.CSS asset")
         if package_id == "Craft.Blazor":

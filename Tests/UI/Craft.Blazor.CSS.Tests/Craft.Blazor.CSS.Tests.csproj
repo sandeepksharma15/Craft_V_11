@@ -14,6 +14,7 @@
     <PackageReference Include="xunit.v3" Version="4.0.3" />
     <PackageReference Include="coverlet.MTP" Version="10.1.1" PrivateAssets="all" />
     <ProjectReference Include="../../../Source/UI/Craft.Blazor.CSS.Http/Craft.Blazor.CSS.Http.csproj" />
+    <ProjectReference Include="../../../Source/UI/Craft.Blazor.CSS.Export/Craft.Blazor.CSS.Export.csproj" />
     <None Include="../../testconfig.json" Link="$(AssemblyName).testconfig.json" CopyToOutputDirectory="PreserveNewest" />
     <Using Include="Xunit" />
   </ItemGroup>

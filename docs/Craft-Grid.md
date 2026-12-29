@@ -8,11 +8,13 @@ The V10 reference was [Craft.UiBuilders at d7fffd0](https://github.com/sandeepks
 | RolesList conditionally renders a permissions action | Conditional template columns register in markup order. ShowInCardView can suppress them on cards. |
 | AuditLog supplies query filters, disables search and formats dates | CraftQueryGrid takes IHttpQueryService and a V11 query-builder action. The sample also demonstrates a cancellable custom provider. |
 | CraftGrid routes columns to CraftDataGrid or CraftCardGrid | Craft.CSS adapts one semantic table using the containing width. Resizing keeps the same rendered components, selection, expansion, filters and loaded page. |
-| Toolbar commands and row callbacks | The caller handles CRUD and exports. The sample confirms removal and changes in-memory records only. |
+| Toolbar commands and row callbacks | The caller handles CRUD and may override CSV, Excel and PDF downloads. The sample confirms removal and changes in-memory records only. |
 
 For [local and provider data](../Source/UI/Craft.Blazor.CSS/README.md) start with CraftGrid&lt;TEntity&gt;. For a [V11 HTTP service](../Source/UI/Craft.Blazor.CSS.Http/README.md) use CraftQueryGrid&lt;TEntity&gt;. This keeps transport out of the generic grid and MudBlazor out of both projects.
 
-The initial milestone covers text filters, single-column interactive sorting, ordered default sorts, page selection, expandable details and virtualized rows. V10's advanced filter editor, viewport-specific card spans and automatic persistence are outside this implementation. Screens can already add typed criteria through QueryBuilder. The host must provide a stable server order and enforce authorization and limits.
+The [interactive showcase](../Samples/Craft.CSS.Showcase/GridDemo.razor) demonstrates typed conditions, removable filters, saved column visibility, page size and sort, and [document downloads](../Source/UI/Craft.Blazor.CSS.Export/README.md). The grid keeps the adaptive table and card views in sync. The host supplies a stable server order and enforces authorization and paging limits.
+
+Try hiding Team under View settings and saving the view. Reload to check persistence, then reset it. Add Status equals False and Team contains Content, and switch between all and any. Use the audit log to compare the visible page with the full export.
 
 ## Verification
 

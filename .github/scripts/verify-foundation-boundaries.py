@@ -228,6 +228,8 @@ for project, expected_refs, expected_packages in (
     (source / "UI/Craft.CSS/Craft.CSS.csproj", set(), set()),
     (source / "UI/Craft.Blazor.CSS/Craft.Blazor.CSS.csproj",
      {"Craft.CSS", "Craft.Blazor.Components", "Craft.Utilities"}, {"Microsoft.AspNetCore.Components.Web"}),
+    (source / "UI/Craft.Blazor.CSS.Export/Craft.Blazor.CSS.Export.csproj",
+     {"Craft.Blazor.CSS"}, {"DocumentFormat.OpenXml", "PdfPig"}),
     (source / "UI/Craft.Blazor.CSS.Http/Craft.Blazor.CSS.Http.csproj",
      {"Craft.Blazor.CSS", "Craft.HttpServices"}, {"Microsoft.AspNetCore.Components.Web"}),
     (components, {"Craft.Core"}, {"Microsoft.AspNetCore.Components.Web"}),

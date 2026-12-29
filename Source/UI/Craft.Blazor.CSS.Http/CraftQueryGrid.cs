@@ -50,6 +50,15 @@ public sealed class CraftQueryGrid<TEntity> : CraftGrid<TEntity> where TEntity :
         foreach ((string field, string value) in request.Filters)
             query.Where(field, value, FilterOperator.Contains);
 
+        if (request.Conditions.Count > 0)
+        {
+            query.Group(request.MatchAny ? FilterLogic.Or : FilterLogic.And, group =>
+            {
+                foreach (GridCondition condition in request.Conditions)
+                    group.Where(condition.Field, condition.Value, Enum.Parse<FilterOperator>(condition.Operator.ToString()));
+            });
+        }
+
         foreach (GridSort sort in request.Sort)
             query.OrderBy(sort.Field, sort.Descending);
 

@@ -64,6 +64,7 @@
     <Project Path="Source/Security/Craft.Permissions.Generators/Craft.Permissions.Generators.csproj" />
   </Folder>
   <Folder Name="/Source/UI/">
+    <Project Path="Source/UI/Craft.Blazor.CSS.Export/Craft.Blazor.CSS.Export.csproj" />
     <Project Path="Source/UI/Craft.Blazor.CSS.Http/Craft.Blazor.CSS.Http.csproj" />
     <Project Path="Source/UI/Craft.Blazor.CSS/Craft.Blazor.CSS.csproj" />
     <Project Path="Source/UI/Craft.CSS/Craft.CSS.csproj" />

@@ -1,0 +1,37 @@
+@namespace Craft.Blazor.CSS
+@using static Craft.Blazor.CSS.ChartScale
+@inherits CraftComponentBase
+
+@RenderRoot("div", CssBuilder.Default("craft-gauge"), @<text>
+    <span>@Label</span>
+    <div class="craft-gauge__dial" role="meter" aria-label="@Label" aria-valuemin="@Invariant(Min)"
+         aria-valuemax="@Invariant(Max)" aria-valuenow="@Invariant(Value)" aria-valuetext="@Text">
+        <svg viewBox="0 0 200 106" aria-hidden="true">
+            <path d="M 12 96 A 88 88 0 0 1 188 96" stroke="var(--craft-chart-track)" />
+            <path d="M 12 96 A 88 88 0 0 1 188 96" pathLength="100" stroke="currentColor"
+                  stroke-dasharray="@Svg(Percent) 100" />
+        </svg>
+        <strong>@Text</strong>
+    </div>
+    <div class="craft-gauge__bounds"><span>@Min.ToString(Format)</span><span>@Max.ToString(Format)</span></div>
+</text>)
+
+@code {
+    [Parameter, EditorRequired] public string Label { get; set; } = string.Empty;
+    [Parameter] public decimal Min { get; set; }
+    [Parameter] public decimal Max { get; set; } = 100;
+    [Parameter] public decimal Value { get; set; }
+    [Parameter] public string? Format { get; set; }
+    [Parameter] public string? Unit { get; set; }
+
+    private string Text => Value.ToString(Format) + Unit;
+    private double Percent => ((double)Value - (double)Min) / ((double)Max - (double)Min) * 100;
+    private static string Invariant(decimal value) => value.ToString(System.Globalization.CultureInfo.InvariantCulture);
+
+    protected override void OnParametersSet()
+    {
+        ArgumentOutOfRangeException.ThrowIfLessThanOrEqual(Max, Min);
+        ArgumentOutOfRangeException.ThrowIfLessThan(Value, Min);
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(Value, Max);
+    }
+}

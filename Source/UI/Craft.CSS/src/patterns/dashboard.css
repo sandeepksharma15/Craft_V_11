@@ -1,0 +1,17 @@
+@layer craft.patterns {
+    .craft-widget-container { container: craft-widgets / inline-size; }
+    .craft-widget-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--craft-widget-gap); align-items: start; }
+    .craft-widget-grid > *, .craft-dashboard > * { min-inline-size: 0; }
+    .craft-widget__header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .75rem; }
+    .craft-widget__header + div:not([hidden]) { margin-block-start: 1rem; }
+    .craft-widget__header h2 { font-size: 1.125rem; }
+    .craft-kpi { display: grid; grid-template-columns: minmax(0, 1fr) 32%; gap: .5rem; align-items: center; }
+    .craft-kpi strong { display: block; font-size: 1.7rem; font-variant-numeric: tabular-nums; }
+    @container craft-widgets (inline-size >= 42rem) {
+        .craft-widget-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        .craft-widget--wide { grid-column: span 2; }
+    }
+    @container craft-widgets (inline-size >= 64rem) {
+        .craft-widget-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    }
+}

@@ -1,0 +1,47 @@
+@layer craft.components {
+    .craft-chart {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        gap: .85rem;
+        margin: 0;
+        container: craft-chart / inline-size;
+    }
+    .craft-chart figcaption, .craft-chart summary, .craft-gauge > span { color: var(--craft-color-muted); font-size: .9rem; }
+    .craft-chart summary { cursor: pointer; }
+    .craft-chart__scroll { overflow-x: auto; }
+    .craft-chart__plot { min-inline-size: calc(var(--craft-points) * 3.75rem); }
+    .craft-chart__plot svg { display: block; inline-size: 100%; block-size: var(--craft-chart-height); color: var(--craft-chart-1); }
+    .craft-chart__legend { margin: 0; padding: .375rem; display: grid; list-style: none; font-size: .875rem; }
+    .craft-chart__plot .craft-chart__legend { grid-template-columns: repeat(var(--craft-points), minmax(0, 1fr)); text-align: center; }
+    .craft-chart__legend strong { display: block; font-variant-numeric: tabular-nums; }
+    .craft-chart__legend button { background: transparent; padding: .25rem; border: 0; border-radius: var(--craft-radius-base); }
+    .craft-chart__legend button:hover { background: var(--craft-color-selection); }
+    .craft-chart__split { display: grid; align-items: center; gap: .75rem; }
+    .craft-chart__split svg { inline-size: min(100%, 13rem); justify-self: center; }
+    .craft-chart__split [data-tone="0"] { --_series: var(--craft-chart-1); }
+    .craft-chart__split [data-tone="1"] { --_series: var(--craft-chart-2); }
+    .craft-chart__split [data-tone="2"] { --_series: var(--craft-chart-3); }
+    .craft-chart__split [data-tone="3"] { --_series: var(--craft-chart-4); }
+    .craft-chart__split [data-tone="4"] { --_series: var(--craft-chart-5); }
+    .craft-chart__split [data-tone="5"] { --_series: var(--craft-chart-6); }
+    .craft-slice { stroke: var(--_series); }
+    .craft-chart__split li, .craft-chart__split li button { display: flex; align-items: center; gap: .5rem; padding-block: .35rem; }
+    .craft-chart__split li button { flex: 1; }
+    .craft-chart__split li::before { content: ""; inline-size: .75rem; block-size: .75rem; border-radius: 50%; background: var(--_series); }
+    .craft-chart__split strong { margin-inline-start: auto; }
+    @container craft-chart (inline-size >= 24rem) {
+        .craft-chart__split { grid-template-columns: 1fr 1fr; }
+    }
+    .craft-sparkline { inline-size: 100%; color: var(--craft-chart-1); }
+    .craft-gauge { margin-inline: auto; max-inline-size: 15rem; text-align: center; font-variant-numeric: tabular-nums; }
+    .craft-gauge__dial { position: relative; margin-block: .75rem .25rem; container-type: inline-size; }
+    .craft-gauge__dial svg { display: block; width: 100%; fill: none; stroke-width: 14; color: var(--craft-chart-1); }
+    .craft-gauge__dial strong { position: absolute; inset-inline: 12%; bottom: 0; font-size: min(2.1rem, 14cqi); }
+    .craft-gauge__bounds, .craft-progress > div { display: flex; justify-content: space-between; gap: .5rem; }
+    .craft-gauge__bounds { direction: ltr; color: var(--craft-color-muted); }
+    .craft-progress progress { display: block; width: 100%; accent-color: var(--craft-chart-1); margin-block-start: .35rem; }
+    @media (forced-colors: active) {
+        .craft-chart svg, .craft-sparkline, .craft-gauge svg { color: CanvasText; }
+        .craft-slice { stroke: CanvasText; }
+    }
+}

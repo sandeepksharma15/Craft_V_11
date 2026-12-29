@@ -1,0 +1,29 @@
+@namespace Craft.Blazor.CSS
+@inherits CraftComponentBase
+
+@RenderRoot("article", CssBuilder.Default("craft-panel craft-kpi"), @<text>
+    <div>
+        <span class="craft-caption">@Label</span>
+        <strong>@Value.ToString(Format)</strong>
+        @if (Previous is decimal previous)
+        {
+            <span class="craft-caption">
+                @(Value > previous ? "↑" : Value < previous ? "↓" : "→")
+                @ComparisonLabel @previous.ToString(Format)
+            </span>
+        }
+    </div>
+    @if (Trend.Count > 0)
+    {
+        <CraftSparkline Values="Trend" Label="@($"{Label} · {string.Join(", ", Trend.Select(v => v.ToString(Format)))}")" />
+    }
+</text>)
+
+@code {
+    [Parameter, EditorRequired] public string Label { get; set; } = string.Empty;
+    [Parameter] public decimal Value { get; set; }
+    [Parameter] public decimal? Previous { get; set; }
+    [Parameter] public string? Format { get; set; }
+    [Parameter] public string ComparisonLabel { get; set; } = "Previous";
+    [Parameter] public IReadOnlyList<decimal> Trend { get; set; } = [];
+}

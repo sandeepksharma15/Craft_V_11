@@ -1,0 +1,28 @@
+@namespace Craft.Blazor.CSS
+@inherits CraftComponentBase
+
+@RenderRoot("div", CssBuilder.Default("craft-progress"), @<text>
+    <div>
+        <span>@Label</span>
+        <strong>@(Value.HasValue ? (Value.Value / Max).ToString("P0") : BusyText)</strong>
+    </div>
+    <progress aria-label="@Label" value="@Value?.ToString(System.Globalization.CultureInfo.InvariantCulture)"
+              max="@Max.ToString(System.Globalization.CultureInfo.InvariantCulture)"></progress>
+</text>)
+
+@code {
+    [Parameter, EditorRequired] public string Label { get; set; } = string.Empty;
+    [Parameter] public decimal? Value { get; set; }
+    [Parameter] public decimal Max { get; set; } = 100;
+    [Parameter] public string BusyText { get; set; } = "In progress";
+
+    protected override void OnParametersSet()
+    {
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(Max);
+        if (Value is decimal value)
+        {
+            ArgumentOutOfRangeException.ThrowIfNegative(value);
+            ArgumentOutOfRangeException.ThrowIfGreaterThan(value, Max);
+        }
+    }
+}

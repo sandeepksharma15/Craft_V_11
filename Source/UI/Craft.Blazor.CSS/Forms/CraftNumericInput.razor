@@ -1,0 +1,20 @@
+@namespace Craft.Blazor.CSS
+@using System.Globalization
+@typeparam TValue
+@inherits CraftInputBase<TValue>
+
+@RenderField(@<NumericText TValue="TValue" @ref="_input" @key="@((Context, Field, Mask, Culture, Calculator))"
+    AdditionalAttributes="InputAttributes()" Mask="@Mask" Culture="Culture" Calculator="Calculator"
+    Value="@Value" ValueChanged="Change" ValueExpression="Binding" DisplayName="@Label" />)
+
+@code {
+    private NumericText<TValue>? _input;
+
+    [Parameter] public string Mask { get; set; } = "#,##0.00";
+    [Parameter] public CultureInfo Culture { get; set; } = CultureInfo.CurrentCulture;
+    [Parameter] public bool Calculator { get; set; } = true;
+
+    protected override bool SupportsReadOnly => true;
+    protected override string InputClass => "craft-input craft-numeric";
+    public override ElementReference Element => CaptureElementReference ? _input?.Control ?? default : default;
+}

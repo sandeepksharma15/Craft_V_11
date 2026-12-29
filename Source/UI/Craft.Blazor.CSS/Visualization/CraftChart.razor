@@ -1,0 +1,138 @@
+@namespace Craft.Blazor.CSS
+@using static Craft.Blazor.CSS.ChartScale
+@inherits CraftComponentBase
+
+@RenderRoot("figure", CssBuilder.Default("craft-chart"), @<text>
+    <figcaption>@Label</figcaption>
+    @if (Points.Count == 0 || Kind == ChartKind.Donut && _total == 0)
+    {
+        <div role="status">@EmptyText</div>
+    }
+    else if (Kind == ChartKind.Donut)
+    {
+        <div class="craft-chart__split">
+            <svg viewBox="0 0 120 120" role="img" aria-label="@Label">
+                @{ double offset = 0; }
+                @for (int i = 0; i < Points.Count; i++)
+                {
+                    double share = (double)Points[i].Value / _total * 100;
+                    <circle class="craft-slice" data-tone="@(i % 6)" cx="60" cy="60" r="46" pathLength="100"
+                            fill="none" stroke-width="22" stroke-dasharray="@Svg(share) 100"
+                            stroke-dashoffset="@Svg(-offset)" transform="rotate(-90 60 60)">
+                        <title>@Caption(Points[i])</title>
+                    </circle>
+                    offset += share;
+                }
+            </svg>
+            @Legend
+        </div>
+    }
+    else
+    {
+        <div class="craft-chart__scroll" tabindex="0" role="region" aria-label="@Label">
+            <div class="craft-chart__plot" style="--craft-points:@Points.Count" dir="ltr">
+                <svg viewBox="0 0 600 220" role="img" aria-label="@Label" preserveAspectRatio="none">
+                    @foreach (int y in new[] { 16, 110, 204 })
+                    {
+                        <line x1="0" x2="600" y1="@y" y2="@y" stroke="var(--craft-color-border)" stroke-dasharray="4 5" />
+                    }
+                    @if (Kind == ChartKind.Area)
+                    {
+                        <polygon points="@Area" fill="currentColor" fill-opacity=".14" />
+                    }
+                    <line x1="0" x2="600" y1="@Zero" y2="@Zero" stroke="var(--craft-color-muted)" />
+                    @if (Kind != ChartKind.Bar)
+                    {
+                        <polyline points="@_path" fill="none" stroke="currentColor" stroke-width="3"
+                                  stroke-linejoin="round" vector-effect="non-scaling-stroke" />
+                    }
+                    @for (int i = 0; i < Points.Count; i++)
+                    {
+                        ChartPoint point = Points[i];
+                        double y = _scale.Y(point.Value);
+                        @if (Kind == ChartKind.Bar)
+                        {
+                            <rect x="@Svg(_scale.X(i) - _scale.Slot * .3)" y="@Svg(Math.Min(y, _scale.Y(0)))"
+                                  width="@Svg(_scale.Slot * .6)" height="@Svg(Math.Abs(y - _scale.Y(0)))" rx="3" fill="currentColor">
+                                <title>@Caption(point)</title>
+                            </rect>
+                        }
+                        else
+                        {
+                            <circle cx="@Svg(_scale.X(i))" cy="@Svg(y)" r="1" stroke="currentColor" stroke-width="7" vector-effect="non-scaling-stroke" fill="currentColor">
+                                <title>@Caption(point)</title>
+                            </circle>
+                        }
+                    }
+                </svg>
+                @Legend
+            </div>
+        </div>
+    }
+    @if (ShowTable && Points.Count > 0)
+    {
+        <details>
+            <summary>@TableLabel</summary>
+            <table class="craft-table" aria-label="@Label">
+                <tbody>
+                    @foreach (ChartPoint point in Points)
+                    {
+                        <tr><th scope="row">@point.Label</th><td>@point.Value.ToString(Format)</td></tr>
+                    }
+                </tbody>
+            </table>
+        </details>
+    }
+</text>)
+
+@code {
+    private ChartScale _scale = new([], true);
+    private string _path = string.Empty;
+    private double _total;
+
+    [Parameter, EditorRequired] public string Label { get; set; } = string.Empty;
+    [Parameter, EditorRequired] public IReadOnlyList<ChartPoint> Points { get; set; } = [];
+    [Parameter] public ChartKind Kind { get; set; }
+    [Parameter] public string? Format { get; set; }
+    [Parameter] public string EmptyText { get; set; } = "No data to plot";
+    [Parameter] public bool ShowTable { get; set; } = true;
+    [Parameter] public string TableLabel { get; set; } = "View data";
+    [Parameter] public EventCallback<ChartPoint> OnSelect { get; set; }
+
+    private string Zero => Svg(_scale.Y(0));
+    private string Area => $"{Svg(_scale.X(0))},{Zero} {_path} {Svg(_scale.X(Points.Count - 1))},{Zero}";
+    private string Caption(ChartPoint point) => $"{point.Label} · {point.Value.ToString(Format)}";
+
+    private RenderFragment Legend => @<ul class="craft-chart__legend">
+        @for (int i = 0; i < Points.Count; i++)
+        {
+            ChartPoint point = Points[i];
+            <li data-tone="@(i % 6)">
+                @if (OnSelect.HasDelegate)
+                {
+                    <button type="button" @onclick="() => OnSelect.InvokeAsync(point)">@Entry(point)</button>
+                }
+                else
+                {
+                    @Entry(point)
+                }
+            </li>
+        }
+    </ul>;
+
+    private RenderFragment Entry(ChartPoint point) => @<text>
+        <span dir="auto">@point.Label</span>
+        <strong>@point.Value.ToString(Format)</strong>
+    </text>;
+
+    protected override void OnParametersSet()
+    {
+        if (Kind == ChartKind.Donut && Points.Any(p => p.Value < 0))
+            throw new ArgumentException("Donut charts require nonnegative values.", nameof(Points));
+
+        decimal[] values = [.. Points.Select(point => point.Value)];
+        _total = values.Sum(value => (double)value);
+        _scale = new(values, true);
+        _path = _scale.Points(values);
+    }
+}

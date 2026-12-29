@@ -74,6 +74,7 @@ def verify_package(path, version):
             require(any(name.endswith("/grid.js") for name in names), prefix + "missing grid download module")
             require(any(name.endswith("/navigation.js") for name in names), prefix + "missing navigation module")
             require(any(name.endswith("/rich-text.js") for name in names), prefix + "missing rich text module")
+            require(any(name.endswith("/numeric.js") for name in names), prefix + "missing numeric input module")
         if package_id == "Craft.CSS":
             require(any(name.endswith("/craft.css") for name in names), prefix + "missing Craft.CSS asset")
             for asset in ("craft.config.css", "craft.config.advanced.css"):

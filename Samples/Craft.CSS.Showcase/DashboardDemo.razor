@@ -1,0 +1,107 @@
+@using System.ComponentModel.DataAnnotations
+@using System.Globalization
+
+<CraftPage Title="Trail performance" Description="Explore a week of sample bookings and set a spending limit for the guide team.">
+    <Actions>
+        <CraftSelect Label="Reporting period" @bind-Value="_period">
+            <option value="current">This week</option>
+            <option value="previous">Last week</option>
+        </CraftSelect>
+    </Actions>
+    <ChildContent>
+        <CraftDashboard Style="--craft-metric-min: 16rem">
+            <CraftKpi Label="Bookings" Value="@Bookings" Previous="@Prior.Sum()" Trend="Series" />
+            <CraftKpi Label="Ticket revenue · USD" Format="N0" Value="@(Bookings * 25)" Previous="@(Prior.Sum() * 25)"
+                      Trend="@Series.Select(n => n * 25).ToArray()" />
+            <CraftKpi Label="Unfilled places" Value="@(Capacity - Bookings)" Previous="@(Capacity - Prior.Sum())"
+                      Trend="@Series.Select(n => 40 - n).ToArray()" />
+        </CraftDashboard>
+        <CraftDashboard Widgets>
+            <CraftWidget Title="Daily bookings" Wide Collapsible>
+                <Actions>
+                    <CraftButtonGroup Label="Chart type">
+                        @foreach (ChartKind kind in _kinds)
+                        {
+                            <CraftButton Secondary="@(_kind != kind)" aria-pressed="@(_kind == kind ? "true" : "false")"
+                                         OnClick="() => _kind = kind">@kind</CraftButton>
+                        }
+                    </CraftButtonGroup>
+                </Actions>
+                <ChildContent>
+                    <CraftChart Label="Bookings by day" Kind="_kind" Points="Days" OnSelect="SelectDay" />
+                    <p role="status" class="craft-caption">@(_day is null ? "Select a day to see its revenue." : DayRevenue)</p>
+                </ChildContent>
+            </CraftWidget>
+            <CraftWidget Title="Capacity">
+                <CraftStack>
+                    <CraftGauge Label="Places booked" Value="@(Bookings * 100 / Capacity)" Unit="%" Format="0" />
+                    <CraftProgress Label="Weekday places" Max="200" Value="@Series.Take(5).Sum()" />
+                    <CraftProgress Label="Weekend places" Max="80" Value="@Series.Skip(5).Sum()" />
+                </CraftStack>
+            </CraftWidget>
+            <CraftWidget Title="Operating costs" Collapsible>
+                <CraftChart Label="Expenses in USD" Kind="ChartKind.Donut" Points="Expenses" Format="N2" />
+            </CraftWidget>
+            <CraftWidget Title="Budget calculator" Wide>
+                <CraftStack>
+                    <EditForm Model="_plan" OnValidSubmit="Apply" novalidate>
+                        <DataAnnotationsValidator />
+                        <CraftStack>
+                            <CraftNumericInput Label="Weekly budget in USD" Mask="#,##0.00" Culture="@Us" Required
+                                               @bind-Value="_plan.Amount" HelpText="Select all and type 12345 for 123.45. Backspace removes the last digit." />
+                            <CraftCluster>
+                                <CraftButton type="submit">Apply budget</CraftButton>
+                                <span role="status">Budget @_budget.ToString("C2", Us)</span>
+                            </CraftCluster>
+                        </CraftStack>
+                    </EditForm>
+                    <CraftProgress Label="Budget used" Max="_budget" Value="@Math.Min(_budget, Spent)" />
+                    <CraftText>@(Spent > _budget ? "Over budget" : "Remaining") · @Math.Abs(_budget - Spent).ToString("C2", Us)</CraftText>
+                    <CraftAccordion Label="More numeric masks">
+                        <CraftStack>
+                            <CraftNumericInput Label="Whole units" Mask="#,##0" Culture="@Us" @bind-Value="_units" />
+                            <CraftNumericInput Label="Distance in km" Mask="0.000" Culture="@Us" @bind-Value="_distance" />
+                            <CraftNumericInput Label="Standard decimal entry" Calculator="false" Culture="@Us" @bind-Value="_standard"
+                                               HelpText="Type the decimal point yourself." />
+                        </CraftStack>
+                    </CraftAccordion>
+                </CraftStack>
+            </CraftWidget>
+        </CraftDashboard>
+    </ChildContent>
+</CraftPage>
+
+@code {
+    private sealed class Plan
+    {
+        [Required, Range(typeof(decimal), "0.01", "1000000", ErrorMessage = "Enter a budget between 0.01 and 1,000,000.")]
+        public decimal? Amount { get; set; } = 2500m;
+    }
+
+    private const decimal Capacity = 280;
+    private static readonly CultureInfo Us = CultureInfo.GetCultureInfo("en-US");
+    private readonly Plan _plan = new();
+    private readonly ChartKind[] _kinds = [ChartKind.Area, ChartKind.Line, ChartKind.Bar];
+    private readonly string[] _labels = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+    private readonly decimal[] _current = [16, 24, 19, 26, 31, 38, 35];
+    private readonly decimal[] _previous = [13, 19, 16, 24, 22, 31, 29];
+    private readonly decimal[] _earlier = [12, 14, 17, 22, 20, 29, 30];
+    private ChartKind _kind = ChartKind.Area;
+    private string _period = "current";
+    private string? _day;
+    private decimal _budget = 2500;
+    private decimal? _units;
+    private decimal? _distance;
+    private decimal? _standard;
+
+    private decimal[] Series => _period == "current" ? _current : _previous;
+    private decimal[] Prior => _period == "current" ? _previous : _earlier;
+    private decimal Bookings => Series.Sum();
+    private ChartPoint[] Days => [.. Series.Select((value, i) => new ChartPoint(_labels[i], value))];
+    private ChartPoint[] Expenses => [new("Guides", Bookings * 6), new("Transport", Bookings * 2), new("Supplies", Bookings)];
+    private decimal Spent => Expenses.Sum(item => item.Value);
+    private string DayRevenue => $"{_day} · {(Days.Single(day => day.Label == _day).Value * 25).ToString("C2", Us)}";
+
+    private void SelectDay(ChartPoint point) => _day = point.Label;
+    private void Apply() => _budget = _plan.Amount!.Value;
+}

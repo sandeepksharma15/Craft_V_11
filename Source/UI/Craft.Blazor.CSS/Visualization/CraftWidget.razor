@@ -1,0 +1,43 @@
+@namespace Craft.Blazor.CSS
+@inherits CraftComponentBase
+
+@RenderRoot("section", CssBuilder.Default("craft-panel craft-widget").AddClass("craft-widget--wide", Wide), @<text>
+    <div class="craft-widget__header">
+        <h2 class="craft-heading">@Title</h2>
+        <div class="craft-l-cluster">
+            @Actions
+            @if (Collapsible)
+            {
+                <button type="button" class="craft-button craft-button--secondary" aria-controls="@_body"
+                        aria-expanded="@(_collapsed ? "false" : "true")" aria-label="@($"{ActionLabel} {Title}")"
+                        @onclick="() => _collapsed = !_collapsed">@ActionLabel</button>
+            }
+        </div>
+    </div>
+    <div id="@_body" hidden="@(Collapsible && _collapsed)">
+        <Craft.Blazor.Components.ContentState State="State" Retry="Retry" EmptyContent="EmptyContent"
+            LoadingContent="LoadingContent" ErrorContent="ErrorContent">
+            @ChildContent
+        </Craft.Blazor.Components.ContentState>
+    </div>
+</text>)
+
+@code {
+    private readonly string _body = $"widget-{Guid.NewGuid():N}";
+    private bool _collapsed;
+
+    [Parameter, EditorRequired] public string Title { get; set; } = string.Empty;
+    [Parameter] public bool Wide { get; set; }
+    [Parameter] public bool Collapsible { get; set; }
+    [Parameter] public string CollapseLabel { get; set; } = "Collapse";
+    [Parameter] public string ExpandLabel { get; set; } = "Expand";
+    [Parameter] public RenderFragment? Actions { get; set; }
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+    [Parameter] public Craft.Blazor.Components.ViewState State { get; set; } = Craft.Blazor.Components.ViewState.Ready;
+    [Parameter] public EventCallback Retry { get; set; }
+    [Parameter] public RenderFragment? LoadingContent { get; set; }
+    [Parameter] public RenderFragment? EmptyContent { get; set; }
+    [Parameter] public RenderFragment? ErrorContent { get; set; }
+
+    private string ActionLabel => _collapsed ? ExpandLabel : CollapseLabel;
+}

@@ -1,8 +1,16 @@
 @namespace Craft.Blazor.CSS
 @inherits CraftComponentBase
 
-@RenderRoot("div", CssBuilder.Default("craft-dashboard"), ChildContent)
+@if (Widgets)
+{
+    @RenderRoot("div", CssBuilder.Default("craft-widget-container"), @<div class="craft-widget-grid">@ChildContent</div>)
+}
+else
+{
+    @RenderRoot("div", CssBuilder.Default("craft-dashboard"), ChildContent)
+}
 
 @code {
+    [Parameter] public bool Widgets { get; set; }
     [Parameter] public RenderFragment? ChildContent { get; set; }
 }

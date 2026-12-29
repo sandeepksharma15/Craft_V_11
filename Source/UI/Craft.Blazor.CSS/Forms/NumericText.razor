@@ -1,0 +1,113 @@
+@namespace Craft.Blazor.CSS
+@using System.Globalization
+@using Microsoft.JSInterop
+@typeparam TValue
+@inherits InputBase<TValue>
+@implements IAsyncDisposable
+@inject IJSRuntime JS
+
+<input @attributes="AdditionalAttributes" @ref="_control" type="text" dir="ltr" inputmode="@(Calculator ? "numeric" : "decimal")"
+       @bind="CurrentValueAsString" />
+@if (EditContext is null && _error is not null)
+{
+    <span class="craft-error" role="alert">@_error</span>
+}
+
+@code {
+    private ElementReference _control;
+    private IJSObjectReference? _controller;
+    private string? _error;
+    private int _scale;
+    private bool _disposed;
+
+    [Parameter] public string Mask { get; set; } = string.Empty;
+    [Parameter] public CultureInfo Culture { get; set; } = CultureInfo.CurrentCulture;
+    [Parameter] public bool Calculator { get; set; }
+    internal ElementReference Control => _control;
+
+    protected override void OnParametersSet()
+    {
+        if ((Nullable.GetUnderlyingType(typeof(TValue)) ?? typeof(TValue)) != typeof(decimal))
+            throw new InvalidOperationException("Bind a decimal or nullable decimal value.");
+
+        if (!System.Text.RegularExpressions.Regex.IsMatch(Mask, @"\A(?:#,##)?0(?:\.0{1,12})?\z"))
+            throw new ArgumentException("Use 0 or #,##0 with up to twelve fixed decimal places.", nameof(Mask));
+
+        int point = Mask.IndexOf('.');
+        _scale = point < 0 ? 0 : Mask.Length - point - 1;
+    }
+
+    protected override string? FormatValueAsString(TValue? value)
+        => value is decimal number ? number.ToString(Mask, Culture) : null;
+
+    protected override bool TryParseValueFromString(string? value, out TValue result,
+        [System.Diagnostics.CodeAnalysis.NotNullWhen(false)] out string? validationErrorMessage)
+    {
+        NumberFormatInfo format = Culture.NumberFormat;
+        string text = value?.Trim() ?? string.Empty;
+        string[] parts = text.Split(format.NumberDecimalSeparator);
+        bool grouped = format.NumberGroupSeparator.Length > 0 && parts[0].Contains(format.NumberGroupSeparator);
+        const NumberStyles styles = NumberStyles.AllowLeadingSign | NumberStyles.AllowDecimalPoint | NumberStyles.AllowThousands;
+        if (parts.Length <= 2 && (parts.Length == 1 || parts[1].Length <= _scale && parts[1].All(char.IsAsciiDigit))
+            && decimal.TryParse(text, styles, Culture, out decimal number)
+            && IsExact(number, parts, grouped))
+        {
+            result = (TValue)(object)number;
+            _error = validationErrorMessage = null;
+            return true;
+        }
+
+        result = default!;
+        _error = validationErrorMessage = $"Enter a valid {DisplayName} with up to {_scale} decimal places.";
+        return false;
+    }
+
+    private bool IsExact(decimal number, string[] parts, bool grouped)
+    {
+        string[] formatted = number.ToString(Mask, Culture).Split(Culture.NumberFormat.NumberDecimalSeparator);
+        if (grouped && (!Mask.Contains(',') || parts[0] != formatted[0]))
+            return false;
+
+        // Decimal parsing can round the final fractional digits near the precision limit.
+        return parts.Length == 1 || _scale == 0 || parts[1].PadRight(_scale, '0') == formatted[1];
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender || !Calculator)
+            return;
+
+        try
+        {
+            await using IJSObjectReference module = await JS.InvokeAsync<IJSObjectReference>(
+                "import", "./_content/Craft.Blazor.CSS/numeric.js");
+            if (_disposed)
+                return;
+
+            NumberFormatInfo format = Culture.NumberFormat;
+            _controller = await module.InvokeAsync<IJSObjectReference>("attachNumeric", _control, _scale,
+                format.NumberDecimalSeparator, Mask.Contains(',') ? format.NumberGroupSeparator : "",
+                format.NumberGroupSizes, format.NegativeSign);
+            if (_disposed)
+                await DisposeAsync();
+        }
+        catch (JSDisconnectedException) { }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        _disposed = true;
+        ((IDisposable)this).Dispose();
+        try
+        {
+            if (_controller is not null)
+            {
+                await _controller.InvokeVoidAsync("dispose");
+                await _controller.DisposeAsync();
+                _controller = null;
+            }
+        }
+        catch (JSDisconnectedException) { }
+        GC.SuppressFinalize(this);
+    }
+}

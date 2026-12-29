@@ -679,6 +679,14 @@
 }
 
 @layer craft.components {
+    .craft-numeric {
+        text-align: right;
+        font-variant-numeric: tabular-nums;
+        letter-spacing: var(--craft-numeric-spacing, .02em);
+    }
+}
+
+@layer craft.components {
     .craft-multi, .craft-upload, .craft-rich, .craft-palette { min-inline-size: 0; }
     .craft-multi__choices, .craft-palette__results {
         display: grid;

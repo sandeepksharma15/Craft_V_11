@@ -1,0 +1,7 @@
+@layer craft.components {
+    .craft-numeric {
+        text-align: right;
+        font-variant-numeric: tabular-nums;
+        letter-spacing: var(--craft-numeric-spacing, .02em);
+    }
+}

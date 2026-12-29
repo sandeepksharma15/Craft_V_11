@@ -86,7 +86,7 @@ public partial class CraftGrid<TEntity> where TEntity : class
     protected virtual GridProvider<TEntity>? Provider => ItemsProvider;
     protected void InvalidateSource() => _request = null;
 
-    private bool HasActions => ShowActions && (AllowView || AllowEdit || AllowDelete || RowActions is not null);
+    private bool HasActions => ShowActions && (AllowView || AllowEdit || EditFields is not null || AllowDelete || RowActions is not null);
     private int ColumnCount => _visible.Length + (Selectable ? 1 : 0) + (HasActions ? 1 : 0) + (RowDetails is null ? 0 : 1);
     private CssBuilder Classes => CssBuilder.Default("craft-data-grid")
         .AddClass("craft-data-grid--responsive", ShowCardViewOnSmallScreens)
@@ -110,11 +110,20 @@ public partial class CraftGrid<TEntity> where TEntity : class
         if ((Items is null) == (Provider is null))
             throw new InvalidOperationException("Supply exactly one grid source.");
 
+        if (EditFields is not null && (CreateDraft is null || !OnSave.HasDelegate || ItemKey is null))
+            throw new InvalidOperationException("Inline editing requires CreateDraft, OnSave and ItemKey.");
+
+        if (OnBatch.HasDelegate && (!Selectable || ItemKey is null))
+            throw new InvalidOperationException("Batch actions require Selectable and ItemKey.");
+
         if (Provider is not null && !EnablePagination)
             throw new InvalidOperationException("Providers require bounded paging.");
 
-        if (Virtualize && (RowDetails is not null || ItemSize <= 0))
-            throw new InvalidOperationException("Virtual rows require a positive ItemSize and no expandable details.");
+        if (EditFields is null)
+            CancelEdit();
+
+        if (Virtualize && (RowDetails is not null || EditFields is not null || !float.IsFinite(ItemSize) || ItemSize <= 0))
+            throw new InvalidOperationException("Virtual rows require a positive ItemSize and no expandable details or inline editing.");
 
         if (_loadedKey is not null && _loadedKey != StorageKey)
         {
@@ -142,6 +151,11 @@ public partial class CraftGrid<TEntity> where TEntity : class
     private Task PrepareAsync()
     {
         ResolveColumns();
+        if (GroupColumn is null || Virtualize)
+        {
+            _groupKey = null;
+            _collapsed.Clear();
+        }
 
         _nameColumn = _visible.FirstOrDefault(c => c.CardFieldType == CardFieldType.Title && c.PropertyExpression is not null)
             ?? _visible.FirstOrDefault(c => c.CardVisible && c.PropertyExpression is not null);

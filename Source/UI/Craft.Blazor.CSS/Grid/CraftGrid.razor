@@ -19,6 +19,27 @@
         <div class="craft-grid-toolbar">
             <h2>@Title</h2>
             @Toolbar
+            @if (!Virtualize && _visible.Any(c => c.Groupable))
+            {
+                <label>Group by
+                    <select value="@_groupKey" @onchange="ChangeGroup" disabled="@(_draft is not null)">
+                        <option value="">None</option>
+                        @foreach (CraftGridColumn<TEntity> layoutColumn in _visible.Where(c => c.Groupable))
+                        {
+                            <option value="@layoutColumn.Key">@layoutColumn.Heading</option>
+                        }
+                    </select>
+                </label>
+            }
+            @if (OnBatch.HasDelegate)
+            {
+                <button type="button" disabled="@(_working || _draft is not null || _selected.Count == 0)"
+                        @onclick="ApplyBatchAsync">@BatchLabel (@_selected.Count)</button>
+                @if (_batchFailed)
+                {
+                    <span role="alert">Batch failed. Check the selection and retry.</span>
+                }
+            }
             @if (ShowSearch && _visible.Any(c => c.Searchable))
             {
                 <input type="search" class="craft-input" placeholder="@SearchPlaceholder" aria-label="Search @Title"
@@ -38,6 +59,13 @@
                 <button type="button" class="craft-button craft-button--primary" @onclick="OnAdd">@AddButtonText</button>
             }
         </div>
+        @if (_draft is not null && _result is not null && !_result.Items.Any(row => Equals(Key(row), _editingKey)))
+        {
+            <div class="craft-grid-tools">
+                <span role="status">The edited record is outside this view. Return to the record or discard the draft.</span>
+                <button type="button" @onclick="CancelEdit">Discard draft</button>
+            </div>
+        }
         @if (AllowExport)
         {
             <div class="craft-grid-tools">
@@ -73,7 +101,7 @@
                 <span role="status">@_exportMessage</span>
             </div>
         }
-        @if (AllowColumnChooser || StorageKey is not null)
+        @if (AllowColumnChooser || AllowColumnLayout || StorageKey is not null)
         {
             <details class="craft-grid-settings">
                 <summary>View settings</summary>
@@ -87,6 +115,32 @@
                                 <input type="checkbox" checked="@shown" disabled="@(!column.Hideable || (shown && _visible.Length == 1))"
                                        @onchange="() => ToggleColumn(column.Key)" /> @column.Heading
                             </label>
+                        }
+                    }
+                    @if (AllowColumnLayout)
+                    {
+                        <label>Freeze leading columns
+                            <select @bind="_frozen" @bind:after="() => { _viewMessage = null; }">
+                                @for (int count = 0; count < _visible.Length; count++)
+                                {
+                                    <option value="@count">@count</option>
+                                }
+                            </select>
+                        </label>
+                        @foreach (CraftGridColumn<TEntity> layoutColumn in _visible)
+                        {
+                            int index = Array.IndexOf(_visible, layoutColumn);
+                            <div class="craft-grid-layout" @key="layoutColumn" role="group" aria-label="@layoutColumn.Heading">
+                                <label>@layoutColumn.Heading
+                                    <input type="range" min="100" max="600" step="1" aria-label="Width of @layoutColumn.Heading"
+                                           value="@WidthOf(layoutColumn)" @oninput="args => Resize(layoutColumn, args)" />
+                                    @WidthOf(layoutColumn) px
+                                </label>
+                                <button type="button" disabled="@(index == 0)" aria-label="Move @layoutColumn.Heading earlier"
+                                        @onclick="() => MoveColumn(index, -1)">Earlier</button>
+                                <button type="button" disabled="@(index == _visible.Length - 1)" aria-label="Move @layoutColumn.Heading later"
+                                        @onclick="() => MoveColumn(index, 1)">Later</button>
+                            </div>
                         }
                     }
                     @if (StorageKey is not null)
@@ -133,7 +187,7 @@
                 </div>
             }
             <div class="craft-grid-scroll" style="@ScrollStyle" tabindex="0" role="region" aria-label="@Title">
-                <table class="craft-table" aria-label="@Title">
+                <table class="craft-table" aria-label="@Title" style="@TableStyle" data-layout="@(AllowColumnLayout ? "fixed" : null)">
                     <thead>
                         <tr>
                             @if (Selectable)
@@ -150,7 +204,7 @@
                             }
                             @foreach (CraftGridColumn<TEntity> column in _visible)
                             {
-                                <th scope="col" aria-label="@column.Heading" style="@ColumnStyle(column)" aria-sort="@(SortState(column.Key) == "none" ? null : SortState(column.Key))">
+                                <th scope="col" aria-label="@column.Heading" style="@ColumnStyle(column)" data-frozen="@FrozenOffset(column)" aria-sort="@(SortState(column.Key) == "none" ? null : SortState(column.Key))">
                                     @if (column.Sortable)
                                     {
                                         <span class="craft-grid-label">@column.Heading</span>
@@ -174,6 +228,30 @@
                             <Virtualize TItem="TEntity" Items="@((ICollection<TEntity>)_result.Items)" ItemSize="ItemSize"
                                         SpacerElement="tr" ChildContent="Row" />
                         }
+                        else if (GroupColumn is { } groupColumn)
+                        {
+                            @foreach (IGrouping<object?, TEntity> group in _result.Items.GroupBy(groupColumn.Value))
+                            {
+                                bool expanded = !_collapsed.Contains(group.Key);
+                                TEntity[] members = group.ToArray();
+                                <tr class="craft-grid-group">
+                                    <td colspan="@ColumnCount">
+                                        <button type="button" aria-expanded="@(expanded ? "true" : "false")"
+                                                disabled="@(_draft is not null)" @onclick="() => ToggleGroup(group.Key)">
+                                            @(expanded ? "−" : "+") @groupColumn.Heading · @groupColumn.Text(members[0]) (@members.Length)
+                                        </button>
+                                        @Summary?.Invoke(members)
+                                    </td>
+                                </tr>
+                                @if (expanded)
+                                {
+                                    @foreach (TEntity member in members)
+                                    {
+                                        @Row(member)
+                                    }
+                                }
+                            }
+                        }
                         else
                         {
                             @foreach (TEntity row in _result.Items)
@@ -191,6 +269,10 @@
                 @if (Selectable)
                 {
                     <span role="status">@_selected.Count selected</span>
+                }
+                @if (Summary is not null && _result.Items.Count > 0)
+                {
+                    <div class="craft-grid-summary">@(EnablePagination ? "Page" : "Filtered rows") · @Summary(_result.Items)</div>
                 }
                 @if (EnablePagination)
                 {
@@ -211,8 +293,14 @@
     private string? ScrollStyle => Height is null && !Virtualize ? null
         : StyleBuilder.Default("max-block-size", Height ?? "28rem").Build();
 
-    private static string ColumnStyle(CraftGridColumn<TEntity> column)
-        => StyleBuilder.Default("text-align", column.Align).AddStyle("width", column.Width ?? "", column.Width is not null).Build();
+    private string ColumnStyle(CraftGridColumn<TEntity> column, bool cell = false)
+    {
+        string? width = AllowColumnLayout ? $"{WidthOf(column)}px" : column.Width;
+        string? offset = FrozenOffset(column);
+        return StyleBuilder.Default("text-align", column.Align)
+            .AddStyle("width", width ?? "", !cell && width is not null)
+            .AddStyle("--craft-grid-offset", offset ?? "", offset is not null).Build();
+    }
 
     private RenderFragment SortButton(CraftGridColumn<TEntity> column) => @<button type="button"
         @onclick="() => SortAsync(column.Key)">@column.Heading @(SortState(column.Key) switch
@@ -236,7 +324,7 @@
             }
             @foreach (CraftGridColumn<TEntity> column in _visible)
             {
-                <td class="@(column.CardVisible ? null : "craft-grid-table-only")" data-card-field="@column.CardFieldType" style="text-align:@column.Align">
+                <td class="@(column.CardVisible ? null : "craft-grid-table-only")" data-card-field="@column.CardFieldType" style="@ColumnStyle(column, true)" data-frozen="@FrozenOffset(column)">
                     <span class="craft-grid-label" aria-hidden="true">@column.Heading</span>
                     @if (column.Template is not null)
                     {
@@ -256,7 +344,12 @@
                         {
                             <button type="button" aria-label="View @RowName(row)" @onclick="() => OnView.InvokeAsync(row)">View</button>
                         }
-                        @if (AllowEdit)
+                        @if (EditFields is not null)
+                        {
+                            <button type="button" disabled="@(_draft is not null || _working)" aria-label="Edit @RowName(row)"
+                                    @onclick="() => BeginEdit(row)">Edit</button>
+                        }
+                        else if (AllowEdit)
                         {
                             <button type="button" aria-label="Edit @RowName(row)" @onclick="() => OnEdit.InvokeAsync(row)">Edit</button>
                         }
@@ -269,6 +362,15 @@
                 </td>
             }
         </tr>
+        @if (_draft is not null && Equals(Key(row), _editingKey))
+        {
+            <tr class="craft-grid-editor">
+                <td colspan="@ColumnCount">
+                    <CraftCrudEditor TModel="TEntity" Model="_draft" Title="@($"Edit {RowName(row)}")" Fields="@(EditFields!)"
+                                     OnSave="SaveAsync" OnCancel="CancelEdit" OnError="OnCommandError" />
+                </td>
+            </tr>
+        }
         @if (RowDetails is not null && _expanded.Contains(Key(row)))
         {
             <tr><td colspan="@ColumnCount">@RowDetails(row)</td></tr>

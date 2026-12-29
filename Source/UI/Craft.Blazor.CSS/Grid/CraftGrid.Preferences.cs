@@ -6,7 +6,8 @@ namespace Craft.Blazor.CSS;
 
 public partial class CraftGrid<TEntity>
 {
-    private sealed record ViewSettings(int PageSize, string[] Hidden, GridSort? Sort);
+    private sealed record ViewSettings(int PageSize, string[] Hidden, GridSort? Sort,
+        string[]? Order = null, Dictionary<string, int>? Widths = null, int Frozen = 0);
 
     private readonly HashSet<string> _hidden = [];
     private string? _loadedKey;
@@ -25,6 +26,9 @@ public partial class CraftGrid<TEntity>
         if (available.Length == 0)
             throw new InvalidOperationException("Define at least one visible CraftGridColumn.");
 
+        if (AllowColumnLayout && _order.Count > 0)
+            available = [.. available.OrderBy(c => _order.Contains(c.Key) ? _order.IndexOf(c.Key) : int.MaxValue)];
+
         _hidden.RemoveWhere(key => !AllowColumnChooser || !available.Any(c => c.Key == key && c.Hideable));
         _visible = [.. available.Where(c => !_hidden.Contains(c.Key))];
 
@@ -33,6 +37,8 @@ public partial class CraftGrid<TEntity>
             _hidden.Clear();
             _visible = available;
         }
+
+        _frozen = Math.Clamp(_frozen, 0, _visible.Length - 1);
     }
 
     private void ToggleColumn(string key)
@@ -71,6 +77,14 @@ public partial class CraftGrid<TEntity>
 
             _hidden.UnionWith(saved.Hidden);
             _sort = saved.Sort;
+            if (AllowColumnLayout)
+            {
+                _order.AddRange((saved.Order ?? []).Where(k => !string.IsNullOrWhiteSpace(k)).Distinct());
+                foreach ((string field, int width) in saved.Widths ?? [])
+                    _widths[field] = Math.Clamp(width, 100, 600);
+
+                _frozen = saved.Frozen;
+            }
             CurrentPage = 1;
         }
         catch (Exception error) when (error is JSException or JsonException or OperationCanceledException)
@@ -86,7 +100,7 @@ public partial class CraftGrid<TEntity>
     {
         try
         {
-            ViewSettings settings = new(PageSize, [.. _hidden], _sort);
+            ViewSettings settings = new(PageSize, [.. _hidden], _sort, [.. _order], _widths, _frozen);
             await JS.InvokeVoidAsync("localStorage.setItem", StorageKey, JsonSerializer.Serialize(settings));
             _viewMessage = "View saved in this browser.";
         }
@@ -99,6 +113,9 @@ public partial class CraftGrid<TEntity>
     private void RestoreDefaults()
     {
         _hidden.Clear();
+        _order.Clear();
+        _widths.Clear();
+        _frozen = 0;
         _sort = null;
         PageSize = InitialPageSize;
         CurrentPage = 1;

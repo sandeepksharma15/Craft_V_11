@@ -1,0 +1,24 @@
+@namespace Craft.Blazor.CSS
+@using static Craft.Blazor.CSS.ChartScale
+@inherits CraftGraphicBase
+
+@RenderRoot("svg", CssBuilder.Default("craft-sparkline"), @<text>
+    @if (Values.Count > 0)
+    {
+        ChartScale scale = new(Values, false);
+        <polyline points="@scale.Points(Values)" fill="none" stroke="currentColor" stroke-width="2"
+                  stroke-linejoin="round" vector-effect="non-scaling-stroke" />
+        <circle cx="@Svg(scale.X(Values.Count - 1))" cy="@Svg(scale.Y(Values[^1]))" r="13" fill="currentColor" />
+    }
+</text>)
+
+@code {
+    [Parameter, EditorRequired] public IReadOnlyList<decimal> Values { get; set; } = [];
+
+    protected override void ConfigureRootAttributes(Dictionary<string, object> attributes)
+    {
+        base.ConfigureRootAttributes(attributes);
+        attributes["viewBox"] = "0 0 600 220";
+        attributes["focusable"] = "false";
+    }
+}

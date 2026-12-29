@@ -25,7 +25,9 @@
     [Parameter] public string? Unit { get; set; }
 
     private string Text => Value.ToString(Format) + Unit;
-    private double Percent => ((double)Value - (double)Min) / ((double)Max - (double)Min) * 100;
+    private double Percent => Min < 0 && Max > 0
+        ? ((double)Value - (double)Min) / ((double)Max - (double)Min) * 100
+        : (double)((Value - Min) / (Max - Min)) * 100;
     private static string Invariant(decimal value) => value.ToString(System.Globalization.CultureInfo.InvariantCulture);
 
     protected override void OnParametersSet()

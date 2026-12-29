@@ -50,8 +50,7 @@
         const NumberStyles styles = NumberStyles.AllowLeadingSign | NumberStyles.AllowDecimalPoint | NumberStyles.AllowThousands;
         if (parts.Length <= 2 && (parts.Length == 1 || parts[1].Length <= _scale && parts[1].All(char.IsAsciiDigit))
             && decimal.TryParse(text, styles, Culture, out decimal number)
-            && (!grouped || Mask.Contains(',') && parts[0] == number.ToString(Mask, Culture)
-                .Split(format.NumberDecimalSeparator)[0]))
+            && IsExact(number, parts, grouped))
         {
             result = (TValue)(object)number;
             _error = validationErrorMessage = null;
@@ -61,6 +60,16 @@
         result = default!;
         _error = validationErrorMessage = $"Enter a valid {DisplayName} with up to {_scale} decimal places.";
         return false;
+    }
+
+    private bool IsExact(decimal number, string[] parts, bool grouped)
+    {
+        string[] formatted = number.ToString(Mask, Culture).Split(Culture.NumberFormat.NumberDecimalSeparator);
+        if (grouped && (!Mask.Contains(',') || parts[0] != formatted[0]))
+            return false;
+
+        // Decimal parsing can round the final fractional digits near the precision limit.
+        return parts.Length == 1 || _scale == 0 || parts[1].PadRight(_scale, '0') == formatted[1];
     }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)

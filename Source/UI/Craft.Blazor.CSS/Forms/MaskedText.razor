@@ -1,0 +1,72 @@
+@namespace Craft.Blazor.CSS
+@inherits InputBase<string?>
+
+<input @attributes="AdditionalAttributes" @ref="_control" type="text" @bind="CurrentValueAsString" />
+@if (EditContext is null && _error is not null)
+{
+    <span class="craft-error" role="alert">@_error</span>
+}
+
+@code {
+    private ElementReference _control;
+    private string? _error;
+
+    [Parameter, EditorRequired] public string Mask { get; set; } = string.Empty;
+    internal ElementReference Control => _control;
+
+    protected override void OnParametersSet()
+    {
+        if (!Mask.Any(c => c is '#' or 'A' or '*'))
+            throw new ArgumentException("Supply at least one mask position.", nameof(Mask));
+    }
+
+    protected override bool TryParseValueFromString(string? value, out string? result,
+        [System.Diagnostics.CodeAnalysis.NotNullWhen(false)] out string? validationErrorMessage)
+    {
+        _error = validationErrorMessage = null;
+        result = null;
+        if (string.IsNullOrEmpty(value))
+            return true;
+
+        int index = 0;
+        int remaining = Mask.Count(c => c is '#' or 'A' or '*');
+        char[] formatted = Mask.ToCharArray();
+        for (int position = 0; position < Mask.Length; position++)
+        {
+            char token = Mask[position];
+            if (token is not ('#' or 'A' or '*'))
+            {
+                if (index < value.Length && value[index] == token)
+                    index++;
+
+                continue;
+            }
+
+            if (index == value.Length)
+                break;
+
+            char input = value[index];
+            bool valid = token switch
+            {
+                '#' => char.IsAsciiDigit(input),
+                'A' => char.IsAsciiLetter(input),
+                _ => char.IsAsciiLetterOrDigit(input)
+            };
+            if (!valid)
+                break;
+
+            formatted[position] = input;
+            remaining--;
+            index++;
+        }
+
+        if (index == value.Length && remaining == 0)
+        {
+            result = new string(formatted);
+            return true;
+        }
+
+        _error = validationErrorMessage = $"{DisplayName} must match {Mask}.";
+        return false;
+    }
+}

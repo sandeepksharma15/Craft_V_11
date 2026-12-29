@@ -5,11 +5,13 @@ namespace Craft.Blazor.CSS;
 public enum GridComparison
 {
     Equal, NotEqual, Contains, StartsWith, EndsWith, GreaterThan, GreaterThanOrEqual,
-    LessThan, LessThanOrEqual, IsNull, IsNotNull
+    LessThan, LessThanOrEqual, IsNull, IsNotNull, Between
 }
 
 public sealed record GridCondition(string Field, GridComparison Operator, object? Value)
 {
+    public object? UpperBound { get; init; }
+
     public bool Matches(object? actual)
     {
         if (Operator == GridComparison.IsNull)
@@ -36,6 +38,8 @@ public sealed record GridCondition(string Field, GridComparison Operator, object
         {
             GridComparison.Equal => Equals(actual, Value),
             GridComparison.NotEqual => !Equals(actual, Value),
+            GridComparison.Between => actual is IComparable number && Value is not null && UpperBound is not null
+                && number.CompareTo(Value) >= 0 && number.CompareTo(UpperBound) <= 0,
             GridComparison.GreaterThan => actual is IComparable gt && gt.CompareTo(Value) > 0,
             GridComparison.GreaterThanOrEqual => actual is IComparable ge && ge.CompareTo(Value) >= 0,
             GridComparison.LessThan => actual is IComparable lt && lt.CompareTo(Value) < 0,
@@ -46,6 +50,7 @@ public sealed record GridCondition(string Field, GridComparison Operator, object
 
     internal static string Caption(GridComparison op) => op switch
     {
+        GridComparison.Between => "between",
         GridComparison.Equal => "equals",
         GridComparison.NotEqual => "does not equal",
         GridComparison.StartsWith => "starts with",
@@ -91,6 +96,7 @@ internal static class GridValues
             yield return GridComparison.GreaterThanOrEqual;
             yield return GridComparison.LessThan;
             yield return GridComparison.LessThanOrEqual;
+            yield return GridComparison.Between;
         }
 
         if (!property.IsValueType || Nullable.GetUnderlyingType(property) is not null)

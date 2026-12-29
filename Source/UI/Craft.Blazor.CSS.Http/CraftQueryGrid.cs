@@ -55,7 +55,18 @@ public sealed class CraftQueryGrid<TEntity> : CraftGrid<TEntity> where TEntity :
             query.Group(request.MatchAny ? FilterLogic.Or : FilterLogic.And, group =>
             {
                 foreach (GridCondition condition in request.Conditions)
-                    group.Where(condition.Field, condition.Value, Enum.Parse<FilterOperator>(condition.Operator.ToString()));
+                {
+                    if (condition.Operator == GridComparison.Between)
+                    {
+                        group.Group(FilterLogic.And, range =>
+                        {
+                            range.Where(condition.Field, condition.Value, FilterOperator.GreaterThanOrEqual);
+                            range.Where(condition.Field, condition.UpperBound, FilterOperator.LessThanOrEqual);
+                        });
+                    }
+                    else
+                        group.Where(condition.Field, condition.Value, Enum.Parse<FilterOperator>(condition.Operator.ToString()));
+                }
             });
         }
 

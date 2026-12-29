@@ -243,6 +243,10 @@ public partial class CraftGrid<TEntity> where TEntity : class
             if (result.Pagination.CurrentPage != request.Page || result.Pagination.PageSize != request.PageSize)
                 throw new InvalidOperationException("The provider returned a different page or size.");
 
+            if (RemoteScroll && (result.Pagination.TotalCount > int.MaxValue
+                || result.Items.Count != Math.Min(request.PageSize, result.Pagination.TotalCount)))
+                throw new InvalidOperationException("Remote scrolling requires a complete first page and a count that fits Int32.");
+
             long last = Math.Max(1, result.Pagination.TotalPages);
             if (request.Page > last)
             {

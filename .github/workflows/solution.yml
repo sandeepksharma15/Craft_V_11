@@ -580,6 +580,19 @@ jobs:
       - name: Verify clean external package consumption
         run: python3 .github/scripts/verify-package-consumer.py artifacts/packages "$CRAFT_PACKAGE_VERSION"
 
+      - name: Build and verify Visual Studio and CLI starters
+        run: |
+          python3 Templates/pack.py artifacts/packages "$CRAFT_PACKAGE_VERSION" artifacts/starters
+          python3 Templates/verify.py artifacts/starters "$CRAFT_PACKAGE_VERSION"
+
+      - name: Upload starter kit
+        uses: actions/upload-artifact@v7
+        with:
+          name: craft-starters
+          path: artifacts/starters/
+          if-no-files-found: error
+          retention-days: 7
+
       - name: Upload validated local-feed packages
         uses: actions/upload-artifact@v7
         with:

@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <PackageType>Template</PackageType>
+    <PackageId>Craft.Templates</PackageId>
+    <Authors>Sandeep SHARMA</Authors>
+    <Description>Craft Blazor dashboard, service portal and focused intake apps.</Description>
+    <RepositoryUrl>https://github.com/sandeepksharma15/Craft_V_11</RepositoryUrl>
+    <PackageLicenseFile>LICENSE.txt</PackageLicenseFile>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <PackageTags>dotnet-new;templates;craft;blazor</PackageTags>
+    <IncludeBuildOutput>false</IncludeBuildOutput>
+    <SuppressDependenciesWhenPacking>true</SuppressDependenciesWhenPacking>
+    <EnableDefaultItems>false</EnableDefaultItems>
+    <NoDefaultExcludes>true</NoDefaultExcludes>
+  </PropertyGroup>
+  <ItemGroup>
+    <None Include="README.md;LICENSE.txt" Pack="true" PackagePath="/" />
+    <None Include="content/**/*" Pack="true" PackagePath="content/%(RecursiveDir)%(Filename)%(Extension)" />
+  </ItemGroup>
+</Project>

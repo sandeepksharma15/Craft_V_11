@@ -1,5 +1,7 @@
 # P4.1 — Package-based consumption
 
+For ready-to-run Blazor projects, see the [starter kit](../Templates/README.md). The package job uses the same version to produce a separate `craft-starters` artifact with Visual Studio ZIPs and a .NET template package.
+
 Craft remains a set of independently selectable libraries, not an umbrella package.
 The 40 source projects produce packages with their existing project IDs. Samples,
 test projects and test doubles are not shipped. All packages in one build use the

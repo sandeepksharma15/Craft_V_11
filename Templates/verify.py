@@ -1,0 +1,82 @@
+"""Check both delivery formats outside the checkout without touching the user's installed templates."""
+
+import argparse
+import os
+from pathlib import Path
+import subprocess
+import tempfile
+import xml.etree.ElementTree as ET
+from zipfile import ZipFile
+
+
+def require(condition, message):
+    if not condition:
+        raise SystemExit(message)
+
+
+def check_zip(path, name, project):
+    with ZipFile(path) as archive:
+        manifest = ET.fromstring(archive.read("Craft.vstemplate"))
+        data = manifest.find("{*}TemplateData")
+        for key in ("Icon", "PreviewImage"):
+            require(data.findtext("{*}" + key) in archive.namelist(), f"{path}: missing {key}")
+        root = manifest.find("{*}TemplateContent/{*}Project")
+        entries = [(root.attrib["File"], root.attrib["TargetFileName"], root)]
+
+        def collect(node, parent):
+            for child in node:
+                if child.tag.endswith("}Folder"):
+                    collect(child, parent / child.attrib["Name"])
+                else:
+                    source = (parent / child.text).as_posix()
+                    entries.append((source, source, child))
+
+        collect(root, Path())
+        targets = set()
+        for source, target, node in entries:
+            content = archive.read(source)
+            if node.attrib.get("ReplaceParameters") == "true":
+                content = content.replace(b"$safeprojectname$", name.encode())
+            target = target.replace("$safeprojectname$", name)
+            emitted = (project / target).read_bytes()
+            if not target.endswith(".nupkg"):
+                content = content.decode("utf-8-sig").replace("\r\n", "\n")
+                emitted = emitted.decode("utf-8-sig").replace("\r\n", "\n")
+                require("@@" not in content and "$safeprojectname$" not in content, f"Unresolved token in {target}")
+            require(content == emitted, f"{path}: mismatched output for {target}")
+            targets.add(target)
+        actual = {item.relative_to(project).as_posix() for item in project.rglob("*")
+                  if item.is_file() and item.relative_to(project).parts[0] not in ("obj", "bin")}
+        require(targets == actual, f"{path}: output differs by {targets ^ actual}")
+
+
+def verify(kit, version):
+    with tempfile.TemporaryDirectory() as temp:
+        home = Path(temp)
+        env = dict(os.environ, DOTNET_CLI_HOME=temp, HOME=temp, USERPROFILE=temp,
+                   DOTNET_NOLOGO="1", DOTNET_CLI_TELEMETRY_OPTOUT="1")
+
+        def dotnet(*args):
+            subprocess.run(["dotnet", *args], cwd=home, env=env, check=True)
+
+        dotnet("new", "install", str(kit / f"Craft.Templates.{version}.nupkg"))
+        for kind in ("Dashboard", "Portal", "Focus"):
+            name = f"Trail.{kind}"
+            project = home / name
+            dotnet("new", f"craft-{kind.lower()}", "-n", name, "-o", str(project))
+            check_zip(kit / f"Craft.Blazor.{kind}.zip", name, project)
+            published = home / "publish" / kind
+            dotnet("publish", str(project), "-c", "Release", "-o", str(published))
+            for file in (name + ".dll", "wwwroot/_content/Craft.CSS/craft.css",
+                         "wwwroot/_content/Craft.Blazor.CSS/feedback.js", "wwwroot/starter.css", "wwwroot/brand.css"):
+                require((published / file).is_file(), f"Missing {file}")
+            require(not list(published.rglob("*.nupkg")), "Local package feed leaked into publish output")
+            print(f"{kind} verified", flush=True)
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("kit", type=Path)
+    parser.add_argument("version")
+    args = parser.parse_args()
+    verify(args.kit.resolve(), args.version)

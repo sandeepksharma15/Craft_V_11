@@ -1,0 +1,70 @@
+# Start a Craft Blazor app
+
+Choose a working .NET 11 Blazor Web App with Interactive Server rendering. The generated Razor, C# and CSS belong to your project. You can run the app outside this repository without a database, Node.js or a global Craft feed.
+
+| [Dashboard](Previews/Dashboard.png) | [Portal](Previews/Portal.png) | [Focus](Previews/Focus.png) |
+| --- | --- | --- |
+| ![Sidebar, metrics and grid](Previews/Dashboard.png) | ![Navigation, search and cards](Previews/Portal.png) | ![Single-column form](Previews/Focus.png) |
+| Operations and internal tools | Service directories and self-service | Intake, onboarding and requests |
+
+## Get the kit
+
+Open [Solution CI on master](https://github.com/sandeepksharma15/Craft_V_11/actions/workflows/solution.yml?query=branch%3Amaster). Choose a successful run that includes this feature and download **craft-starters** under Artifacts. GitHub requires sign-in. Extract the outer archive. Keep the three project ZIPs and the template package intact. CI artifacts expire after seven days. The source build below works independently of those downloads.
+
+Install the .NET 11 SDK (tested with 11.0.101) and allow NuGet to restore Microsoft dependencies. The generated projects carry their five matching Craft packages in a project-local folder. These preview packages are built from this repository and are not published to nuget.org.
+
+## Visual Studio on Windows
+
+1. Install a Visual Studio version supporting .NET 11 with the **ASP.NET and web development** workload.
+2. Copy the desired **Craft.Blazor.*.zip** files, still compressed, to the **User project templates location** configured in Visual Studio. Search Options for that setting. The default is usually under Documents, Visual Studio, Templates, ProjectTemplates. Use the project templates directory, not ItemTemplates.
+3. Restart Visual Studio. Choose **Create a new project**, clear filters and search for **Craft Blazor**. Choose a layout and a project name such as TrailDesk.
+4. Wait for restore, then press F5. Use the navigation to create a request and check History. Reload to reset the sample.
+
+To update, replace the ZIPs and restart Visual Studio. Remove them to uninstall. If the wizard is unavailable, generate a project with the CLI below and open its .csproj in Visual Studio.
+
+## .NET CLI on Windows, macOS or Linux
+
+From the extracted kit, install the package once using its exact filename. For example in PowerShell:
+
+```powershell
+dotnet new install (Get-Item ./Craft.Templates.*.nupkg).FullName
+```
+
+In Bash:
+
+```sh
+dotnet new install ./Craft.Templates.*.nupkg
+```
+
+Choose one command to create a new project:
+
+```sh
+dotnet new craft-dashboard -n TrailDesk
+dotnet new craft-portal -n TrailPortal
+dotnet new craft-focus -n TrailIntake
+```
+
+For the first example, run `dotnet run --project TrailDesk`. Open the localhost address in the output. Use `dotnet new list craft-` to check installation. Run `dotnet new uninstall Craft.Templates` before installing another build. Removing templates does not affect existing apps.
+
+## Customization and scope
+
+Start with MainLayout.razor, Pages/Home.razor and wwwroot/brand.css. Each generated README explains routing, component files, the local package feed and deployment. The dashboard and portal include /new. Focus places the form at /. All three expose /requests. Theme, compact density and records live in the current interactive session. Authentication, persistent storage and production hosting are application decisions. The launch profiles use localhost HTTP.
+
+Preview the shared layouts at `/starters` in the [showcase](../Samples/Craft.CSS.Showcase) with `dotnet run --project Samples/Craft.CSS.Showcase`. Switch layouts to compare the same sample records. The gallery uses buttons to stay on one page. Generated apps use real routes.
+
+## Build from source
+
+From the repository root, follow [local NuGet packaging](../docs/NuGet-Packaging.md) first. Then use Python 3.10+ and the same version as your package feed:
+
+```sh
+python3 Templates/pack.py artifacts/packages 11.0.0-preview.1 artifacts/starters
+python3 Templates/verify.py artifacts/starters 11.0.0-preview.1
+```
+
+Use a fresh output folder and a unique version for changed packages. The verifier uses an isolated template installation, compares each Visual Studio manifest and file against CLI output, then publishes the generated projects. It does not automate the Windows IDE. To exercise the live gallery and all three running apps, use Python Playwright and Chromium:
+
+```sh
+python3 .github/scripts/verify-craft-starters.py http://localhost:5270 --apps http://localhost:5241 http://localhost:5242 http://localhost:5243 --axe /path/to/axe.min.js
+```
+
+Replace the first URL with the showcase origin. The optional --apps origins are in Dashboard, Portal, Focus order. Omit --apps for the gallery alone.

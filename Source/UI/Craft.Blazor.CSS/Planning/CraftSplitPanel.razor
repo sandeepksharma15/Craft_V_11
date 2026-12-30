@@ -1,0 +1,49 @@
+@namespace Craft.Blazor.CSS
+@inherits CraftNavigationBase
+
+@RenderRoot("div", CssBuilder.Default("craft-split"), @<div class="craft-split__layout" style="--craft-first: @(_size)%">
+    <div id="@(RootId + "-first")">@First</div>
+    <div class="craft-split__handle" role="separator" tabindex="0" aria-orientation="vertical"
+         aria-label="@Label" aria-controls="@(RootId + "-first")" aria-valuemin="@Min" aria-valuemax="@Max"
+         aria-valuenow="@_size" aria-valuetext="@($"{_size}%")"></div>
+    <div>@Second</div>
+</div>)
+
+@code {
+    private int _size = 50;
+
+    [Parameter] public string Label { get; set; } = "Resize panels";
+    [Parameter] public int Size { get; set; } = 50;
+    [Parameter] public EventCallback<int> SizeChanged { get; set; }
+    [Parameter] public int Min { get; set; } = 25;
+    [Parameter] public int Max { get; set; } = 75;
+    [Parameter, EditorRequired] public RenderFragment First { get; set; } = default!;
+    [Parameter, EditorRequired] public RenderFragment Second { get; set; } = default!;
+
+    protected override bool RequiresReceiver => true;
+    protected override string Behavior => "split";
+
+    public override Task SetParametersAsync(ParameterView parameters)
+    {
+        if (parameters.TryGetValue(nameof(Size), out int size))
+            _size = size;
+
+        return base.SetParametersAsync(parameters);
+    }
+
+    protected override void OnParametersSet()
+    {
+        if (Min < 1 || Max > 99 || Min >= Max)
+            throw new ArgumentException("Split limits must be increasing percentages from 1 to 99.");
+
+        _size = Math.Clamp(_size, Min, Max);
+    }
+
+    [Microsoft.JSInterop.JSInvokable]
+    public async Task ResizeAsync(int size)
+    {
+        _size = Math.Clamp(size, Min, Max);
+        await SizeChanged.InvokeAsync(_size);
+        await InvokeAsync(StateHasChanged);
+    }
+}

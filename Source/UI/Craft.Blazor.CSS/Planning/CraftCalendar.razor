@@ -33,7 +33,7 @@
                                 DateOnly date = new(_cursor.Year, _cursor.Month, day);
                                 string[] titles = [.. Items.Where(item => item.Includes(date)).Select(item => item.Title)];
                                 string caption = date.ToString("D", Culture);
-                                <button type="button" @ref="_buttons[day]" tabindex="@(date == _cursor ? 0 : -1)"
+                                <button type="button" @key="date" @ref="_buttons[day]" tabindex="@(date == _cursor ? 0 : -1)"
                                         aria-label="@(titles.Length == 0 ? caption : $"{caption} · {string.Join(", ", titles)}")"
                                         aria-pressed="@(date == _selected ? "true" : "false")"
                                         aria-current="@(date == Today ? "date" : null)"

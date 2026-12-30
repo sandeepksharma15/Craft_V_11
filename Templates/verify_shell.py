@@ -14,7 +14,8 @@ def verify_shell(origin, email, password):
         page.on("pageerror", lambda error: errors.append(str(error)))
 
         def ready():
-            page.locator(".workbench[data-ready=true]").wait_for()
+            page.locator(".workbench[data-ready=true] [data-craft-shortcuts=global][data-craft-ready=true]").wait_for()
+            page.locator('[data-craft-ready=true] > button[aria-keyshortcuts="Control+k Meta+k"]').wait_for()
 
         def click(label):
             page.get_by_role("button", name=label, exact=True).click()

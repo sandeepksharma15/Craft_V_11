@@ -5,6 +5,7 @@ import os
 from pathlib import Path
 import subprocess
 import tempfile
+import traceback
 import xml.etree.ElementTree as ET
 from zipfile import ZipFile
 
@@ -85,4 +86,13 @@ if __name__ == "__main__":
     parser.add_argument("kit", type=Path)
     parser.add_argument("version")
     args = parser.parse_args()
-    verify(args.kit.resolve(), args.version)
+    try:
+        verify(args.kit.resolve(), args.version)
+    except Exception as error:
+        if os.getenv("GITHUB_ACTIONS"):
+            frames = traceback.extract_tb(error.__traceback__)
+            for frame in frames:
+                path = Path(frame.filename)
+                if path.parent == Path(__file__).resolve().parent:
+                    print(f"::error file=Templates/{path.name},line={frame.lineno}::{type(error).__name__} in {frame.name}")
+        raise

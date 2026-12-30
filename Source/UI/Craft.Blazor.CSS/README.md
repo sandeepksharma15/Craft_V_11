@@ -159,3 +159,14 @@ Bind a decimal or nullable decimal. The mask uses `0` or `#,##0` followed by an 
 With calculator mode enabled, digits enter at the right edge. Typing 12345 into an empty field with two decimal places displays 123.45. Backspace shifts the digits back, minus toggles the sign, and selecting all replaces the amount. Digit-only paste follows the same fixed-point convention. Formatted paste uses the selected culture. The field formats locally and commits on blur or Enter. Use `Calculator="false"` for ordinary decimal entry. Parsing errors participate in EditForm validation. Use data annotations for required values and business limits.
 
 Calculator entry needs interactive rendering and the packaged numeric.js module. CraftNumberInput remains available for native number input.
+
+## Planning components
+
+The [Trail planning sample](../../../Samples/Craft.CSS.Showcase/PlanningDemo.razor) at `/planning` shares one list of assignments between the calendar, editor, timeline and board. Reloading resets the sample.
+
+- Bind `CraftCalendar` with `@bind-Value` and provide `Items` to mark booked dates. Set `Culture` and optionally `WeekStartsOn`. Arrow keys move by day or week, Home and End move within a week, and Page Up and Page Down change month. Enter or Space selects the focused day.
+- Use `CraftScheduleItem` for all-day events with stable IDs. Both `DateOnly` endpoints are inclusive. An event ending Friday conflicts with another starting Friday. Use separate time and zone data for timed appointments.
+- Pass `InitialDate` to create an event or `Item` to edit one in `CraftScheduleEditor`. Supply `BlockedRanges` for conflict checks. Editing excludes the current ID. Handle `OnSave` and `OnDelete` to update application state. Recheck conflicts, permissions and concurrency on the server when persisting changes.
+- Use `CraftTimeline` to display events in chronological order. Set `SelectedDate` to highlight matching entries and handle `OnSelect` to open them for editing.
+- Give `CraftKanban<TItem>` stable item and column keys. Handle `OnMove` to update the item's column in your data. The card selector supports keyboard and touch. It shares column limits and `CanMove` rules with drag and drop. For custom layouts, wrap `CraftDragItem` and `CraftDropZone` in the same `CraftDragScope<TItem>` and provide an equivalent keyboard action.
+- Bind `CraftSplitPanel` with `@bind-Size` for the first pane's percentage. Set `Min` and `Max` to constrain resizing. Drag the separator or focus it and use Left and Right, with Shift for larger steps. Home and End jump to the limits. The panes stack in narrow containers.

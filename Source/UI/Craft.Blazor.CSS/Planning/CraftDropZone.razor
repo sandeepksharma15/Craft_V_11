@@ -1,0 +1,30 @@
+@namespace Craft.Blazor.CSS
+@typeparam TItem where TItem : class
+@inherits CraftComponentBase
+
+@RenderRoot("div", CssBuilder.Default("craft-drop-zone"), @<div class="craft-drop-zone__target"
+    @ondragover:preventDefault @ondrop:preventDefault @ondrop:stopPropagation @ondrop="DropAsync">
+    @ChildContent
+</div>)
+
+@code {
+    [CascadingParameter] private CraftDragScope<TItem> Scope { get; set; } = default!;
+    [Parameter] public Func<TItem, bool>? Accepts { get; set; }
+    [Parameter, EditorRequired] public EventCallback<TItem> OnDrop { get; set; }
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    protected override void OnParametersSet()
+    {
+        if (Scope is null)
+            throw new InvalidOperationException("Place drop targets in a matching CraftDragScope.");
+    }
+
+    private Task DropAsync()
+    {
+        TItem? item = Scope.Current;
+        Scope.Current = null;
+        return item is not null && Accepts?.Invoke(item) is not false
+            ? OnDrop.InvokeAsync(item)
+            : Task.CompletedTask;
+    }
+}

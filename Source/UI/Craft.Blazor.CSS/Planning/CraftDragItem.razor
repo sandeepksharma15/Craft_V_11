@@ -1,0 +1,44 @@
+@namespace Craft.Blazor.CSS
+@typeparam TItem where TItem : class
+@inherits CraftComponentBase
+@implements IDisposable
+
+@RenderRoot("div", CssBuilder.Default("craft-drag-item"), ChildContent)
+
+@code {
+    [CascadingParameter] private CraftDragScope<TItem> Scope { get; set; } = default!;
+    [Parameter, EditorRequired] public TItem Item { get; set; } = default!;
+    [Parameter] public bool Disabled { get; set; }
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    protected override void OnParametersSet()
+    {
+        if (Scope is null)
+            throw new InvalidOperationException("Place draggable items in a matching CraftDragScope.");
+    }
+
+    protected override void ConfigureRootAttributes(Dictionary<string, object> attributes)
+    {
+        attributes["draggable"] = Disabled ? "false" : "true";
+        attributes["ondragstart"] = EventCallback.Factory.Create<DragEventArgs>(this, Begin);
+        attributes["ondragend"] = EventCallback.Factory.Create<DragEventArgs>(this, End);
+    }
+
+    private void Begin()
+    {
+        if (!Disabled)
+            Scope.Current = Item;
+    }
+
+    private void End()
+    {
+        if (ReferenceEquals(Scope?.Current, Item))
+            Scope.Current = null;
+    }
+
+    public void Dispose()
+    {
+        End();
+        GC.SuppressFinalize(this);
+    }
+}

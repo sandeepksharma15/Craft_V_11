@@ -81,6 +81,55 @@ function palette(panel, listen) {
     });
 }
 
+function splitPanel(root, receiver, listen) {
+    const layout = root.querySelector(":scope > .craft-split__layout");
+    const handle = layout.querySelector(":scope > .craft-split__handle");
+    const rtl = () => getComputedStyle(layout).direction === "rtl";
+    const clamp = value => Math.min(+handle.ariaValueMax, Math.max(+handle.ariaValueMin, Math.round(value)));
+    let drag;
+    const preview = value => {
+        layout.style.setProperty("--craft-first", value + "%");
+        handle.ariaValueNow = String(value);
+        handle.ariaValueText = value + "%";
+    };
+    const commit = value => {
+        preview(value);
+        receiver.invokeMethodAsync("ResizeAsync", value);
+    };
+    listen(handle, "keydown", event => {
+        const step = (event.shiftKey ? 10 : 1) * (rtl() ? -1 : 1);
+        const current = +handle.ariaValueNow;
+        switch (event.key) {
+            case "ArrowLeft": commit(clamp(current - step)); break;
+            case "ArrowRight": commit(clamp(current + step)); break;
+            case "Home": commit(+handle.ariaValueMin); break;
+            case "End": commit(+handle.ariaValueMax); break;
+            default: return;
+        }
+        event.preventDefault();
+    });
+    listen(handle, "pointerdown", event => {
+        if (event.button !== 0 || drag) return;
+        handle.setPointerCapture(event.pointerId);
+        drag = { id: event.pointerId, start: event.clientX, size: +handle.ariaValueNow };
+    });
+    listen(handle, "pointermove", event => {
+        if (drag?.id !== event.pointerId) return;
+        const delta = (event.clientX - drag.start) * (rtl() ? -1 : 1);
+        preview(clamp(drag.size + delta * 100 / layout.clientWidth));
+    });
+    listen(handle, "pointerup", event => {
+        if (drag?.id !== event.pointerId) return;
+        drag = null;
+        commit(+handle.ariaValueNow);
+    });
+    listen(handle, "lostpointercapture", event => {
+        if (drag?.id !== event.pointerId) return;
+        preview(drag.size);
+        drag = null;
+    });
+}
+
 export function attach(root, behavior, receiver) {
     const lifetime = new AbortController();
     const listen = (node, type, handler, capture = false) =>
@@ -90,7 +139,22 @@ export function attach(root, behavior, receiver) {
     };
     const controller = { dispose: () => lifetime.abort() };
 
-    if (behavior === "shortcuts") {
+    if (behavior === "split") {
+        splitPanel(root, receiver, listen);
+    } else if (behavior === "calendar") {
+        listen(root, "keydown", event => {
+            const cell = event.target.closest("td");
+            if (!cell || event.altKey || event.ctrlKey || event.metaKey) return;
+            const forward = getComputedStyle(root).direction === "rtl" ? -1 : 1;
+            const step = {
+                ArrowLeft: -forward, ArrowRight: forward, ArrowUp: -7, ArrowDown: 7,
+                Home: -cell.cellIndex, End: 6 - cell.cellIndex, PageUp: -1, PageDown: 1
+            }[event.key];
+            if (typeof step !== "number") return;
+            event.preventDefault();
+            receiver.invokeMethodAsync("NavigateAsync", step, event.key.startsWith("Page"));
+        });
+    } else if (behavior === "shortcuts") {
         shortcuts(root, listen);
     } else if (behavior === "tree") {
         listen(root, "keydown", event => {

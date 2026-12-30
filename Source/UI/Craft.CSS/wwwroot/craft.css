@@ -701,6 +701,117 @@
 }
 
 @layer craft.components {
+    .craft-calendar { container: craft-calendar / inline-size; }
+    .craft-calendar__nav, .craft-kanban__heading {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: .5rem;
+        margin-block-end: .75rem;
+    }
+    .craft-calendar__nav button { min-inline-size: 2.5rem; font-size: 1.25rem; }
+    .craft-calendar table { table-layout: fixed; inline-size: 100%; border-spacing: 0; }
+    .craft-calendar th { font-size: .8rem; color: var(--craft-color-muted); padding-block: .5rem; }
+    .craft-calendar td { padding: 2px; }
+    .craft-calendar td button {
+        position: relative;
+        inline-size: 100%;
+        min-block-size: var(--craft-calendar-day-height, 3rem);
+        border-radius: var(--craft-control-radius);
+        border: 1px solid var(--craft-color-border);
+        background: var(--craft-color-surface);
+        font-variant-numeric: tabular-nums;
+        padding: 0;
+    }
+    .craft-calendar td button:hover { background: var(--craft-color-selection); }
+    .craft-calendar td [aria-current=date] { border: 2px solid var(--craft-color-focus); font-weight: 700; }
+    .craft-calendar td button[aria-pressed=true] { background: var(--craft-color-primary); color: var(--craft-color-on-primary); }
+    .craft-calendar__marker {
+        position: absolute;
+        inset-block-end: .3rem;
+        inset-inline-start: calc(50% - .18rem);
+        background: currentColor;
+        width: .36rem;
+        height: .36rem;
+        border-radius: 50%;
+    }
+    @container craft-calendar (inline-size < 24rem) {
+        .craft-calendar th { font-size: .72rem; }
+        .craft-calendar td { padding: 1px; }
+    }
+    .craft-timeline ol { margin: 0; list-style: none; padding-inline-start: .5rem; }
+    .craft-timeline li {
+        position: relative;
+        border-inline-start: 2px solid var(--craft-color-border);
+        padding: .5rem .85rem .85rem 1.25rem;
+        display: grid;
+        justify-items: start;
+        gap: .35rem;
+    }
+    .craft-timeline li::before {
+        content: "";
+        position: absolute;
+        background: var(--craft-color-focus);
+        border-radius: 50%;
+        inset-block-start: .85rem;
+        inset-inline-start: -.4rem;
+        inline-size: .7rem;
+        block-size: .7rem;
+    }
+    .craft-timeline li[data-active] { background: var(--craft-color-selection); border-color: var(--craft-color-focus); }
+    .craft-kanban__lanes {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--craft-lane-min, 16rem)), 1fr));
+        gap: 1rem;
+    }
+    .craft-kanban .craft-drop-zone__target {
+        padding: .85rem;
+        height: 100%;
+        min-block-size: 9rem;
+        background: var(--craft-color-inset);
+        border-radius: var(--craft-radius-base);
+    }
+    .craft-drag-item[draggable=true] { cursor: grab; }
+    .craft-drag-item[draggable=true]:active { cursor: grabbing; }
+    .craft-kanban .craft-drag-item {
+        display: grid;
+        gap: .65rem;
+        margin-block-start: .75rem;
+        background: var(--craft-color-raised);
+        border: 1px solid var(--craft-color-border);
+        border-radius: var(--craft-radius-base);
+        box-shadow: var(--craft-shadow);
+        padding: 1rem;
+    }
+    .craft-kanban [role=status]:not(:empty) { margin-block-start: .75rem; }
+    .craft-split { container: craft-panes / inline-size; }
+    .craft-split__layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; }
+    .craft-split__layout > div { min-inline-size: 0; }
+    .craft-split__handle { display: none; }
+    @container craft-panes (inline-size >= 46rem) {
+        .craft-split__layout {
+            grid-template-columns: minmax(0, var(--craft-first)) 1.75rem minmax(0, 1fr);
+            gap: 0;
+        }
+        .craft-split__handle {
+            display: grid;
+            cursor: col-resize;
+            touch-action: none;
+            user-select: none;
+            place-items: center;
+        }
+        .craft-split__handle::before {
+            content: "";
+            width: .28rem;
+            height: 4.5rem;
+            background: var(--craft-color-muted);
+            border-radius: 1rem;
+        }
+        .craft-split__handle:is(:hover, :focus-visible)::before { background: var(--craft-color-focus); }
+    }
+}
+
+@layer craft.components {
     .craft-multi, .craft-upload, .craft-rich, .craft-palette { min-inline-size: 0; }
     .craft-multi__choices, .craft-palette__results {
         display: grid;

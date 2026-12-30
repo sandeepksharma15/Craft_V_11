@@ -1,0 +1,134 @@
+@namespace Craft.Blazor.CSS
+@using System.Globalization
+@inherits CraftNavigationBase
+
+@RenderRoot("div", CssBuilder.Default("craft-calendar"), @<text>
+    <div class="craft-calendar__nav">
+        <button class="craft-button craft-button--secondary" type="button" aria-label="@PreviousLabel"
+                disabled="@(_cursor.Year == 1 && _cursor.Month == 1)" @onclick="() => Shift(-1)">‹</button>
+        <strong aria-live="polite">@_cursor.ToString("MMMM yyyy", Culture)</strong>
+        <button class="craft-button craft-button--secondary" type="button" aria-label="@NextLabel"
+                disabled="@(_cursor.Year == 9999 && _cursor.Month == 12)" @onclick="() => Shift(1)">›</button>
+    </div>
+    <table aria-label="@Label">
+        <thead>
+            <tr>
+                @for (int i = 0; i < 7; i++)
+                {
+                    int index = (i + (int)FirstDay) % 7;
+                    <th scope="col" abbr="@Culture.DateTimeFormat.DayNames[index]">@Culture.DateTimeFormat.AbbreviatedDayNames[index]</th>
+                }
+            </tr>
+        </thead>
+        <tbody>
+            @for (int week = 0; week < Days + Offset; week += 7)
+            {
+                <tr>
+                    @for (int i = 0; i < 7; i++)
+                    {
+                        int day = week + i - Offset + 1;
+                        <td>
+                            @if (day > 0 && day <= Days)
+                            {
+                                DateOnly date = new(_cursor.Year, _cursor.Month, day);
+                                string[] titles = [.. Items.Where(item => item.Includes(date)).Select(item => item.Title)];
+                                string caption = date.ToString("D", Culture);
+                                <button type="button" @key="date" @ref="_buttons[day]" tabindex="@(date == _cursor ? 0 : -1)"
+                                        aria-label="@(titles.Length == 0 ? caption : $"{caption} · {string.Join(", ", titles)}")"
+                                        title="@(titles.Length == 0 ? null : string.Join(", ", titles))"
+                                        aria-pressed="@(date == _selected ? "true" : "false")"
+                                        aria-current="@(date == Today ? "date" : null)"
+                                        @onclick="() => SelectAsync(date)">
+                                    @day
+                                    @if (titles.Length > 0)
+                                    {
+                                        <span aria-hidden="true" class="craft-calendar__marker"></span>
+                                    }
+                                </button>
+                            }
+                        </td>
+                    }
+                </tr>
+            }
+        </tbody>
+    </table>
+</text>)
+
+@code {
+    private readonly ElementReference[] _buttons = new ElementReference[32];
+    private DateOnly _cursor;
+    private DateOnly? _selected;
+    private DateOnly? _previous;
+    private bool _focus;
+    private bool _initialized;
+
+    [Parameter] public string Label { get; set; } = "Calendar";
+    [Parameter] public string PreviousLabel { get; set; } = "Previous month";
+    [Parameter] public string NextLabel { get; set; } = "Next month";
+    [Parameter] public CultureInfo Culture { get; set; } = CultureInfo.CurrentCulture;
+    [Parameter] public DayOfWeek? WeekStartsOn { get; set; }
+    [Parameter] public DateOnly Today { get; set; } = DateOnly.FromDateTime(DateTime.Today);
+    [Parameter] public DateOnly? Value { get; set; }
+    [Parameter] public EventCallback<DateOnly?> ValueChanged { get; set; }
+    [Parameter] public IReadOnlyList<CraftScheduleItem> Items { get; set; } = [];
+
+    protected override string Behavior => "calendar";
+    private DayOfWeek FirstDay => WeekStartsOn ?? Culture.DateTimeFormat.FirstDayOfWeek;
+    private int Days => DateTime.DaysInMonth(_cursor.Year, _cursor.Month);
+    private int Offset => ((int)new DateOnly(_cursor.Year, _cursor.Month, 1).DayOfWeek - (int)FirstDay + 7) % 7;
+
+    protected override void OnParametersSet()
+    {
+        if (!_initialized || _previous != Value)
+        {
+            _initialized = true;
+            _cursor = Value ?? Today;
+            _selected = _previous = Value;
+        }
+    }
+
+    private void Shift(int months) => _cursor = _cursor.AddMonths(months);
+
+    private Task SelectAsync(DateOnly date)
+    {
+        _cursor = date;
+        _selected = date;
+        return ValueChanged.InvokeAsync(date);
+    }
+
+    [Microsoft.JSInterop.JSInvokable]
+    public Task NavigateAsync(int step, bool month)
+    {
+        if (step is < -7 or > 7)
+            return Task.CompletedTask;
+
+        if (month)
+        {
+            int index = (_cursor.Year - 1) * 12 + _cursor.Month - 1;
+            if (index + step < 0 || index + step >= DateOnly.MaxValue.Year * 12)
+                return Task.CompletedTask;
+
+            Shift(step);
+        }
+        else
+        {
+            int day = Math.Clamp(_cursor.DayNumber + step, 0, DateOnly.MaxValue.DayNumber);
+            _cursor = DateOnly.FromDayNumber(day);
+        }
+
+        _focus = true;
+        return InvokeAsync(StateHasChanged);
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        await base.OnAfterRenderAsync(firstRender);
+        if (_focus)
+        {
+            _focus = false;
+            await _buttons[_cursor.Day].FocusAsync();
+        }
+    }
+
+    protected override bool RequiresReceiver => true;
+}

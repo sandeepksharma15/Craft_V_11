@@ -1,3 +1,4 @@
+@page "/planning"
 @page "/dashboard"
 @page "/productivity"
 @page "/management"
@@ -53,6 +54,7 @@
     private string PathName => new Uri(Location.Uri).AbsolutePath.Trim('/');
     private string Heading => PathName switch
     {
+        "planning" => "Trail planning",
         "dashboard" => "Trail performance",
         "productivity" => "Trip briefing",
         "management" => "Equipment management",

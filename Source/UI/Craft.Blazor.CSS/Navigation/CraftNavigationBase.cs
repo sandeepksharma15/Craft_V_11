@@ -16,6 +16,7 @@ public abstract class CraftNavigationBase : CraftComponentBase, IAsyncDisposable
     protected string RootId => string.IsNullOrWhiteSpace(Id) ? _id : Id;
     protected abstract string Behavior { get; }
     protected virtual bool? RequestedOpen => null;
+    protected virtual bool RequiresReceiver => RequestedOpen.HasValue;
 
     protected override void ConfigureRootAttributes(Dictionary<string, object> attributes)
         => attributes["id"] = RootId;
@@ -35,7 +36,7 @@ public abstract class CraftNavigationBase : CraftComponentBase, IAsyncDisposable
                 if (_disposed)
                     return;
 
-                if (RequestedOpen.HasValue)
+                if (RequiresReceiver)
                     _receiver = DotNetObjectReference.Create(this);
 
                 _controller = await module.InvokeAsync<IJSObjectReference>("attach", RootElement, Behavior, _receiver);

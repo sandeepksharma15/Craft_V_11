@@ -10,6 +10,8 @@ import tempfile
 import xml.etree.ElementTree as ET
 from zipfile import ZipFile, ZIP_DEFLATED
 
+from accounts import scaffold, stage_accounts
+
 ROOT = Path(__file__).resolve().parents[1]
 SHOWCASE = ROOT / "Samples/Craft.CSS.Showcase"
 PACKAGES = ("Craft.Blazor.CSS", "Craft.Blazor.Components", "Craft.CSS", "Craft.Core", "Craft.Utilities",
@@ -90,7 +92,7 @@ def visual_studio(folder, kind, output):
         archive.writestr("Craft.vstemplate", ET.tostring(root, encoding="utf-8", xml_declaration=True))
 
 
-def cli(folder, kind):
+def cli(folder, kind, description, primary="CraftStarter.csproj"):
     config = folder / ".template.config"
     config.mkdir()
     manifest = {
@@ -98,14 +100,14 @@ def cli(folder, kind):
         "author": "Sandeep SHARMA",
         "identity": f"Craft.Blazor.Templates.{kind}",
         "name": f"Craft Blazor {kind}",
-        "description": LAYOUTS[kind][0],
+        "description": description,
         "shortName": f"craft-{kind.lower()}",
         "classifications": ["Web", "Blazor", "Craft"],
         "tags": {"language": "C#", "type": "project"},
         "sourceName": "CraftStarter",
         "preferNameDirectory": True,
-        "primaryOutputs": [{"path": "CraftStarter.csproj"}],
-        "sources": [{"copyOnly": ["CraftPackages/**", "LICENSE.txt"]}],
+        "primaryOutputs": [{"path": primary}],
+        "sources": [{"copyOnly": ["CraftPackages/**", "UI/CraftPackages/**", "LICENSE.txt"]}],
         "postActions": [{"actionId": "210D431B-A78B-4D2F-B762-4ED3E3EA9025",
                          "description": "Restore NuGet packages", "continueOnError": True,
                          "manualInstructions": [{"text": "Run dotnet restore"}]}],
@@ -125,7 +127,16 @@ def pack(feed, version, output):
             folder = work / "content" / kind
             stage(folder, kind, feed, version)
             visual_studio(folder, kind, output)
-            cli(folder, kind)
+            cli(folder, kind, LAYOUTS[kind][0])
+        source = work / "scaffold"
+        scaffold(source)
+        for kind in ("Identity", "Aspire"):
+            folder = work / "content" / kind
+            stage_accounts(folder, source, feed, version, PACKAGES, kind == "Aspire")
+            if kind == "Aspire":
+                cli(folder, kind, "Aspire with Blazor Identity, API and shared services", "CraftStarter.slnx")
+            else:
+                cli(folder, kind, "Blazor with Craft Identity, passkeys and account management")
         for name in ("LICENSE.txt", "Templates/README.md", "Templates/Craft.Templates.csproj.in"):
             shutil.copyfile(ROOT / name, work / Path(name).name.removesuffix(".in"))
         subprocess.run(["dotnet", "pack", "Craft.Templates.csproj", "-o", str(output.resolve()),

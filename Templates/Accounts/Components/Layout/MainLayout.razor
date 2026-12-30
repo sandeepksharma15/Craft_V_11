@@ -1,0 +1,29 @@
+@inherits LayoutComponentBase
+@inject NavigationManager Location
+
+<CraftScope Class="desk">
+    <header>
+        <a class="craft-skip" href="@(Location.Uri.Split('#')[0] + "#main")">Skip to content</a>
+        <a href=""><strong>CraftStarter</strong></a>
+        <nav aria-label="Account">
+            <AuthorizeView>
+                <Authorized>
+                    <NavLink href="workspace">Workspace</NavLink>
+                    <NavLink href="Account/Manage">Profile</NavLink>
+                    <form action="Account/Logout" method="post">
+                        <AntiforgeryToken />
+                        <input type="hidden" name="returnUrl" value="" />
+                        <button type="submit" class="craft-button">Log out</button>
+                    </form>
+                </Authorized>
+                <NotAuthorized>
+                    <NavLink href="Account/Login">Log in</NavLink>
+                    <NavLink href="Account/Register">Register</NavLink>
+                </NotAuthorized>
+            </AuthorizeView>
+        </nav>
+    </header>
+    <main id="main" tabindex="-1">
+        <CraftPanel>@Body</CraftPanel>
+    </main>
+</CraftScope>

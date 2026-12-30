@@ -1,0 +1,31 @@
+@using Craft.Blazor.CSS
+@inherits LayoutComponentBase
+
+<CraftScope Theme="CraftTheme.Auto" Style="min-block-size:100dvh;--craft-color-shell:#293863">
+    <header class="craft-shell__bar">
+        <strong>Fieldwork / Review</strong>
+        <CraftButton Secondary OnClick="() => _width = 60">Reset split</CraftButton>
+    </header>
+    <main style="padding:clamp(.8rem,3vw,2rem)">
+        <CraftSplitPanel Label="Resize notes panel" Min="35" Max="70" @bind-Size="_width">
+            <First>@Body</First>
+            <Second>
+                <aside aria-label="Review notes">
+                    <CraftPanel>
+                        <CraftStack>
+                            <CraftHeading>Review notes</CraftHeading>
+                            <CraftTextArea Label="Next actions" rows="6" Immediate CharacterCounter
+                                           placeholder="Add a reminder" @bind-Value="_notes" />
+                            <p class="craft-caption">Notes reset when this layout closes.</p>
+                        </CraftStack>
+                    </CraftPanel>
+                </aside>
+            </Second>
+        </CraftSplitPanel>
+    </main>
+</CraftScope>
+
+@code {
+    private int _width = 60;
+    private string? _notes;
+}

@@ -1,0 +1,29 @@
+@using Craft.Blazor.CSS
+
+<CraftStack>
+    <section id="overview" tabindex="-1">
+        <CraftStack>
+            <CraftCluster>
+                <CraftBadge Tone="CraftTone.Info">Field team</CraftBadge>
+                <span class="craft-caption">Morning briefing</span>
+            </CraftCluster>
+            <CraftHeading Level="1">River crossing inspection</CraftHeading>
+            <p>Meet at the north trailhead at 08:30. Check the footbridge and mark any damage on the route map.</p>
+        </CraftStack>
+    </section>
+    <section id="tasks" tabindex="-1">
+        <CraftPanel>
+            <CraftStack>
+                <CraftHeading>Departure checklist</CraftHeading>
+                <CraftCheckbox Label="Route map saved" @bind-Value="_map" />
+                <CraftCheckbox Label="Radio checked" @bind-Value="_radio" />
+                <p role="status">@(_map && _radio ? "Ready to depart" : "Checks pending")</p>
+            </CraftStack>
+        </CraftPanel>
+    </section>
+</CraftStack>
+
+@code {
+    private bool _map;
+    private bool _radio;
+}

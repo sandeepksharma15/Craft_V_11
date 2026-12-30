@@ -584,6 +584,7 @@ jobs:
         run: |
           python3 Templates/pack.py artifacts/packages "$CRAFT_PACKAGE_VERSION" artifacts/starters
           python3 Templates/verify.py artifacts/starters "$CRAFT_PACKAGE_VERSION"
+          python3 Templates/verify_layouts.py
 
       - name: Upload starter kit
         uses: actions/upload-artifact@v7

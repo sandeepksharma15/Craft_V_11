@@ -11,7 +11,7 @@ Choose a working .NET 11 Blazor Web App with Interactive Server rendering. The g
 
 Open [Solution CI on master](https://github.com/sandeepksharma15/Craft_V_11/actions/workflows/solution.yml?query=branch%3Amaster). Choose a successful run that includes this feature and download **craft-starters** under Artifacts. GitHub requires sign-in. Extract the outer archive. Keep the three project ZIPs and the template package intact. CI artifacts expire after seven days. The source build below works independently of those downloads.
 
-Install the .NET 11 SDK (tested with 11.0.101) and allow NuGet to restore Microsoft dependencies. The generated projects carry their five matching Craft packages in a project-local folder. These preview packages are built from this repository and are not published to nuget.org.
+Install the .NET 11 SDK (tested with 11.0.101) and allow NuGet to restore Microsoft dependencies. The generated projects carry their matching Craft packages in a project-local folder. These preview packages are built from this repository and are not published to nuget.org.
 
 ## Visual Studio on Windows
 
@@ -48,6 +48,8 @@ For the first example, run `dotnet run --project TrailDesk`. Open the localhost 
 
 ## Customization and scope
 
+See the [application foundation](https://github.com/sandeepksharma15/Craft_V_11/blob/master/docs/Application-Foundation.md) for the startup sequence and deployment checks. In the showcase, open `/layouts` to start from an empty SDK app with copyable Workbench, Review and Reader examples.
+
 Start with MainLayout.razor, Pages/Home.razor and wwwroot/brand.css. Each generated README explains routing, component files, the local package feed and deployment. The dashboard and portal include /new. Focus places the form at /. All three expose /requests. Theme, compact density and records live in the current interactive session. Authentication, persistent storage and production hosting are application decisions. The launch profiles use localhost HTTP.
 
 Preview the shared layouts at `/starters` in the [showcase](../Samples/Craft.CSS.Showcase) with `dotnet run --project Samples/Craft.CSS.Showcase`. Switch layouts to compare the same sample records. The gallery uses buttons to stay on one page. Generated apps use real routes.
@@ -61,7 +63,7 @@ python3 Templates/pack.py artifacts/packages 11.0.0-preview.1 artifacts/starters
 python3 Templates/verify.py artifacts/starters 11.0.0-preview.1
 ```
 
-Use a fresh output folder and a unique version for changed packages. The verifier uses an isolated template installation, compares each Visual Studio manifest and file against CLI output, then publishes the generated projects. It does not automate the Windows IDE. To exercise the live gallery and all three running apps, use Python Playwright and Chromium:
+Use a fresh output folder and a unique version for changed packages. The verifier uses an isolated template installation, compares each Visual Studio manifest and file against CLI output, then publishes and starts the generated projects on loopback. Use `python3 Templates/verify_layouts.py` to test the independent SDK layouts. It does not automate the Windows IDE. To exercise the live gallery and all three running apps, use Python Playwright and Chromium:
 
 ```sh
 python3 .github/scripts/verify-craft-starters.py http://localhost:5270 --apps http://localhost:5241 http://localhost:5242 http://localhost:5243 --axe /path/to/axe.min.js

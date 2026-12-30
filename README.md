@@ -2,6 +2,8 @@
 
 [Start a Blazor app with Visual Studio or the .NET CLI](Templates/README.md) · [Preview the layouts](Samples/Craft.CSS.Showcase/StarterGallery.razor)
 
+[Application foundation and hosting decisions](docs/Application-Foundation.md) · [Build your own layout](Samples/Craft.CSS.Showcase/LayoutGuide.razor)
+
 [Deferred Data, Web and Security integrations](TODO.md)
 
 [Architecture review and proposed V11 direction](docs/Craft-V10-Architecture-Review.md)

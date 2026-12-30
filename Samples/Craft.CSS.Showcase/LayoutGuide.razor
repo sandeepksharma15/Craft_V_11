@@ -1,0 +1,83 @@
+<CraftPage Title="Build a layout" Description="Start with an empty .NET 11 Blazor Web App. Try each layout with the same page, then copy its source.">
+    <Actions>
+        <a href="/starters" data-enhance-nav="false">Explore complete starter apps</a>
+    </Actions>
+    <ChildContent>
+        <CraftButtonGroup Label="Choose a layout">
+            @foreach (string name in Layouts)
+            {
+                <CraftButton Secondary="@(name != _selected)" aria-pressed="@(name == _selected ? "true" : "false")"
+                             OnClick="() => _selected = name">@name</CraftButton>
+            }
+        </CraftButtonGroup>
+        <p role="status">@Suggestion</p>
+        <iframe @key="_selected" src="@Preview" title="@($"{_selected} layout preview")"
+                style="width:100%;height:32rem;border:1px solid var(--craft-color-border);border-radius:var(--craft-radius-base)"></iframe>
+        <CraftCluster>
+            <a href="@Preview" target="_blank" rel="noopener">Open full preview in a new tab</a>
+            <a href="#layout-code" @onclick:preventDefault @onclick="FocusCode">Jump to layout code</a>
+        </CraftCluster>
+        <CraftPanel>
+            <CraftStack>
+                <CraftHeading>1. Create the project</CraftHeading>
+                <p>From the Craft_V_11 repository root, run these commands with the .NET 11 SDK. Use a new folder next to the checkout. Keep the generated router, server startup and reconnect dialog.</p>
+                @Snippet("commands", Commands)
+                <p>For a standalone app, replace the reference command with a package reference to Craft.Blazor.CSS from your <a href="https://github.com/sandeepksharma15/Craft_V_11/blob/master/docs/NuGet-Packaging.md">local Craft feed</a>.</p>
+                <CraftHeading>2. Load Craft.CSS</CraftHeading>
+                <p>In Components/App.razor, add this inside the head before the app.css link.</p>
+                @Snippet("stylesheet", Stylesheet)
+                <p>Append this rule to wwwroot/app.css to remove the browser's page margin.</p>
+                @Snippet("CSS", "body { margin: 0; }")
+            </CraftStack>
+        </CraftPanel>
+        <CraftPanel>
+            <CraftStack>
+                <h2 class="craft-heading" id="layout-code" tabindex="-1" @ref="_code">3. Apply the @_selected layout</h2>
+                <p>In Components/Layout/MainLayout.razor, replace the initial <code>@@inherits</code> and <code>@@Body</code> lines with this block. Keep the generated error UI below it.</p>
+                @Snippet("layout", Sources[_selected])
+                <CraftHeading>4. Add the sample page</CraftHeading>
+                <p>Replace Components/Pages/Home.razor. The layout owns the frame. The page owns the checklist and its state.</p>
+                @Snippet("page", Home)
+                <CraftHeading>5. Run and customize</CraftHeading>
+                @Snippet("run command", "dotnet run --project ../MyDesk")
+                <p>Open the localhost URL shown in the terminal. Check both boxes and try the layout controls. Change the brand in MainLayout.razor. When replacing the sample page, update any links to the overview and tasks sections.</p>
+            </CraftStack>
+        </CraftPanel>
+    </ChildContent>
+</CraftPage>
+
+@code {
+    private const string Commands = """
+        dotnet new blazor --empty --interactivity Server --all-interactive -n MyDesk -o ../MyDesk
+        dotnet add ../MyDesk/MyDesk.csproj reference Source/UI/Craft.Blazor.CSS/Craft.Blazor.CSS.csproj
+        """;
+    private const string Stylesheet = """<link rel="stylesheet" href="_content/Craft.CSS/craft.css" />""";
+    private static readonly string[] Layouts = ["Workbench", "Review", "Reader"];
+    private static readonly Dictionary<string, string> Sources = Layouts.ToDictionary(name => name, Read);
+    private static readonly string Home = "@page \"/\"\n<PageTitle>Briefing</PageTitle>\n" + Read("Briefing");
+    private string _selected = Layouts[0];
+    private ElementReference _code;
+
+    private string Preview => "/layouts/" + _selected.ToLowerInvariant();
+    private string Suggestion => _selected switch
+    {
+        "Review" => "Use a resizable side panel when people need reference notes alongside their work. On narrow screens the notes move below the page.",
+        "Reader" => "Use a centred column for briefings, guides and policies. Try Large text to increase the reading size.",
+        _ => "Use a collapsible tools panel for operational pages. Try the Tools and Dark buttons, then resize the window."
+    };
+
+    private Task FocusCode() => _code.FocusAsync().AsTask();
+
+    private static string Read(string name)
+    {
+        using Stream source = typeof(LayoutGuide).Assembly.GetManifestResourceStream($"Layouts.{name}.razor")
+            ?? throw new InvalidOperationException($"Missing layout source for {name}.");
+        using StreamReader reader = new(source);
+        return reader.ReadToEnd();
+    }
+
+    private static RenderFragment Snippet(string label, string source) => @<div style="min-inline-size:0">
+        <CraftCopyButton @key="source" Label="@($"Copy {label}")" Text="@source" />
+        <pre class="craft-code" tabindex="0" style="padding:1rem;overflow:auto;max-block-size:26rem"><code>@source</code></pre>
+    </div>;
+}

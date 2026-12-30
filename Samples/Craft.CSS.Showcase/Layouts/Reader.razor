@@ -1,0 +1,20 @@
+@using Craft.Blazor.CSS
+@inherits LayoutComponentBase
+
+<CraftScope Theme="CraftTheme.Auto" Style="min-block-size:100dvh;--craft-color-shell:#4b304e">
+    <header class="craft-shell__bar">
+        <strong>Fieldwork / Briefing</strong>
+        <CraftButton Secondary aria-pressed="@(_large ? "true" : "false")"
+                     OnClick="() => _large = !_large">Large text</CraftButton>
+    </header>
+    <main style="@ReadingStyle">@Body</main>
+    <footer style="text-align:center;padding:1rem">
+        <CraftBackToTop TargetId="overview" />
+    </footer>
+</CraftScope>
+
+@code {
+    private bool _large;
+    private string ReadingStyle => "max-inline-size:44rem;margin:auto;padding:clamp(1rem,4vw,3rem);" +
+        (_large ? "font-size:1.3rem;line-height:1.8" : "line-height:1.6");
+}

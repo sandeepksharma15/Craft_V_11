@@ -1,0 +1,16 @@
+@using Craft.CSS.Showcase.Layouts
+
+<LayoutView Layout="Selected">
+    <Briefing />
+</LayoutView>
+
+@code {
+    [Parameter] public string Path { get; set; } = "";
+
+    private Type Selected => Path switch
+    {
+        "layouts/review" => typeof(Review),
+        "layouts/reader" => typeof(Reader),
+        _ => typeof(Workbench)
+    };
+}

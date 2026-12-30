@@ -1,3 +1,7 @@
+@page "/layouts"
+@page "/layouts/workbench"
+@page "/layouts/review"
+@page "/layouts/reader"
 @page "/starters"
 @page "/everyday"
 @page "/scheduler"
@@ -40,7 +44,11 @@
     </style>
 </head>
 <body>
-    @if (PathName == "starters")
+    @if (PathName.StartsWith("layouts/", StringComparison.Ordinal))
+    {
+        <LayoutPreview Path="@PathName" @rendermode="InteractiveServer" />
+    }
+    else if (PathName == "starters")
     {
         <StarterGallery @rendermode="InteractiveServer" />
     }
@@ -62,6 +70,7 @@
     private string PathName => new Uri(Location.Uri).AbsolutePath.Trim('/');
     private string Heading => PathName switch
     {
+        "layouts" or "layouts/review" or "layouts/reader" or "layouts/workbench" => "Layout guide",
         "starters" => "Starter layouts",
         "everyday" => "Everyday controls",
         "scheduler" => "Crew scheduling",

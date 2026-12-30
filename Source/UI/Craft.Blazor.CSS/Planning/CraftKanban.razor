@@ -1,0 +1,136 @@
+@namespace Craft.Blazor.CSS
+@typeparam TItem where TItem : class
+@inherits CraftComponentBase
+
+@RenderRoot("div", CssBuilder.Default("craft-kanban"), @<text>
+    <CraftDragScope TItem="TItem" Class="craft-kanban__lanes">
+        @foreach (KanbanColumn lane in Columns)
+        {
+            TItem[] cards = _groups[lane.Key].ToArray();
+            <CraftDropZone TItem="TItem" @key="lane.Key" OnDrop="item => MoveAsync(item, lane.Key)">
+                <section aria-label="@lane.Title">
+                    <div class="craft-kanban__heading">
+                        <strong>@lane.Title</strong>
+                        <CraftBadge Tone="@(cards.Length >= lane.Limit ? CraftTone.Warning : CraftTone.Info)">
+                            @cards.Length@(lane.Limit.HasValue ? $" / {lane.Limit}" : "")
+                        </CraftBadge>
+                    </div>
+                    @foreach (TItem card in cards)
+                    {
+                        string key = ItemKey(card);
+                        <CraftDragItem TItem="TItem" Item="card" @key="key" Disabled="@(_busy || !OnMove.HasDelegate)">
+                            <strong>@ItemText(card)</strong>
+                            @CardTemplate?.Invoke(card)
+                            <select class="craft-input" aria-label="@($"{MoveLabel} {ItemText(card)}")" @ref="_controls[key]"
+                                    disabled="@(_busy || !OnMove.HasDelegate)" value="@lane.Key"
+                                    @onchange="args => MoveAsync(card, args.Value?.ToString())">
+                                @foreach (KanbanColumn option in Columns)
+                                {
+                                    <option value="@option.Key" disabled="@(option.Key != lane.Key && !Allowed(card, option))">
+                                        @option.Title
+                                    </option>
+                                }
+                            </select>
+                        </CraftDragItem>
+                    }
+                    @if (cards.Length == 0)
+                    {
+                        <span class="craft-caption">@EmptyText</span>
+                    }
+                </section>
+            </CraftDropZone>
+        }
+    </CraftDragScope>
+    <div role="status">@_notice</div>
+</text>)
+
+@code {
+    private ILookup<string, TItem> _groups = default!;
+    private readonly Dictionary<string, ElementReference> _controls = [];
+    private string? _focus;
+    private string? _notice;
+    private bool _busy;
+
+    [Parameter, EditorRequired] public IReadOnlyList<TItem> Items { get; set; } = [];
+    [Parameter, EditorRequired] public IReadOnlyList<KanbanColumn> Columns { get; set; } = [];
+    [Parameter, EditorRequired] public Func<TItem, string> ItemKey { get; set; } = default!;
+    [Parameter, EditorRequired] public Func<TItem, string> ItemText { get; set; } = default!;
+    [Parameter, EditorRequired] public Func<TItem, string> ColumnKey { get; set; } = default!;
+    [Parameter] public RenderFragment<TItem>? CardTemplate { get; set; }
+    [Parameter] public Func<TItem, string, bool>? CanMove { get; set; }
+    [Parameter] public EventCallback<KanbanMove<TItem>> OnMove { get; set; }
+    [Parameter] public EventCallback<Exception> OnError { get; set; }
+    [Parameter] public string EmptyText { get; set; } = "No cards";
+    [Parameter] public string MoveLabel { get; set; } = "Move";
+
+    protected override void OnParametersSet()
+    {
+        HashSet<string> lanes = [];
+        foreach (KanbanColumn column in Columns)
+        {
+            if (string.IsNullOrWhiteSpace(column.Key) || !lanes.Add(column.Key) || column.Limit < 1)
+                throw new ArgumentException("Supply unique column keys and positive limits.", nameof(Columns));
+        }
+
+        HashSet<string> keys = [];
+        foreach (TItem item in Items)
+        {
+            string key = ItemKey(item);
+            if (string.IsNullOrWhiteSpace(key) || !keys.Add(key) || !lanes.Contains(ColumnKey(item)))
+                throw new ArgumentException("Each card requires a unique key and an existing column.", nameof(Items));
+        }
+
+        foreach (string stale in _controls.Keys.Except(keys).ToArray())
+            _controls.Remove(stale);
+
+        _groups = Items.ToLookup(ColumnKey);
+    }
+
+    private bool Allowed(TItem item, KanbanColumn target)
+        => (_groups[target.Key].Count() < target.Limit || target.Limit is null)
+            && CanMove?.Invoke(item, target.Key) is not false;
+
+    private async Task MoveAsync(TItem item, string? destination)
+    {
+        if (_busy || !OnMove.HasDelegate)
+            return;
+
+        TItem? current = Items.FirstOrDefault(card => ItemKey(card) == ItemKey(item));
+        KanbanColumn? target = Columns.FirstOrDefault(column => column.Key == destination);
+        if (current is null || target is null || ColumnKey(current) == destination)
+            return;
+
+        if (!Allowed(current, target))
+        {
+            _notice = $"Cannot move {ItemText(current)} to {target.Title}.";
+            return;
+        }
+
+        _busy = true;
+        try
+        {
+            await OnMove.InvokeAsync(new KanbanMove<TItem>(current, ColumnKey(current), target.Key));
+            _notice = $"{ItemText(current)} moved to {target.Title}.";
+        }
+        catch (Exception error)
+        {
+            _notice = "Move failed. Try again.";
+            await OnError.InvokeAsync(error);
+        }
+        finally
+        {
+            _busy = false;
+            _focus = ItemKey(current);
+        }
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (_focus is string key)
+        {
+            _focus = null;
+            if (_controls.TryGetValue(key, out ElementReference control))
+                await control.FocusAsync();
+        }
+    }
+}

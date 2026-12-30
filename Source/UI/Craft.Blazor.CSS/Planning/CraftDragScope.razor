@@ -1,0 +1,12 @@
+@namespace Craft.Blazor.CSS
+@typeparam TItem where TItem : class
+@inherits CraftComponentBase
+
+@RenderRoot("div", CssBuilder.Default("craft-drag-scope"), @<CascadingValue Value="this" IsFixed>
+    @ChildContent
+</CascadingValue>)
+
+@code {
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+    internal TItem? Current { get; set; }
+}

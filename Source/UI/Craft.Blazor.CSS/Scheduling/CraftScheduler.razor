@@ -1,0 +1,338 @@
+@namespace Craft.Blazor.CSS
+@inherits CraftComponentBase
+
+@RenderRoot("div", CssBuilder.Default("craft-scheduler"), @<text>
+    <div class="craft-scheduler__tools">
+        <label>Resource
+            <select class="craft-input" disabled="@_busy" value="@Resource.Id" @onchange="SwitchResource">
+                @foreach (CraftResource choice in Resources)
+                {
+                    <option value="@choice.Id">@choice.Name</option>
+                }
+            </select>
+        </label>
+        <label>View
+            <select class="craft-input" @bind="_view">
+                @foreach (SchedulerView view in Enum.GetValues<SchedulerView>())
+                {
+                    <option value="@view">@view</option>
+                }
+            </select>
+        </label>
+        <button type="button" class="craft-button craft-button--secondary" @onclick="() => Navigate(-1)">Previous</button>
+        <button type="button" class="craft-button craft-button--secondary" @onclick="() => Navigate(1)">Next</button>
+        <button type="button" class="craft-button" @onclick="() => Edit(_date, Resource.Opens)">New booking</button>
+    </div>
+    <p aria-live="polite"><strong>@Period</strong> · @Resource.Zone.Id · @Clock(Resource.Opens)–@Clock(Resource.Closes)</p>
+    @if (_editing)
+    {
+        <div class="craft-scheduler__tools">
+            <label>Booking title<input @ref="_titleInput" class="craft-input" maxlength="120" @bind="_title" /></label>
+            <label>Date<input class="craft-input" type="date" @bind="_day" /></label>
+            <label>Start time<input class="craft-input" type="time" @bind="_from" /></label>
+            <label>End time<input class="craft-input" type="time" @bind="_to" /></label>
+            @if (_original is null)
+            {
+                <label>Repeat
+                    <select class="craft-input" @bind="_repeat">
+                        @foreach (AppointmentRepeat repeat in Enum.GetValues<AppointmentRepeat>())
+                        {
+                            <option value="@repeat">@repeat</option>
+                        }
+                    </select>
+                </label>
+                @if (_repeat != AppointmentRepeat.Once)
+                {
+                    <label>Occurrences<input class="craft-input" type="number" min="2" max="52" @bind="_count" /></label>
+                }
+            }
+            <button type="button" class="craft-button" disabled="@_busy" @onclick="SaveAsync">Save booking</button>
+            <button type="button" class="craft-button craft-button--secondary" @onclick="Cancel">Cancel</button>
+        </div>
+    }
+    <div role="status">@_message</div>
+    @if (_view != SchedulerView.Month)
+    {
+        <p class="craft-caption">Select a time to book. Drag a title to move it or drag End to set the finish time. Select a title to edit one occurrence.</p>
+    }
+    <CraftDragScope TItem="Handle" Class="craft-scheduler__days" data-view="@_view">
+        @if (_view == SchedulerView.Month)
+        {
+            @for (int i = 0; i < MondayOffset(First); i++)
+            {
+                <span aria-hidden="true"></span>
+            }
+        }
+        @foreach (DateOnly day in Days)
+        {
+            CraftAppointment[] bookings = [.. _bookings[day]];
+            string? closed = Resource.Holidays.Contains(day) ? "Holiday" : !Resource.Works(day) ? "Closed" : null;
+            <section @key="day" class="craft-scheduler__day" aria-label="@day.ToString("D")">
+                <button type="button" class="craft-button craft-button--secondary" @onclick="() => OpenDay(day)">
+                    @day.ToString("ddd d MMM")
+                </button>
+                @if (closed is not null)
+                {
+                    <small>@closed</small>
+                }
+                @foreach (CraftAppointment item in bookings)
+                {
+                    <div class="craft-scheduler__booking" @key="item.Id">
+                        <CraftDragItem TItem="Handle" Item="new Handle(item, false)" Disabled="@(_view == SchedulerView.Month || _busy || _editing)">
+                            <button type="button" @onclick="() => Edit(day, Start(item), item)">
+                                <strong>@item.Title</strong>
+                                <small>@Clock(Start(item))–@Clock(End(item)) @(item.SeriesId is null ? "" : "↻")</small>
+                            </button>
+                        </CraftDragItem>
+                        @if (_view != SchedulerView.Month)
+                        {
+                            <CraftDragItem TItem="Handle" Item="new Handle(item, true)" Disabled="_busy">
+                                <small>End ↔</small>
+                            </CraftDragItem>
+                        }
+                    </div>
+                }
+                @if (closed is null && _view != SchedulerView.Month)
+                {
+                    @foreach (TimeOnly slot in Slots())
+                    {
+                        bool busy = bookings.Any(item => Start(item) <= slot && slot < End(item));
+                        <CraftDropZone TItem="Handle" OnDrop="handle => DropAsync(handle, day, slot)">
+                            <button type="button" disabled="@(busy || slot == Resource.Closes)" @onclick="() => Edit(day, slot)">
+                                @Clock(slot) @(busy ? "Busy" : slot == Resource.Closes ? "Close" : "")
+                            </button>
+                        </CraftDropZone>
+                    }
+                }
+            </section>
+        }
+    </CraftDragScope>
+</text>)
+
+@code {
+    #region Fields
+
+    private string? _resourceId;
+    private DateOnly _date;
+    private SchedulerView _view;
+    private ILookup<DateOnly, CraftAppointment> _bookings = default!;
+    private CraftAppointment? _original;
+    private DateOnly? _day;
+    private TimeOnly? _from;
+    private TimeOnly? _to;
+    private string _title = "";
+    private AppointmentRepeat _repeat;
+    private int _count;
+    private string? _message;
+    private bool _editing;
+    private bool _focus;
+    private bool _busy;
+    private ElementReference _titleInput;
+
+    private sealed record Handle(CraftAppointment Item, bool Resize);
+
+    #endregion
+
+    #region Properties
+
+    [Parameter, EditorRequired] public IReadOnlyList<CraftResource> Resources { get; set; } = [];
+    [Parameter] public IReadOnlyList<CraftAppointment> Items { get; set; } = [];
+    [Parameter, EditorRequired] public EventCallback<IReadOnlyList<CraftAppointment>> ItemsChanged { get; set; }
+    [Parameter] public DateOnly? InitialDate { get; set; }
+    [Parameter] public SchedulerView InitialView { get; set; } = SchedulerView.Week;
+    [Parameter] public EventCallback<Exception> OnError { get; set; }
+
+    private CraftResource Resource => Resources.First(item => item.Id == _resourceId);
+    private DateOnly First => _view switch
+    {
+        SchedulerView.Month => new(_date.Year, _date.Month, 1),
+        SchedulerView.Week => _date.AddDays(-MondayOffset(_date)),
+        _ => _date
+    };
+
+    private int Length => _view switch
+    {
+        SchedulerView.Month => DateTime.DaysInMonth(_date.Year, _date.Month),
+        SchedulerView.Week => 7,
+        _ => 1
+    };
+
+    private IEnumerable<DateOnly> Days => Enumerable.Range(0, Math.Min(Length, DateOnly.MaxValue.DayNumber - First.DayNumber + 1))
+        .Select(First.AddDays);
+    private string Period => _view switch
+    {
+        SchedulerView.Month => First.ToString("MMMM yyyy"),
+        SchedulerView.Week => $"{First:d} – {Days.Last():d}",
+        _ => First.ToString("D")
+    };
+
+    #endregion
+
+    #region Methods
+
+    protected override void OnInitialized()
+    {
+        ArgumentOutOfRangeException.ThrowIfZero(Resources.Count);
+        _view = InitialView;
+        _date = InitialDate ?? DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(DateTimeOffset.UtcNow, Resources.First().Zone).DateTime);
+    }
+
+    protected override void OnParametersSet()
+    {
+        if (Resources.Count == 0 || Resources.Select(item => item.Id).Distinct().Count() != Resources.Count
+            || Resources.Any(item => string.IsNullOrWhiteSpace(item.Id) || item.Opens >= item.Closes))
+            throw new ArgumentException("Provide unique resources with daytime working hours.", nameof(Resources));
+
+        if (!Resources.Any(item => item.Id == _resourceId))
+        {
+            _resourceId = Resources.First().Id;
+            Cancel();
+        }
+
+        IndexBookings();
+    }
+
+    private void IndexBookings()
+    {
+        CraftResource resource = Resource;
+        _bookings = Items.Where(item => item.ResourceId == resource.Id).OrderBy(item => item.Start)
+            .ToLookup(item => DateOnly.FromDateTime(item.LocalStart(resource)));
+    }
+
+    private void SwitchResource(ChangeEventArgs args)
+    {
+        _resourceId = args.Value?.ToString();
+        Cancel();
+        IndexBookings();
+    }
+
+    private static int MondayOffset(DateOnly date) => ((int)date.DayOfWeek + 6) % 7;
+    private static string Clock(TimeOnly value) => value.ToString("HH:mm");
+    private TimeOnly Start(CraftAppointment item) => TimeOnly.FromDateTime(item.LocalStart(Resource));
+    private TimeOnly End(CraftAppointment item) => TimeOnly.FromDateTime(item.LocalEnd(Resource));
+
+    private IEnumerable<TimeOnly> Slots()
+    {
+        for (long tick = Resource.Opens.Ticks; tick < Resource.Closes.Ticks; tick += TimeSpan.TicksPerHour)
+            yield return new TimeOnly(tick);
+
+        yield return Resource.Closes;
+    }
+
+    private void Navigate(int step)
+    {
+        try
+        {
+            _date = _view == SchedulerView.Month ? _date.AddMonths(step) : _date.AddDays(step * Length);
+            _message = null;
+        }
+        catch (ArgumentOutOfRangeException)
+        {
+            _message = "Reached the calendar boundary.";
+        }
+    }
+
+    private void OpenDay(DateOnly day)
+    {
+        _date = day;
+        _view = SchedulerView.Day;
+    }
+
+    private void Edit(DateOnly day, TimeOnly start, CraftAppointment? item = null)
+    {
+        _editing = _focus = true;
+        _original = item;
+        _title = item?.Title ?? "";
+        _day = day;
+        _from = start;
+        _to = item is null ? new TimeOnly(Math.Min(start.Ticks + TimeSpan.TicksPerHour, Resource.Closes.Ticks)) : End(item);
+        _repeat = AppointmentRepeat.Once;
+        _count = 2;
+        _message = null;
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (_focus)
+        {
+            _focus = false;
+            await _titleInput.FocusAsync();
+        }
+    }
+
+    private void Cancel()
+    {
+        _editing = false;
+        _message = null;
+    }
+
+    private Task SaveAsync()
+    {
+        if (_day is null || _from is null || _to is null)
+        {
+            _message = "Enter a date, start time and end time.";
+            return Task.CompletedTask;
+        }
+
+        return ApplyAsync(_original, _title, _day.Value, _from.Value, _to.Value, _repeat,
+            _repeat == AppointmentRepeat.Once ? 1 : _count);
+    }
+
+    private Task DropAsync(Handle handle, DateOnly day, TimeOnly time)
+    {
+        CraftAppointment item = handle.Item;
+        if (handle.Resize && day != DateOnly.FromDateTime(item.LocalStart(Resource)))
+        {
+            _message = "Resize within the same day.";
+            return Task.CompletedTask;
+        }
+
+        TimeOnly start = handle.Resize ? Start(item) : time;
+        TimeOnly end = handle.Resize ? time : time.Add(End(item).ToTimeSpan() - Start(item).ToTimeSpan());
+        return ApplyAsync(item, item.Title, day, start, end, AppointmentRepeat.Once, 1);
+    }
+
+    private async Task ApplyAsync(CraftAppointment? original, string title, DateOnly day, TimeOnly start,
+        TimeOnly end, AppointmentRepeat repeat, int count)
+    {
+        if (_busy)
+            return;
+
+        if (string.IsNullOrWhiteSpace(title) || (repeat != AppointmentRepeat.Once && count < 2))
+        {
+            _message = string.IsNullOrWhiteSpace(title) ? "Enter a booking title." : "Choose at least two occurrences.";
+            return;
+        }
+
+        IReadOnlyList<CraftAppointment> changes;
+        try
+        {
+            changes = CraftAvailability.Book(Resource, Items, title, day, start, end, repeat, count, original);
+        }
+        catch (ArgumentException error)
+        {
+            _message = error.Message;
+            return;
+        }
+
+        _busy = true;
+        try
+        {
+            await ItemsChanged.InvokeAsync([.. Items.Where(item => item.Id != original?.Id), .. changes]);
+            _date = day;
+            _editing = false;
+            _message = changes.Count == 1 ? $"Saved {title}." : $"Saved {changes.Count} bookings for {title}.";
+        }
+        catch (Exception error)
+        {
+            _message = "Could not save the booking.";
+            await OnError.InvokeAsync(error);
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    #endregion
+}

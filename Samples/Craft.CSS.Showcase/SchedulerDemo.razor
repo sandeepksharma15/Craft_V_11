@@ -1,0 +1,52 @@
+<CraftPage Title="Crew scheduling" Description="Book a field crew in its local time. Bookings reset on reload.">
+    <ChildContent>
+        <CraftStack>
+            <CraftPanel>
+                <CraftHeading>Field appointments</CraftHeading>
+                <CraftScheduler Resources="_crews" InitialDate="Monday" @bind-Items="_items" />
+            </CraftPanel>
+            <CraftPanel>
+                <CraftHeading>Bridge renewal</CraftHeading>
+                <CraftText>Each task starts after its predecessors finish.</CraftText>
+                <CraftGantt Items="_tasks" Dependencies="_dependencies" />
+            </CraftPanel>
+        </CraftStack>
+    </ChildContent>
+</CraftPage>
+
+@code {
+    private static readonly DateOnly Today = DateOnly.FromDateTime(DateTime.UtcNow);
+    private static readonly DateOnly Monday = Today.AddDays(-((int)Today.DayOfWeek + 6) % 7);
+    private static readonly HashSet<DayOfWeek> Weekdays = [DayOfWeek.Monday, DayOfWeek.Tuesday, DayOfWeek.Wednesday, DayOfWeek.Thursday, DayOfWeek.Friday];
+
+    private readonly CraftResource[] _crews =
+    [
+        new("west", "West crew", TimeZoneInfo.FindSystemTimeZoneById("America/Los_Angeles"), new(8, 0), new(17, 0), Weekdays, new HashSet<DateOnly> { Monday.AddDays(4) }),
+        new("east", "East crew", TimeZoneInfo.FindSystemTimeZoneById("America/New_York"), new(9, 0), new(18, 0), Weekdays, new HashSet<DateOnly>())
+    ];
+
+    private readonly CraftScheduleItem[] _tasks =
+    [
+        new("survey", "Survey crossing", Monday, Monday.AddDays(1)),
+        new("deck", "Replace decking", Monday.AddDays(2), Monday.AddDays(5)),
+        new("rail", "Repair railings", Monday.AddDays(2), Monday.AddDays(3)),
+        new("sign", "Safety inspection", Monday.AddDays(7), Monday.AddDays(7))
+    ];
+
+    private readonly TaskDependency[] _dependencies =
+    [
+        new("survey", "deck"), new("survey", "rail"), new("deck", "sign"), new("rail", "sign")
+    ];
+
+    private IReadOnlyList<CraftAppointment> _items = [];
+
+    protected override void OnInitialized()
+    {
+        _items =
+        [
+            .. CraftAvailability.Book(_crews[0], [], "Trail patrol", Monday, new(9, 0), new(10, 0), AppointmentRepeat.Daily, 3),
+            .. CraftAvailability.Book(_crews[0], [], "Bridge survey", Monday.AddDays(1), new(13, 0), new(15, 0)),
+            .. CraftAvailability.Book(_crews[1], [], "Safety briefing", Monday, new(10, 0), new(11, 0))
+        ];
+    }
+}

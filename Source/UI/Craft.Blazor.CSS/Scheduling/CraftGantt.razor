@@ -1,0 +1,77 @@
+@namespace Craft.Blazor.CSS
+@inherits CraftComponentBase
+
+@RenderRoot("div", CssBuilder.Default("craft-gantt"), @<text>
+    @if (Items.Count == 0)
+    {
+        <p>@EmptyText</p>
+    }
+    else
+    {
+        <div class="craft-gantt__axis"><span>@_first.ToString("d MMM yyyy")</span><span>@_last.ToString("d MMM yyyy")</span></div>
+        @foreach (CraftScheduleItem task in Items.OrderBy(item => item.Start))
+        {
+            <div class="craft-gantt__row">
+                <strong>@task.Title</strong> · @task.Start.ToString("d MMM") – @task.End.ToString("d MMM")
+                @foreach (CraftScheduleItem predecessor in _before[task.Id])
+                {
+                    <small>After @predecessor.Title</small>
+                    @if (predecessor.End >= task.Start)
+                    {
+                        <strong class="craft-error">Starts before dependency finishes</strong>
+                    }
+                }
+                <div aria-hidden="true" class="craft-gantt__track">
+                    <div style="@Position(task)"></div>
+                </div>
+            </div>
+        }
+    }
+</text>)
+
+@code {
+    private DateOnly _first;
+    private DateOnly _last;
+    private ILookup<string, CraftScheduleItem> _before = default!;
+
+    [Parameter] public IReadOnlyList<CraftScheduleItem> Items { get; set; } = [];
+    [Parameter] public IReadOnlyList<TaskDependency> Dependencies { get; set; } = [];
+    [Parameter] public string EmptyText { get; set; } = "No tasks";
+
+    protected override void OnParametersSet()
+    {
+        Dictionary<string, CraftScheduleItem> tasks = Items.ToDictionary(item => item.Id);
+        if (Dependencies.Any(link => !tasks.ContainsKey(link.Before) || !tasks.ContainsKey(link.After)))
+            throw new ArgumentException("Dependencies must reference existing tasks.", nameof(Dependencies));
+
+        _before = Dependencies.ToLookup(link => link.After, link => tasks[link.Before]);
+        ILookup<string, string> after = Dependencies.ToLookup(link => link.Before, link => link.After);
+        Dictionary<string, int> remaining = tasks.Keys.ToDictionary(key => key, key => _before[key].Count());
+        Queue<string> ready = new(tasks.Keys.Where(key => remaining[key] == 0));
+        int visited = 0;
+        while (ready.TryDequeue(out string? current))
+        {
+            visited++;
+            foreach (string next in after[current])
+            {
+                if (--remaining[next] == 0)
+                    ready.Enqueue(next);
+            }
+        }
+
+        if (visited != Items.Count)
+            throw new ArgumentException("Circular task dependency.", nameof(Dependencies));
+
+        if (Items.Count > 0)
+        {
+            _first = Items.Min(item => item.Start);
+            _last = Items.Max(item => item.End);
+        }
+    }
+
+    private string Position(CraftScheduleItem task)
+    {
+        double scale = 100d / (_last.DayNumber - _first.DayNumber + 1);
+        return FormattableString.Invariant($"margin-inline-start:{(task.Start.DayNumber - _first.DayNumber) * scale}%;inline-size:{task.Days * scale}%");
+    }
+}

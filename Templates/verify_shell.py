@@ -39,8 +39,10 @@ def verify_shell(origin, email, password):
         page.get_by_text("The Subject field is required.").first.wait_for()
         subject.fill("Check safety lights")
         page.get_by_text("Draft saved in this tab.").wait_for()
-        page.once("dialog", lambda dialog: dialog.dismiss())
-        page.locator("#wb-nav").get_by_text("Overview", exact=True).click()
+        with page.expect_event("dialog") as prompt:
+            page.once("dialog", lambda dialog: dialog.dismiss())
+            page.locator("#wb-nav").get_by_text("Overview", exact=True).click()
+        assert prompt.value.type == "confirm"
         expect(subject).to_have_value("Check safety lights")
         page.once("dialog", lambda dialog: dialog.accept())
         section("Overview")

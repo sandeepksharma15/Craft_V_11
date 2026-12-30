@@ -1,0 +1,82 @@
+@namespace Craft.Blazor.CSS
+@using System.ComponentModel.DataAnnotations
+@inherits CraftComponentBase
+
+@RenderRoot("div", CssBuilder.Default("craft-schedule-editor"), @<text>
+    <CraftCrudEditor TModel="Draft" Model="_draft" Title="@(Item is null ? CreateTitle : EditTitle)"
+                     OnSave="SaveAsync" OnCancel="CancelAsync" OnError="OnError" SaveLabel="@SaveLabel"
+                     OnDelete="@(Item is null || !OnDelete.HasDelegate ? default : EventCallback.Factory.Create<Draft>(this, DeleteAsync))">
+        <Fields Context="draft">
+            <CraftTextInput Label="@TitleLabel" Required @bind-Value="draft.Title" />
+            <CraftDateRangePicker Label="@RangeLabel" Required @bind-Start="draft.Start" @bind-End="draft.End" />
+            @if (_conflict is not null)
+            {
+                <div class="craft-error" role="alert">@ConflictLabel @_conflict.Title</div>
+            }
+        </Fields>
+    </CraftCrudEditor>
+</text>)
+
+@code {
+    private sealed class Draft
+    {
+        [Required, StringLength(120)] public string? Title { get; set; }
+        public DateOnly? Start { get; set; }
+        public DateOnly? End { get; set; }
+    }
+
+    private Draft _draft = new();
+    private CraftScheduleItem? _original;
+    private CraftScheduleItem? _conflict;
+    private DateOnly? _initial;
+    private string _id = string.Empty;
+
+    [Parameter] public CraftScheduleItem? Item { get; set; }
+    [Parameter] public DateOnly InitialDate { get; set; } = DateOnly.FromDateTime(DateTime.Today);
+    [Parameter] public IReadOnlyList<CraftScheduleItem> BlockedRanges { get; set; } = [];
+    [Parameter, EditorRequired] public EventCallback<CraftScheduleItem> OnSave { get; set; }
+    [Parameter] public EventCallback<CraftScheduleItem> OnDelete { get; set; }
+    [Parameter] public EventCallback OnCancel { get; set; }
+    [Parameter] public EventCallback<Exception> OnError { get; set; }
+    [Parameter] public string CreateTitle { get; set; } = "New event";
+    [Parameter] public string EditTitle { get; set; } = "Edit event";
+    [Parameter] public string TitleLabel { get; set; } = "Event title";
+    [Parameter] public string RangeLabel { get; set; } = "Event dates";
+    [Parameter] public string ConflictLabel { get; set; } = "Dates overlap with";
+    [Parameter] public string SaveLabel { get; set; } = "Save event";
+
+    protected override void OnParametersSet()
+    {
+        if (_original != Item || (Item is null && _initial != InitialDate))
+            Reset();
+    }
+
+    private void Reset()
+    {
+        _original = Item;
+        _initial = InitialDate;
+        _id = Item?.Id ?? Guid.NewGuid().ToString("N");
+        _conflict = null;
+        _draft = new Draft { Title = Item?.Title, Start = Item?.Start ?? InitialDate, End = Item?.End ?? InitialDate };
+    }
+
+    private async Task SaveAsync(Draft draft)
+    {
+        CraftScheduleItem entry = new(_id, draft.Title!.Trim(), draft.Start!.Value, draft.End!.Value);
+        _conflict = BlockedRanges.FirstOrDefault(other => other.Id != entry.Id && other.Overlaps(entry));
+        if (_conflict is not null)
+            return;
+
+        await OnSave.InvokeAsync(entry);
+        if (ReferenceEquals(_draft, draft) && Item is null)
+            Reset();
+    }
+
+    private Task CancelAsync()
+    {
+        Reset();
+        return OnCancel.InvokeAsync();
+    }
+
+    private Task DeleteAsync() => OnDelete.InvokeAsync(Item!);
+}

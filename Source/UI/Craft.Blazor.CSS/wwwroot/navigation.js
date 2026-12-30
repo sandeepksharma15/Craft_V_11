@@ -90,7 +90,20 @@ export function attach(root, behavior, receiver) {
     };
     const controller = { dispose: () => lifetime.abort() };
 
-    if (behavior === "shortcuts") {
+    if (behavior === "calendar") {
+        listen(root, "keydown", event => {
+            const cell = event.target.closest("td");
+            if (!cell || event.altKey || event.ctrlKey || event.metaKey) return;
+            const forward = getComputedStyle(root).direction === "rtl" ? -1 : 1;
+            const step = {
+                ArrowLeft: -forward, ArrowRight: forward, ArrowUp: -7, ArrowDown: 7,
+                Home: -cell.cellIndex, End: 6 - cell.cellIndex, PageUp: -1, PageDown: 1
+            }[event.key];
+            if (typeof step !== "number") return;
+            event.preventDefault();
+            receiver.invokeMethodAsync("NavigateAsync", step, event.key.startsWith("Page"));
+        });
+    } else if (behavior === "shortcuts") {
         shortcuts(root, listen);
     } else if (behavior === "tree") {
         listen(root, "keydown", event => {

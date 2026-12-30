@@ -1,0 +1,49 @@
+@namespace Craft.Blazor.CSS
+@using System.Globalization
+@inherits CraftComponentBase
+
+@RenderRoot("div", CssBuilder.Default("craft-timeline"), @<text>
+    @if (Items.Count == 0)
+    {
+        <span role="status">@EmptyText</span>
+    }
+    else
+    {
+        <ol aria-label="@Label">
+            @foreach (CraftScheduleItem item in Items.OrderBy(i => i.Start).ThenBy(i => i.End))
+            {
+                <li @key="item.Id" data-active="@(SelectedDate.HasValue && item.Includes(SelectedDate.Value) ? "true" : null)">
+                    <div class="craft-caption">
+                        @Date(item.Start)
+                        @if (item.End != item.Start)
+                        {
+                            <span> – </span>@Date(item.End)
+                        }
+                    </div>
+                    @if (OnSelect.HasDelegate)
+                    {
+                        <button type="button" class="craft-button craft-button--secondary"
+                                @onclick="() => OnSelect.InvokeAsync(item)">@item.Title</button>
+                    }
+                    else
+                    {
+                        <strong>@item.Title</strong>
+                    }
+                    @ItemTemplate?.Invoke(item)
+                </li>
+            }
+        </ol>
+    }
+</text>)
+
+@code {
+    [Parameter, EditorRequired] public IReadOnlyList<CraftScheduleItem> Items { get; set; } = [];
+    [Parameter] public string Label { get; set; } = "Timeline";
+    [Parameter] public string EmptyText { get; set; } = "No scheduled events";
+    [Parameter] public string DateFormat { get; set; } = "dd MMM yyyy";
+    [Parameter] public DateOnly? SelectedDate { get; set; }
+    [Parameter] public RenderFragment<CraftScheduleItem>? ItemTemplate { get; set; }
+    [Parameter] public EventCallback<CraftScheduleItem> OnSelect { get; set; }
+
+    private RenderFragment Date(DateOnly date) => @<time datetime="@date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)">@date.ToString(DateFormat)</time>;
+}

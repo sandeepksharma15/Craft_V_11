@@ -17,5 +17,12 @@
     protected override string InputClass => "craft-rating";
     public override ElementReference Element => CaptureElementReference ? _input : default;
 
+    protected override void OnParametersSet()
+    {
+        base.OnParametersSet();
+        if (Value is < 0 or > 5 || Value % (HalfStars ? .5 : 1) != 0)
+            throw new ArgumentException("Choose a rating from zero to five in the configured increments.", nameof(Value));
+    }
+
     private Task Rate(ChangeEventArgs args) => CommitAsync(double.Parse(args.Value!.ToString()!, System.Globalization.CultureInfo.InvariantCulture));
 }

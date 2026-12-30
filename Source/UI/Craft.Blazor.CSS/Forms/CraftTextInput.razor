@@ -5,39 +5,45 @@
 
 @code {
     protected RenderFragment TextControl => RenderField(@<text>
-    @if (!Enhanced)
-    {
-        <InputText @ref="_input" @key="@((Context, Field))" AdditionalAttributes="InputAttributes()"
-                   Value="@Value" ValueChanged="Change" ValueExpression="Binding" DisplayName="@Label" />
-    }
-    else
-    {
-        <div class="craft-adorn">
-            @if (Multiline)
-            {
-                <textarea @attributes="InputAttributes()" @ref="_native" value="@Draft" @oninput="TypeAsync" @onchange="FlushAsync"></textarea>
-            }
-            else
-            {
-                <input @attributes="InputAttributes()" @ref="_native" value="@Draft" @oninput="TypeAsync" @onchange="FlushAsync" />
-            }
-            @if (Clearable)
-            {
-                <CraftClearButton Label="@Label" Disabled="@(Locked || string.IsNullOrEmpty(Draft))" OnClick="ClearAsync" />
-            }
-            @Actions
-        </div>
-        @if (CharacterCounter)
+        @if (!Enhanced && Multiline)
         {
-            <small class="craft-caption">@(Draft?.Length ?? 0) characters</small>
+            <InputTextArea @ref="_area" @key="@((Context, Field))" AdditionalAttributes="InputAttributes()"
+                           Value="@Value" ValueChanged="Change" ValueExpression="Binding" DisplayName="@Label" />
         }
-        @Details
-    }
-</text>);
+        else if (!Enhanced)
+        {
+            <InputText @ref="_input" @key="@((Context, Field))" AdditionalAttributes="InputAttributes()"
+                       Value="@Value" ValueChanged="Change" ValueExpression="Binding" DisplayName="@Label" />
+        }
+        else
+        {
+            <div class="craft-adorn">
+                @if (Multiline)
+                {
+                    <textarea @attributes="InputAttributes()" @ref="_native" value="@Draft" @oninput="TypeAsync" @onchange="FlushAsync"></textarea>
+                }
+                else
+                {
+                    <input @attributes="InputAttributes()" @ref="_native" value="@Draft" @oninput="TypeAsync" @onchange="FlushAsync" />
+                }
+                @if (Clearable)
+                {
+                    <CraftClearButton Label="@Label" Disabled="@(Locked || string.IsNullOrEmpty(Draft))" OnClick="ClearAsync" />
+                }
+                @Actions
+            </div>
+            @if (CharacterCounter)
+            {
+                <small class="craft-caption">@(Draft?.Length ?? 0) characters</small>
+            }
+            @Details
+        }
+    </text>);
 }
 
 @code {
     private InputText? _input;
+    private InputTextArea? _area;
     private ElementReference _native;
     private string? _previous;
     private FieldIdentifier _field;
@@ -50,11 +56,12 @@
 
     protected string? Draft { get; private set; }
     protected virtual bool Multiline => false;
-    protected virtual bool Enhanced => Immediate || DebounceInterval > 0 || CharacterCounter || Clearable || Multiline;
+    protected virtual bool Enhanced => Immediate || DebounceInterval > 0 || CharacterCounter || Clearable;
     protected virtual RenderFragment? Actions => null;
     protected virtual RenderFragment? Details => null;
     protected override bool SupportsReadOnly => true;
-    public override ElementReference Element => !CaptureElementReference ? default : Enhanced ? _native : _input?.Element ?? default;
+    public override ElementReference Element => !CaptureElementReference ? default : Enhanced ? _native
+        : Multiline ? _area?.Element ?? default : _input?.Element ?? default;
 
     protected override void OnParametersSet()
     {

@@ -1,6 +1,11 @@
+using Microsoft.AspNetCore.Components;
+
 namespace Craft.Blazor.CSS;
 
-public sealed record CraftNotification(Guid Id, string Message, CraftTone Tone);
+public sealed record CraftNotification(Guid Id, string Message, CraftTone Tone)
+{
+    public EventCallback Undo { get; init; }
+}
 
 /// <summary>Register per user circuit. Retains the five most recent undismissed messages.</summary>
 public sealed class CraftNotificationService
@@ -20,9 +25,12 @@ public sealed class CraftNotificationService
     }
 
     public Guid Show(string message, CraftTone tone = CraftTone.Info)
+        => Show(message, tone, default);
+
+    public Guid Show(string message, CraftTone tone, EventCallback undo)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(message);
-        CraftNotification notification = new(Guid.NewGuid(), message, tone);
+        CraftNotification notification = new(Guid.NewGuid(), message, tone) { Undo = undo };
 
         lock (_gate)
         {
@@ -34,6 +42,22 @@ public sealed class CraftNotificationService
 
         Changed?.Invoke();
         return notification.Id;
+    }
+
+    public async Task UndoAsync(Guid id)
+    {
+        CraftNotification? notice;
+        lock (_gate)
+        {
+            notice = _items.Find(item => item.Id == id);
+            if (notice is null || !notice.Undo.HasDelegate)
+                return;
+
+            _items.Remove(notice);
+        }
+
+        Changed?.Invoke();
+        await notice.Undo.InvokeAsync();
     }
 
     public void Dismiss(Guid id)

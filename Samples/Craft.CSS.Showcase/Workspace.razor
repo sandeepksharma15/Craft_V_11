@@ -23,6 +23,9 @@
             <div data-ready="@(_ready ? "true" : "false")">
                 @switch (Page)
                 {
+                    case "everyday":
+                        <EverydayControlsDemo />
+                        break;
                     case "scheduler":
                         <SchedulerDemo />
                         break;
@@ -81,7 +84,7 @@
     private static readonly (string, string)[] Links =
     [
         ("/enterprise", "Operations"), ("/dashboard", "Dashboard"), ("/planning", "Planning"), ("/scheduler", "Scheduler"), ("/advanced", "Team planning"), ("/grid", "Data grid"),
-        ("/management", "Equipment"), ("/forms", "Forms"), ("/productivity", "Trip briefing"),
+        ("/management", "Equipment"), ("/forms", "Forms"), ("/everyday", "Everyday controls"), ("/productivity", "Trip briefing"),
         ("/navigation", "Navigation"), ("/blazor", "Components"), ("/studio.html", "Theme studio")
     ];
     private bool _dark;

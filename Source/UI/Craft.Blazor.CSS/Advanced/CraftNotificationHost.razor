@@ -9,6 +9,10 @@
         <div class="craft-panel craft-l-cluster" @key="notice.Id">
             <CraftBadge Tone="notice.Tone">@notice.Tone</CraftBadge>
             <span>@notice.Message</span>
+            @if (notice.Undo.HasDelegate)
+            {
+                <CraftButton Secondary OnClick="() => Notifications.UndoAsync(notice.Id)">@UndoLabel</CraftButton>
+            }
             <CraftButton Secondary aria-label="@($"{DismissLabel} {notice.Message}")"
                          OnClick="() => Notifications.Dismiss(notice.Id)">@DismissLabel</CraftButton>
         </div>
@@ -16,6 +20,7 @@
 </text>)
 
 @code {
+    [Parameter] public string UndoLabel { get; set; } = "Undo";
     [Parameter] public string DismissLabel { get; set; } = "Dismiss";
 
     protected override void ConfigureRootAttributes(Dictionary<string, object> attributes)

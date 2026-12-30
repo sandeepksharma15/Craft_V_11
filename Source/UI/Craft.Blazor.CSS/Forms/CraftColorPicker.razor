@@ -7,10 +7,10 @@
         @foreach (string swatch in Palette.Where(Valid))
         {
             <button type="button" class="craft-swatch" style="@($"background:{swatch}")" disabled="@Locked"
-                    aria-label="@($"Choose {swatch}")" @onclick="() => CommitAsync(swatch)"></button>
+                    aria-label="@($"Choose {swatch}")" @onclick="() => Choose(new ChangeEventArgs { Value = swatch })"></button>
         }
     </div>
-    <div class="craft-adorn">
+    <div class="craft-colour-values">
         <input class="craft-input" disabled="@Locked" aria-label="@($"{Label} hex")" value="@Hex" @onchange="Choose" />
         @foreach (string channel in Channels)
         {

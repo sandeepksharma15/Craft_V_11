@@ -17,7 +17,7 @@
         @foreach (string tag in Tags)
         {
             <button type="button" disabled="@Locked" class="craft-chip" aria-label="@($"Remove {tag}")"
-                    @onclick="() => CommitAsync(Tags.Where(item => item != tag).ToArray())">@tag ×</button>
+                    @onclick="() => RemoveAsync(tag)">@tag ×</button>
         }
     </div>
     <span role="status">@_message</span>
@@ -36,6 +36,12 @@
         base.ConfigureRootAttributes(attributes);
         if (Tags.Length > 0)
             attributes.Remove("required");
+    }
+
+    private Task RemoveAsync(string tag)
+    {
+        _message = null;
+        return CommitAsync(Tags.Where(item => item != tag).ToArray());
     }
 
     private async Task AddAsync()

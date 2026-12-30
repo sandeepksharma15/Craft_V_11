@@ -2,13 +2,13 @@
 @using System.Globalization
 @inherits CraftInputBase<CraftRange>
 
-@RenderField(@<div class="craft-dual">
+@RenderField(@<div class="craft-dual" data-at-end="@(Value.Lower == Max ? "true" : null)">
     <input @attributes="InputAttributes()" @ref="_input" type="range" min="@CraftSlider.Number(Min)" max="@CraftSlider.Number(Max)"
            step="@CraftSlider.Number(Step)" @bind:get="Value.Lower" @bind:event="oninput" @bind:set="(double next) => SetAsync(next, true)" aria-label="@($"{Label} minimum")"
-           />
+           @bind:culture="System.Globalization.CultureInfo.InvariantCulture" />
     <input @attributes="InputAttributes()" id="@(ControlId + "-upper")" type="range" min="@CraftSlider.Number(Min)" max="@CraftSlider.Number(Max)"
            step="@CraftSlider.Number(Step)" @bind:get="Value.Upper" @bind:event="oninput" @bind:set="(double next) => SetAsync(next, false)" aria-label="@($"{Label} maximum")"
-           />
+           @bind:culture="System.Globalization.CultureInfo.InvariantCulture" />
     <output>@Value.Lower – @Value.Upper</output>
 </div>)
 

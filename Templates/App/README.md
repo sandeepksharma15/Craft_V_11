@@ -18,3 +18,7 @@ Add authentication, authorization, persistent storage, server validation and HTT
 Program.cs owns middleware and endpoints. Hosting/ApplicationServices.cs registers features explicitly. Override settings with Application__Name, Application__Compact, Application__Dark and Application__HttpsPort. Invalid or unknown Application keys stop startup. Restart after changing settings.
 
 Outside Development, configure TLS, AllowedHosts and the public HTTPS port (443 by default). If TLS ends at a reverse proxy, configure trusted forwarded headers before HTTPS redirection to avoid a redirect loop. Probe /health/live over HTTPS for process liveness. Add a separate readiness check before introducing shared storage. Never store credentials in appsettings.json.
+
+## Enterprise shell preview
+
+Choose Enterprise shell or visit /shell. Try Ctrl+K or ⌘+K, edit a work order, check Notifications, and change the theme in Preferences. The preview has a separate, in-memory DemoWorkspace and resets on reload. It does not alter your request board. Customize the menu through Workspace.Navigation in appsettings.json and the layout in Shell/WorkspaceShell.razor and wwwroot/workspace.css. For authenticated access, durable settings and SQLite orders, use craft-identity or craft-aspire.

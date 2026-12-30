@@ -1,3 +1,4 @@
+@page "/shell"
 @page "/layouts"
 @page "/layouts/workbench"
 @page "/layouts/review"
@@ -25,8 +26,16 @@
     <base href="/" />
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>@Heading · Craft.CSS</title>
+    @if (PathName == "shell")
+    {
+        <HeadOutlet @rendermode="InteractiveServer" />
+    }
+    else
+    {
+        <title>@Heading · Craft.CSS</title>
+    }
     <link rel="stylesheet" href="starter.css" />
+    <link rel="stylesheet" href="workspace.css" />
     <link rel="icon" href="data:," />
     <link rel="stylesheet" href="_content/Craft.CSS/craft.css" />
     <style>
@@ -47,6 +56,10 @@
     @if (PathName.StartsWith("layouts/", StringComparison.Ordinal))
     {
         <LayoutPreview Path="@PathName" @rendermode="InteractiveServer" />
+    }
+    else if (PathName == "shell")
+    {
+        <CraftWorkspace.ShellPreview ReturnUrl="/enterprise" @rendermode="InteractiveServer" />
     }
     else if (PathName == "starters")
     {
@@ -71,6 +84,7 @@
     private string Heading => PathName switch
     {
         "layouts" or "layouts/review" or "layouts/reader" or "layouts/workbench" => "Layout guide",
+        "shell" => "Enterprise shell",
         "starters" => "Starter layouts",
         "everyday" => "Everyday controls",
         "scheduler" => "Crew scheduling",

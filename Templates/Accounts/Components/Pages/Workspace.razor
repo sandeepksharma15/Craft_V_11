@@ -1,20 +1,41 @@
 @page "/workspace"
+@layout WorkspaceLayout
 @attribute [Microsoft.AspNetCore.Authorization.Authorize]
 
-<PageTitle>Workspace</PageTitle>
-<h1>Workspace</h1>
-<CraftCluster>
-    <a href="Account/Manage/TwoFactorAuthentication">Two-factor authentication</a>
-    <a href="Account/Manage/Passkeys">Passkeys</a>
-    <a href="Account/Manage/Sessions">Sessions</a>
-</CraftCluster>
-<AuthorizeView Policy="@CraftDesk.Administration.AccessPolicy.ReadCatalog">
-    <Authorized>
-        <p>Workspace access is active.</p>
-@@CATALOG@@
-    </Authorized>
-    <NotAuthorized><p>Workspace access is unavailable. Contact your administrator.</p></NotAuthorized>
-</AuthorizeView>
 <AuthorizeView>
-    <p>Account ID <code>@context.User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value</code></p>
+    <Authorized>
+        <CraftWorkspace.WorkspaceShell Section="@View" Order="@Order" @key="context.User.Identity?.Name">
+            <HeaderActions>
+                <a href="Account/Manage">Profile</a>
+                <form action="Account/Logout" method="post">
+                    <AntiforgeryToken />
+                    <input type="hidden" name="returnUrl" value="" />
+                    <button type="submit">Log out</button>
+                </form>
+            </HeaderActions>
+            <Overview>
+                <AuthorizeView Policy="@CraftDesk.Administration.AccessPolicy.ReadCatalog" Context="catalog">
+                    <p>Workspace access is active.</p>
+@@CATALOG@@
+                </AuthorizeView>
+            </Overview>
+            <Account>
+                <CraftPanel>
+                    <h2>Account security</h2>
+                    <CraftCluster>
+                        <a href="Account/Manage/TwoFactorAuthentication">Two-factor authentication</a>
+                        <a href="Account/Manage/Passkeys">Passkeys</a>
+                        <a href="Account/Manage/Sessions">Sessions</a>
+                        <a href="">Home</a>
+                    </CraftCluster>
+                    <p>Account ID <code>@context.User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value</code></p>
+                </CraftPanel>
+            </Account>
+        </CraftWorkspace.WorkspaceShell>
+    </Authorized>
 </AuthorizeView>
+
+@code {
+    [SupplyParameterFromQuery] private string? View { get; set; }
+    [SupplyParameterFromQuery] private long? Order { get; set; }
+}

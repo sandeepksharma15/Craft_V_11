@@ -82,6 +82,17 @@ dotnet run -- --provision ANOTHER_ACCOUNT_ID auditor
 
 Reload and open Administration. See the generated UI README for role assignment, suspension, auditing and optional tenant configuration. The default application scope gives confirmed accounts member access. A configured tenant requires explicit enrollment.
 
+## Enterprise shell
+
+Try `/shell` in the showcase, Dashboard, Portal or Focus. This preview uses sample data and resets on reload. In Identity and Aspire, open `/workspace` after signing in for the SQLite-backed version.
+
+1. Create a work order, then press Ctrl+K or ⌘+K and search by subject, team or number.
+2. Complete the order and check Notifications. Mark messages as read.
+3. Change theme and density in Preferences. Reload to verify the saved choices in an authenticated starter.
+4. As an administrator, open Application settings to rename the workspace, post a notice or pause intake. Use Workspace.Navigation in appsettings.json to group and reorder links.
+
+The [application guide](https://github.com/sandeepksharma15/Craft_V_11/blob/master/docs/Application-Foundation.md#milestone-18--enterprise-shell) describes the component and storage boundaries.
+
 ## Layout customization and scope
 
 See the [application foundation](https://github.com/sandeepksharma15/Craft_V_11/blob/master/docs/Application-Foundation.md) for the startup sequence and deployment checks. In the showcase, open `/layouts` to start from an empty SDK app with copyable Workbench, Review and Reader examples.
@@ -99,7 +110,7 @@ python3 Templates/pack.py artifacts/packages 11.0.0-preview.1 artifacts/starters
 python3 Templates/verify.py artifacts/starters 11.0.0-preview.1
 ```
 
-Packing the account pages uses the .NET 11.0.101 Blazor Individual Accounts scaffold. Review changes to its markup and security flows on SDK upgrades. The verification script needs OpenSSL for temporary test keys. Use a fresh output folder and a unique version for changed packages. The verifier uses an isolated template installation, compares each Visual Studio manifest and file against CLI output, then publishes and starts the generated projects on loopback. Use `python3 Templates/verify_layouts.py` to test the independent SDK layouts. It does not automate the Windows IDE. To exercise the live gallery and all three running apps, use Python Playwright and Chromium:
+Packing the account pages uses the .NET 11.0.101 Blazor Individual Accounts scaffold. Review changes to its markup and security flows on SDK upgrades. The verification script needs OpenSSL for temporary test keys. For the authenticated workspace browser tests, install Python Playwright and Chromium, then set CRAFT_SHELL_BROWSER=1 before running verify.py. Use a fresh output folder and a unique version for changed packages. The verifier uses an isolated template installation, compares each Visual Studio manifest and file against CLI output, then publishes and starts the generated projects on loopback. Use `python3 Templates/verify_layouts.py` to test the independent SDK layouts. It does not automate the Windows IDE. To exercise the live gallery and all three running apps, use Python Playwright and Chromium:
 
 ```sh
 python3 .github/scripts/verify-craft-starters.py http://localhost:5270 --apps http://localhost:5241 http://localhost:5242 http://localhost:5243 --axe /path/to/axe.min.js

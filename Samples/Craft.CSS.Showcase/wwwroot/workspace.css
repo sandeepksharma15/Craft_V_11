@@ -1,0 +1,72 @@
+.workbench {
+    container: workspace / inline-size;
+    min-block-size: 100dvh;
+    background: var(--craft-color-inset);
+    color: var(--craft-color-text);
+    overflow-wrap: anywhere;
+}
+.wb-bar, .wb-path, .wb-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .75rem;
+}
+.wb-bar {
+    padding: .85rem clamp(1rem, 3vw, 2rem);
+    color: white;
+    background: #103b40;
+}
+.wb-bar strong { margin-inline-end: auto; font-size: 1.15rem; }
+.wb-bar a { color: inherit; }
+.wb-bar > button, .wb-bar > .craft-overlay > button, .wb-bar form button {
+    background: #20545b;
+    border: 1px solid #74a4aa;
+    color: white;
+    padding: .55rem .8rem;
+    border-radius: .5rem;
+    font: inherit;
+    cursor: pointer;
+}
+.wb-bar :focus-visible { outline: 3px solid #ffcf6c; outline-offset: 3px; }
+.wb-bar .craft-dialog { color: var(--craft-color-text); }
+.wb-body { display: grid; grid-template-columns: minmax(0, 1fr); }
+.wb-body > nav {
+    background: var(--craft-color-surface);
+    padding: 1.25rem;
+    border-inline-end: 1px solid var(--craft-color-border);
+}
+.wb-body details { margin-block-end: 1.25rem; }
+.wb-body summary { cursor: pointer; font-weight: 650; margin-block-end: .45rem; }
+.wb-body main { min-width: 0; padding: clamp(1rem, 3cqi, 2.5rem); }
+.wb-body > nav button, .wb-row, .wb-path button {
+    cursor: pointer;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    text-align: start;
+    font: inherit;
+}
+.wb-body > nav button, .wb-row {
+    display: block;
+    width: 100%;
+    border-radius: .5rem;
+    padding: .8rem 1rem;
+}
+.wb-body > nav button:hover, .wb-row:hover { background: var(--craft-color-inset); }
+.wb-body > nav button[aria-current] { background: var(--craft-color-primary); color: var(--craft-color-on-primary); }
+.wb-path { font-size: .9rem; margin-block-end: 1rem; }
+.wb-path button { padding: 0; text-decoration: underline; }
+.wb-path span::before { content: "/"; margin-inline-end: .75rem; }
+.wb-row { display: flex; justify-content: space-between; border-block-end: 1px solid var(--craft-color-border); margin-block-end: .5rem; }
+.wb-banner { border-inline-start: .25rem solid var(--craft-color-primary); background: var(--craft-color-surface); padding: 1rem; }
+.workbench form { max-inline-size: 36rem; }
+@container workspace (min-width: 52rem) {
+    .wb-small, .wb-body > nav[data-wide="closed"] { display: none; }
+    .wb-body:has(> nav[data-wide="open"]) { grid-template-columns: 15rem minmax(0, 1fr); min-block-size: calc(100dvh - 5rem); }
+}
+@container workspace (width < 52rem) {
+    .wb-wide, .wb-body > nav[data-small="closed"] { display: none; }
+    .wb-body > nav[data-small="open"] { display: flex; flex-wrap: wrap; gap: .5rem; }
+    .wb-body details { flex: 1 1 9rem; margin: 0; }
+    .wb-body small { display: none; }
+}

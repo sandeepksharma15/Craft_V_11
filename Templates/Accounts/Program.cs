@@ -19,6 +19,7 @@ IServiceCollection services = builder.Services;
 var access = new AccessPolicy(builder.Configuration["Tenant"]);
 services.AddSingleton(access);
 services.AddScoped<AccessDirectory>();
+services.AddScoped<CraftWorkspace.IWorkspaceStore, WorkspaceStore>();
 services.AddSingleton<IAuthorizationHandler, CapabilityHandler>();
 services.AddAuthorization(options =>
 {

@@ -17,6 +17,9 @@
         <CraftMetric Label="Suspended" Value="@_overview.Suspended.ToString()" />
         <CraftMetric Label="Available roles" Value="@Access.Catalog.Roles.Count.ToString()" />
     </CraftDashboard>
+    <AuthorizeView Policy="@AccessPolicy.Configure">
+        <a href="workspace?view=settings">Application settings</a>
+    </AuthorizeView>
     <AuthorizeView Policy="@AccessPolicy.ReadAccounts">
         <h2>Accounts</h2>
         <form method="post" @formname="search" @onsubmit="SearchAccounts">

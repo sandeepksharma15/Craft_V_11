@@ -581,7 +581,11 @@ jobs:
         run: python3 .github/scripts/verify-package-consumer.py artifacts/packages "$CRAFT_PACKAGE_VERSION"
 
       - name: Build and verify Visual Studio and CLI starters
+        env:
+          CRAFT_SHELL_BROWSER: '1'
         run: |
+          python3 -m pip install playwright==1.62.0
+          python3 -m playwright install --with-deps chromium
           python3 Templates/pack.py artifacts/packages "$CRAFT_PACKAGE_VERSION" artifacts/starters
           python3 Templates/verify.py artifacts/starters "$CRAFT_PACKAGE_VERSION"
           python3 Templates/verify_layouts.py

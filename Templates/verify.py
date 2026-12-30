@@ -73,7 +73,7 @@ def verify(kit, version):
             published = home / "publish" / kind
             dotnet("publish", str(project), "-c", "Release", "-o", str(published))
             for file in (name + ".dll", "wwwroot/_content/Craft.CSS/craft.css",
-                         "wwwroot/_content/Craft.Blazor.CSS/feedback.js", "wwwroot/starter.css", "wwwroot/brand.css"):
+                         "wwwroot/_content/Craft.Blazor.CSS/feedback.js", "wwwroot/starter.css", "wwwroot/brand.css", "wwwroot/workspace.css"):
                 require((published / file).is_file(), f"Missing {file}")
             require(not list(published.rglob("*.nupkg")), "Local package feed leaked into publish output")
             verify_host(published / (name + ".dll"), env, kind == "Dashboard")

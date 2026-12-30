@@ -5,6 +5,8 @@ namespace CraftDesk.Administration;
 
 public sealed class AccessPolicy
 {
+    public const string Workspace = "workspace.use";
+    public const string Configure = "workspace.configure";
     public const string ReadCatalog = "catalog.read";
     public const string ReadAudit = "audit.read";
     public const string ReadAccounts = "accounts.read";
@@ -23,11 +25,12 @@ public sealed class AccessPolicy
         DefaultRole = tenant is null ? "member" : "unassigned";
         PermissionScope scope = tenant is null ? PermissionScope.Application : PermissionScope.Tenant;
         Catalog = new PermissionCatalog(
-            [new(ReadCatalog, "Read catalog"), new(ReadAudit, "View access history"), new(ReadAccounts, "View accounts")],
+            [new(Workspace, "Use personal workspace"), new(Configure, "Configure workspace"),
+             new(ReadCatalog, "Read catalog"), new(ReadAudit, "View access history"), new(ReadAccounts, "View accounts")],
             [
-                new("administrator", "Administrator", scope, [ReadCatalog, ReadAudit, ReadAccounts, Assign]),
-                new("auditor", "Auditor", scope, [ReadCatalog, ReadAudit], Delegable: true),
-                new("member", "Member", scope, [ReadCatalog], Delegable: true),
+                new("administrator", "Administrator", scope, [Workspace, Configure, ReadCatalog, ReadAudit, ReadAccounts, Assign]),
+                new("auditor", "Auditor", scope, [Workspace, ReadCatalog, ReadAudit], Delegable: true),
+                new("member", "Member", scope, [Workspace, ReadCatalog], Delegable: true),
                 new("suspended", "Suspended", scope, [], Delegable: true)
             ]);
     }

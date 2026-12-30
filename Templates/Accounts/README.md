@@ -43,3 +43,17 @@ Set the environment variable `Tenant=east` before starting the app and before ru
 Identities are global. A tenant starts with no assignments. Provision the first administrator and explicitly enroll each confirmed account using the same command with role `member`. Tenant administrators can manage only enrolled accounts in their own scope. Another tenant needs its own assignment. Keep tenant codes stable and do not reuse retired codes. Do not expose an unscoped host against a tenant directory unless you intend every confirmed account to have application access.
 
 Tenancy here scopes authorization and audit records. For tenant-specific business data, enforce isolation at the data layer as well. The sample service catalog is identical across scopes.
+
+## Enterprise workspace
+
+Open **Workspace** after signing in. Press Ctrl+K or ⌘+K outside text fields to find a page, order number, subject or team. Use the arrow keys and Enter to choose a result. Escape closes search. The menu collapses on small screens. Use Refresh to reload the current view.
+
+- **Work orders** lets each account create, edit, complete and reopen its own records. Select a subject to edit. A revision check prevents one tab from silently overwriting another. Refresh before retrying a conflict.
+- **Notifications** records order changes in the same database transaction. Mark all as read affects messages you have already loaded. This inbox does not send external mail.
+- **Preferences** saves theme and density per account and scope. These settings apply to the interactive workspace. Identity forms use their own static layout.
+- **Application settings** lets an administrator change the workspace name, publish an announcement and pause intake for this scope. Existing orders remain editable while intake is paused. Other sessions see changes when they refresh or navigate.
+- **Administration** remains available to administrators and auditors. Its static server-rendered forms use the existing account policies.
+
+To customize the sidebar, edit Workspace.Navigation in appsettings.json. Each entry accepts Title, Group and a numeric Position. Lower numbers come first. Supported keys are overview, orders, inbox, preferences, settings and administration. Labels cannot grant access. Keep capability checks in Administration/AccessPolicy.cs and Data/WorkspaceStore.cs when adding pages.
+
+Apply the workspace migration with the normal migration command before deployment. Back up first. Account deletion cascades to that account's orders, notifications and preferences. Settings are shared within a scope. The sample loads a user's orders and notifications into memory for search and grid operations. Adopt server-side paging and a retention policy for large datasets.

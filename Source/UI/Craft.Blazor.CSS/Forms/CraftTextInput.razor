@@ -1,7 +1,10 @@
 @namespace Craft.Blazor.CSS
 @inherits CraftInputBase<string?>
 
-@RenderField(@<text>
+@TextControl
+
+@code {
+    protected RenderFragment TextControl => RenderField(@<text>
     @if (!Enhanced)
     {
         <InputText @ref="_input" @key="@((Context, Field))" AdditionalAttributes="InputAttributes()"
@@ -30,7 +33,8 @@
         }
         @Details
     }
-</text>)
+</text>);
+}
 
 @code {
     private InputText? _input;

@@ -916,6 +916,9 @@
     .craft-input[data-craft-density=compact] { padding-block: .25rem; min-height: 2rem; }
     .craft-input[data-craft-density=comfortable] { padding-block: .875rem; }
 }
+@layer craft.components {
+    .craft-otp { letter-spacing: .5ch; font: 1.25rem monospace; font-variant-numeric: tabular-nums; }
+}
 
 @layer craft.components {
     .craft-chart {

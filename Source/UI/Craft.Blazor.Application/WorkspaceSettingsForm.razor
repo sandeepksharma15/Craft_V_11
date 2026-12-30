@@ -1,17 +1,21 @@
-@namespace CraftWorkspace
+@namespace Craft.Blazor.Application
 
 <EditForm Model="_draft" OnValidSubmit="SaveAsync">
     <DataAnnotationsValidator />
     <CraftStack>
-        <CraftTextInput Label="Workspace name" Required @bind-Value="_draft.Name" />
-        <CraftTextInput Label="Announcement" Multiline @bind-Value="_draft.Announcement" />
-        <CraftSwitch Label="Accept new work orders" @bind-Value="_draft.Intake" />
-        <button class="craft-button" type="submit">Save settings</button>
+        <CraftTextInput Label='@Text["Workspace name"]' Required @bind-Value="_draft.Name" />
+        <CraftTextInput Label='@Text["Announcement"]' Multiline @bind-Value="_draft.Announcement" />
+        @if (IntakeLabel is not null)
+        {
+            <CraftSwitch Label="@Text[IntakeLabel]" @bind-Value="_draft.Intake" />
+        }
+        <button class="craft-button" type="submit">@Text["Save settings"]</button>
     </CraftStack>
 </EditForm>
 
 @code {
     [Parameter, EditorRequired] public WorkspaceSettings Settings { get; set; } = default!;
+    [Parameter] public string? IntakeLabel { get; set; }
     [Parameter, EditorRequired] public EventCallback<WorkspaceChange> Save { get; set; }
 
     private SettingsDraft _draft = new();

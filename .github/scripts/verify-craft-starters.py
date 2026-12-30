@@ -70,6 +70,18 @@ if __name__ == "__main__":
             check(page, kind, args.showcase, True, args.axe)
             if args.apps:
                 check(page, kind, args.apps[index].rstrip("/"), False, args.axe)
+        page.goto(args.showcase.rstrip("/") + "/shell")
+        shell = page.locator(".workbench[data-ready=true]")
+        shell.wait_for()
+        page.get_by_role("button", name="العربية").click()
+        expect(shell).to_have_attribute("dir", "rtl")
+        expect(shell).to_have_attribute("lang", "ar")
+        audit(page, args.axe, "Arabic workspace")
+        page.get_by_role("button", name="English").click()
+        expect(shell).to_have_attribute("dir", "ltr")
+        page.get_by_role("button", name="View work orders").click()
+        expect(page.get_by_role("button", name="New work order")).to_be_visible()
+        audit(page, args.axe, "Work order grid")
         assert not errors, errors
         print("Starter checks passed")
         browser.close()

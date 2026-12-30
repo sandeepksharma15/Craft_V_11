@@ -72,7 +72,7 @@ def exercise(port, root, aspire, app, settings):
     if os.getenv("CRAFT_SHELL_BROWSER") == "1":
         from verify_shell import verify_shell
         verify_shell(origin, email, password)
-        require("Check exit lights" in visit("/workspace?view=orders"), "Missing saved order")
+        require("Check exit lights" in visit("/workspace"), "Missing saved order")
 
     owner = browser
     browser = build_opener(HTTPCookieProcessor(CookieJar()))

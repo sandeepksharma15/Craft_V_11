@@ -1,0 +1,76 @@
+using Microsoft.AspNetCore.Components;
+
+namespace Craft.Blazor.Application;
+
+public sealed record WorkspaceMetric(string Label, long Value);
+
+public sealed record WorkspaceLink(string Section, long Id, string Label, string Detail);
+
+public sealed record WorkspaceSnapshot(WorkspaceSettings Settings, Appearance Appearance, InboxItem[] Inbox,
+    IReadOnlyCollection<string> Permissions)
+{
+    public WorkspaceMetric[] Metrics { get; init; } = [];
+
+    public WorkspaceLink[] Links { get; init; } = [];
+
+    public bool Can(string? permission)
+        => permission is null || Permissions.Contains(permission, StringComparer.Ordinal);
+}
+
+public sealed record WorkspaceContext(WorkspaceSnapshot Data, long? Selected, EventCallback<WorkspaceChange> Save);
+
+public interface INotificationSource
+{
+    string Name { get; }
+
+    Task<IReadOnlyList<InboxItem>> LoadAsync(CancellationToken token);
+
+    Task MarkReadAsync(long through, CancellationToken token);
+}
+
+public sealed class WorkspaceSession(IWorkspaceStore store, IEnumerable<INotificationSource> sources)
+{
+    private readonly Dictionary<string, INotificationSource> _sources = sources.ToDictionary(source =>
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(source.Name);
+        return source.Name;
+    }, StringComparer.Ordinal);
+
+    public async Task<WorkspaceSnapshot?> LoadAsync(CancellationToken token)
+    {
+        WorkspaceSnapshot? data = await store.LoadAsync(token);
+        if (data is null || _sources.Count == 0)
+            return data;
+
+        List<InboxItem> inbox = [.. data.Inbox];
+        foreach ((string name, INotificationSource source) in _sources)
+        {
+            IReadOnlyList<InboxItem> items = await source.LoadAsync(token);
+            inbox.AddRange(items.Select(item => item with { Source = name }));
+        }
+
+        return data with { Inbox = inbox.ToArray() };
+    }
+
+    public Task<bool> ApplyAsync(WorkspaceChange change, CancellationToken token)
+        => store.ApplyAsync(change, token);
+
+    public async Task<bool> MarkReadAsync(WorkspaceSnapshot snapshot, CancellationToken token)
+    {
+        foreach (IGrouping<string?, InboxItem> group in snapshot.Inbox.Where(item => !item.Seen).GroupBy(item => item.Source))
+        {
+            long through = group.Max(item => item.Id);
+            if (group.Key is null)
+            {
+                if (!await store.ApplyAsync(new MarkRead(through), token))
+                    return false;
+            }
+            else
+                await _sources[group.Key].MarkReadAsync(through, token);
+        }
+
+        return true;
+    }
+}
+
+public sealed record ApplicationAction(string Label, EventCallback Execute, string? Permission = null, bool Disabled = false);

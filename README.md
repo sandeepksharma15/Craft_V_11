@@ -104,6 +104,7 @@ applications can use framework authorization without it. The Catalog TestServer
 includes static SSR, Interactive Server and WebAssembly cookie/antiforgery examples.
 [Craft.Blazor.Components](Source/UI/Craft.Blazor.Components/README.md) offers optional native layout, state and paging controls.
 [Craft.Blazor.CSS](Source/UI/Craft.Blazor.CSS/README.md) provides a [responsive data grid](docs/Craft-Grid.md) with an optional [HTTP query adapter](Source/UI/Craft.Blazor.CSS.Http/README.md).
+[Craft.Blazor.Application](Source/UI/Craft.Blazor.Application/README.md) adds a modular workspace, localized navigation, account settings, notification sources and reusable CRUD pages. Try it at `/shell` in the showcase.
 See the [design guide and showcase](docs/Craft-Blazor-Design.md) for native CSS customization, validated forms, navigation and enterprise page patterns.
 [Craft.Blazor.MudBlazor](Source/UI/Craft.Blazor.MudBlazor/README.md) adds opt-in typed query tables/cards and validated editors with explicit concurrency-aware CRUD. The primitive layer has no dependency on either project.
 

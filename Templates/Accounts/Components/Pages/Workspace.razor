@@ -1,10 +1,10 @@
 @page "/workspace"
-@layout WorkspaceLayout
+@layout Craft.Blazor.Application.ApplicationLayout
 @attribute [Microsoft.AspNetCore.Authorization.Authorize]
 
 <AuthorizeView>
     <Authorized>
-        <CraftWorkspace.WorkspaceShell Section="@View" Order="@Order" @key="context.User.Identity?.Name">
+        <Craft.Blazor.Application.WorkspaceShell IntakeLabel="Accept new work orders" Section="@View" Order="@Order" @key="context.User.Identity?.Name">
             <HeaderActions>
                 <a href="Account/Manage">Profile</a>
                 <form action="Account/Logout" method="post">
@@ -31,7 +31,7 @@
                     <p>Account ID <code>@context.User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value</code></p>
                 </CraftPanel>
             </Account>
-        </CraftWorkspace.WorkspaceShell>
+        </Craft.Blazor.Application.WorkspaceShell>
     </Authorized>
 </AuthorizeView>
 

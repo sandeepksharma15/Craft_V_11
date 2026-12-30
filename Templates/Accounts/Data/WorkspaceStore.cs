@@ -1,3 +1,6 @@
+using Craft.Blazor.Application;
+using Craft.Blazor.CSS;
+using Craft.Core.Pagination;
 using System.Security.Claims;
 using CraftDesk.Administration;
 using CraftWorkspace;
@@ -7,7 +10,7 @@ using Microsoft.EntityFrameworkCore.Storage;
 
 namespace CraftDesk.Data;
 
-internal sealed class WorkspaceStore : IWorkspaceStore, IDisposable
+internal sealed class WorkspaceStore : IOrderStore, IDisposable
 {
     private readonly IServiceScopeFactory _scopes;
     private readonly AuthenticationStateProvider _authentication;
@@ -42,18 +45,48 @@ internal sealed class WorkspaceStore : IWorkspaceStore, IDisposable
         Appearance appearance = await db.Database.SqlQuery<Appearance>($"""
             SELECT Dark, Compact FROM Appearance WHERE Scope = {_access.Scope} AND Account = {id}
             """).SingleOrDefaultAsync(token) ?? new Appearance();
-        WorkOrder[] orders = await db.Database.SqlQuery<WorkOrder>($"""
-            SELECT Number, Subject, Team, Completed, Revision FROM WorkOrders
-            WHERE Scope = {_access.Scope} AND Account = {id} ORDER BY Number DESC
-            """).ToArrayAsync(token);
+        IQueryable<WorkOrder> orders = Owned(db, id);
+        WorkOrder[] recent = await orders.OrderByDescending(order => order.Number).Take(25).ToArrayAsync(token);
         InboxItem[] inbox = await db.Database.SqlQuery<InboxItem>($"""
-            SELECT Id, Message, Seen FROM Inbox
+            SELECT Id, Message, Seen, NULL AS Source FROM Inbox
             WHERE Scope = {_access.Scope} AND Account = {id} ORDER BY Id DESC
             """).ToArrayAsync(token);
 
-        return new WorkspaceSnapshot(settings, appearance, orders, inbox,
-            _access.Allows(role, AccessPolicy.Configure),
-            _access.Allows(role, AccessPolicy.ReadAudit));
+        string[] permissions = _access.Catalog.Definitions.Where(item => _access.Allows(role, item.Code))
+            .Select(item => item.Code).ToArray();
+        return WorkModule.Summarize(new WorkspaceSnapshot(settings, appearance, inbox, permissions), recent,
+            await orders.LongCountAsync(order => !order.Completed, token), await orders.LongCountAsync(token));
+    }
+
+    private IQueryable<WorkOrder> Owned(ApplicationDbContext db, string id)
+        => db.Database.SqlQuery<WorkOrder>($"""
+            SELECT Number, Subject, Team, Completed, Revision FROM WorkOrders
+            WHERE Scope = {_access.Scope} AND Account = {id}
+            """);
+
+    private async Task<IQueryable<WorkOrder>> AuthorizedOrdersAsync(IServiceProvider services, CancellationToken token)
+    {
+        ClaimsPrincipal user = (await _state).User;
+        AccessDirectory directory = services.GetRequiredService<AccessDirectory>();
+        if (!await directory.CanAsync(user, AccessPolicy.Workspace, token))
+            throw new UnauthorizedAccessException();
+
+        return Owned(services.GetRequiredService<ApplicationDbContext>(), user.FindFirstValue(ClaimTypes.NameIdentifier)!);
+    }
+
+    public async Task<WorkOrder?> FindAsync(long number, CancellationToken token)
+    {
+        await using AsyncServiceScope scope = _scopes.CreateAsyncScope();
+        IQueryable<WorkOrder> orders = await AuthorizedOrdersAsync(scope.ServiceProvider, token);
+        return await orders.SingleOrDefaultAsync(order => order.Number == number, token);
+    }
+
+    public async Task<Page<WorkOrder>> ReadAsync(GridRequest request, CancellationToken token)
+    {
+        await using AsyncServiceScope scope = _scopes.CreateAsyncScope();
+        IQueryable<WorkOrder> orders = WorkModule.Filter(await AuthorizedOrdersAsync(scope.ServiceProvider, token), request);
+        var page = new PageInfo(request.Page, request.PageSize, await orders.LongCountAsync(token));
+        return new Page<WorkOrder>(await WorkModule.Window(orders, request, page).ToArrayAsync(token), page);
     }
 
     public async Task<bool> ApplyAsync(WorkspaceChange change, CancellationToken token)
@@ -96,6 +129,19 @@ internal sealed class WorkspaceStore : IWorkspaceStore, IDisposable
                     VALUES ({_access.Scope}, {settings.Name}, {settings.Announcement}, {settings.Intake}, 1)
                     ON CONFLICT (Scope) DO UPDATE SET Name = excluded.Name, Announcement = excluded.Announcement,
                         Intake = excluded.Intake, Revision = WorkspaceSettings.Revision + 1
+                    """, token);
+                break;
+            case DeleteOrder delete:
+                int removed = await db.Database.ExecuteSqlAsync($"""
+                    DELETE FROM WorkOrders WHERE Scope = {_access.Scope} AND Account = {id}
+                        AND Number = {delete.Number} AND Revision = {delete.Revision}
+                    """, token);
+                if (removed != 1)
+                    return false;
+
+                string message = $"Work order #{delete.Number} deleted";
+                await db.Database.ExecuteSqlAsync($"""
+                    INSERT INTO Inbox (Scope, Account, Message) VALUES ({_access.Scope}, {id}, {message})
                     """, token);
                 break;
             case SaveOrder order when OrderDraft.Valid(order.Value):

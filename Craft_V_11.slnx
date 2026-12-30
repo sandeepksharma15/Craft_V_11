@@ -64,6 +64,7 @@
     <Project Path="Source/Security/Craft.Permissions.Generators/Craft.Permissions.Generators.csproj" />
   </Folder>
   <Folder Name="/Source/UI/">
+    <Project Path="Source/UI/Craft.Blazor.Application/Craft.Blazor.Application.csproj" />
     <Project Path="Source/UI/Craft.Blazor.CSS.Export/Craft.Blazor.CSS.Export.csproj" />
     <Project Path="Source/UI/Craft.Blazor.CSS.Http/Craft.Blazor.CSS.Http.csproj" />
     <Project Path="Source/UI/Craft.Blazor.CSS/Craft.Blazor.CSS.csproj" />
@@ -118,6 +119,7 @@
     <Project Path="Tests/Security/Craft.Permissions.Tests/Craft.Permissions.Tests.csproj" />
   </Folder>
   <Folder Name="/Tests/UI/">
+    <Project Path="Tests/UI/Craft.Blazor.Application.Tests/Craft.Blazor.Application.Tests.csproj" />
     <Project Path="Tests/UI/Craft.Blazor.CSS.Tests/Craft.Blazor.CSS.Tests.csproj" />
     <Project Path="Tests/UI/Craft.Blazor.Components.Tests/Craft.Blazor.Components.Tests.csproj" />
     <Project Path="Tests/UI/Craft.Blazor.Primitives.Tests/Craft.Blazor.Primitives.Tests.csproj" />

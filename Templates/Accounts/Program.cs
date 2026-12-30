@@ -1,3 +1,4 @@
+using Craft.Blazor.Application;
 using System.Threading.RateLimiting;
 using Craft.Blazor.CSS;
 using Craft.Data;
@@ -19,7 +20,8 @@ IServiceCollection services = builder.Services;
 var access = new AccessPolicy(builder.Configuration["Tenant"]);
 services.AddSingleton(access);
 services.AddScoped<AccessDirectory>();
-services.AddScoped<CraftWorkspace.IWorkspaceStore, WorkspaceStore>();
+services.AddCraftApplication<WorkspaceStore>(app => app.AddModule<CraftWorkspace.WorkModule>()
+    .AddLink("administration", "Management", "Administration", "administration", "accounts permissions history", AccessPolicy.ReadAudit));
 services.AddSingleton<IAuthorizationHandler, CapabilityHandler>();
 services.AddAuthorization(options =>
 {

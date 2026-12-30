@@ -1,0 +1,22 @@
+@inherits ErrorBoundary
+@inject ILogger<ApplicationBoundary> Logger
+
+@if (CurrentException is null)
+{
+    @ChildContent
+}
+else
+{
+    <div role="alert">
+        <p>@Text["This view could not be displayed."]</p>
+        <CraftButton OnClick="Recover">@Text["Retry"]</CraftButton>
+    </div>
+}
+
+@code {
+    protected override Task OnErrorAsync(Exception exception)
+    {
+        Logger.LogError("Application view failed ({ExceptionType})", exception.GetType().Name);
+        return Task.CompletedTask;
+    }
+}

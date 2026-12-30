@@ -1,0 +1,37 @@
+@namespace Craft.Blazor.CSS
+@inherits CraftTextInput
+
+@TextControl
+
+@code {
+    [Parameter] public bool Loading { get; set; }
+    [Parameter] public bool Shortcut { get; set; } = true;
+    protected override bool Enhanced => true;
+
+    public CraftSearchInput()
+    {
+        Clearable = true;
+        DebounceInterval = 250;
+    }
+
+    protected override RenderFragment Details => @<small role="status">
+        @if (Loading)
+        {
+            <span>Searching…</span>
+        }
+        else if (Shortcut)
+        {
+            <span><kbd>Alt + /</kbd> to focus · <kbd>Esc</kbd> to clear</span>
+        }
+    </small>;
+
+    protected override void ConfigureRootAttributes(Dictionary<string, object> attributes)
+    {
+        base.ConfigureRootAttributes(attributes);
+        attributes["type"] = "search";
+        attributes["aria-busy"] = Loading ? "true" : "false";
+        attributes["data-craft-search"] = Shortcut ? "shortcut" : "local";
+        if (Shortcut)
+            attributes["aria-keyshortcuts"] = "Alt+/";
+    }
+}

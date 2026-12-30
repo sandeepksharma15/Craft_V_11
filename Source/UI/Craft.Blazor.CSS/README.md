@@ -184,3 +184,25 @@ The [crew scheduler](../../../Samples/Craft.CSS.Showcase/SchedulerDemo.razor) at
 - Bind an `IReadOnlyList<CraftAppointment>` with stable, globally unique IDs. Each start is inclusive and each end is exclusive, so consecutive bookings can share a boundary. Store the offsets and the resource's time zone. The slot buttons mark occupancy at the displayed instant. Drag a title to move an appointment or drag End to a same-day finish slot. Select the title to edit dates and times with minute precision using a keyboard or touch.
 - `CraftAvailability.Book` expands up to 52 daily or weekly occurrences at the same local time. A holiday, closed day, overlap, ambiguous or nonexistent local endpoint rejects the request as a whole. Series members share a series ID. Edits and drags apply to one occurrence. The sample keeps data in memory. Recheck availability and authorization within a transaction before committing changes to shared storage.
 - `CraftGantt` uses inclusive `CraftScheduleItem` dates and finish-to-start `TaskDependency(Before, After)` ID pairs. Missing tasks and cycles are rejected. Timing violations appear alongside the affected tasks. The chart leaves project dates under application control.
+
+## Everyday controls
+
+The [interactive sample](../../../Samples/Craft.CSS.Showcase/EverydayControlsDemo.razor) at `/everyday` demonstrates these controls. Load the standard Craft.CSS bundle and Blazor static assets. The library's JS initializer enables focus selection, search shortcuts, Caps Lock hints, OTP paste filtering and Enter on tag inputs.
+
+```razor
+<CraftSearchInput Label="Search trails" @bind-Value="_query" DebounceInterval="300" />
+<CraftTextInput Label="Weight" Prefix="≈" Suffix="kg" SelectOnFocus
+                Clearable CharacterCounter Immediate @bind-Value="_weight" />
+<CraftTimePicker Label="Start" Interval="30" TwelveHour @bind-Value="_start" />
+<CraftRangeSlider Label="Budget" Max="200" Step="5" @bind-Value="_budget" />
+```
+
+- Field options include `AutoFocus`, `SelectOnFocus`, `Required` with optional `ShowRequiredIndicator`, `Density` and `Variant` (Outlined, Standard or Filled). Use `Prefix`, `Suffix`, `StartAdornment` and `EndAdornment` on fields with a single primary control. Keep essential units in the accessible label.
+- Text inputs and areas commit on change by default. `Immediate` publishes as you type. Positive `DebounceInterval` delays updates in milliseconds and flushes on change. Search defaults to 250 ms. Alt + / focuses the first shortcut-enabled search, Escape clears it and `Loading` announces activity.
+- `CraftPasswordInput` includes a reveal action, Caps Lock warning and optional strength checklist. The checklist is guidance only. `CraftOtpInput` uses one text field with a moving caret, leading zeros, paste and one-time-code autofill. Use model validation for length and verify credentials and codes on the server. Avoid logging these values.
+- `CraftTimePicker` binds a nullable TimeOnly and accepts Min, Max and a minute interval. Supply a value on that interval. `CraftTagInput` binds a string array. Enter or Add tag commits trimmed text and blocks case-insensitive duplicates. Use MinLength on the model to require tags.
+- `CraftSlider` uses double values and optional Marks. `CraftRangeSlider` binds a `CraftRange(Lower, Upper)`. Tab reaches each thumb. Set ordered limits and step-aligned values. `CraftRating` accepts 0–5 and half stars by default. `CraftColorPicker` binds a six-digit hex string with palette, native colour chooser and RGB editors.
+- Use `CraftSegmentedControl` with unique string Options, `CraftSplitButton` with OnPrimary and CraftMenuItem children, and `CraftLoadingButton` with an awaited OnClick callback. `CraftClearButton` takes an OnClick handler. `CraftCopyButton` needs browser clipboard permission and a secure context.
+- `CraftInlineEdit` saves on Enter and cancels on Escape. `CraftExpandableText` shortens long strings. `CraftHoverCard` previews noninteractive content on focus or hover. `CraftBackToTop` links to a focusable TargetId. `CraftScrollArea` uses the --craft-scroll-height variable. `CraftSkeleton` displays loading lines.
+- Inside EditForm put `<CraftFormFeedback WarnOnLeave />` after DataAnnotationsValidator. Use novalidate for Blazor-managed errors. The component shows a summary and focuses the first invalid control on validation. Call EditContext.MarkAsUnmodified() only after saving successfully. The guard tracks changes reported to the edit context. Browser prompts depend on user interaction.
+- To offer undo, pass an EventCallback as the third argument of CraftNotificationService.Show. Dismissing, evicting or consuming the notification removes the action. The application owns the reversal and any persistent writes.

@@ -1,0 +1,28 @@
+@namespace Craft.Blazor.CSS
+@inherits CraftInputBase<double>
+
+@RenderField(@<div class="craft-l-cluster">
+    <div class="craft-stars">
+        <span aria-hidden="true">☆☆☆☆☆</span>
+        <span aria-hidden="true" style="@($"inline-size:{CraftSlider.Number(Value * 20)}%")">★★★★★</span>
+        <input @attributes="InputAttributes()" @ref="_input" type="range" min="0" max="5" step="@(HalfStars ? "0.5" : "1")"
+               value="@CraftSlider.Number(Value)" aria-valuetext="@($"{Value} of 5")" @oninput="Rate" />
+    </div>
+    <output for="@ControlId">@Value / 5</output>
+</div>)
+
+@code {
+    private ElementReference _input;
+    [Parameter] public bool HalfStars { get; set; } = true;
+    protected override string InputClass => "craft-rating";
+    public override ElementReference Element => CaptureElementReference ? _input : default;
+
+    protected override void OnParametersSet()
+    {
+        base.OnParametersSet();
+        if (Value is < 0 or > 5 || Value % (HalfStars ? .5 : 1) != 0)
+            throw new ArgumentException("Choose a rating from zero to five in the configured increments.", nameof(Value));
+    }
+
+    private Task Rate(ChangeEventArgs args) => CommitAsync(double.Parse(args.Value!.ToString()!, System.Globalization.CultureInfo.InvariantCulture));
+}

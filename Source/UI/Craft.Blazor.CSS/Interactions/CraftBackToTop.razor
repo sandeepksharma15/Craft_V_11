@@ -1,0 +1,13 @@
+@namespace Craft.Blazor.CSS
+@inherits CraftComponentBase
+@inject NavigationManager Location
+
+@RenderRoot("a", CssBuilder.Default("craft-button craft-button--secondary"), @<text>@Label ↑</text>)
+
+@code {
+    [Parameter, EditorRequired] public string TargetId { get; set; } = "";
+    [Parameter] public string Label { get; set; } = "Back to top";
+
+    protected override void ConfigureRootAttributes(Dictionary<string, object> attributes)
+        => attributes["href"] = Location.Uri.Split('#')[0] + "#" + Uri.EscapeDataString(TargetId);
+}

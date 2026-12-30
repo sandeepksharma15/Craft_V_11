@@ -1,0 +1,18 @@
+@namespace Craft.Blazor.CSS
+@inherits CraftComponentBase
+
+@RenderRoot("div", CssBuilder.Default("craft-expandable"), @<text>
+    @(Long && !_expanded ? Text[..Limit] + "…" : Text)
+    @if (Long)
+    {
+        <button class="craft-chip" type="button" aria-expanded="@(_expanded ? "true" : "false")"
+                @onclick="() => _expanded = !_expanded">@(_expanded ? "Show less" : "Read more")</button>
+    }
+</text>)
+
+@code {
+    private bool _expanded;
+    [Parameter, EditorRequired] public string Text { get; set; } = "";
+    [Parameter] public int Limit { get; set; } = 120;
+    private bool Long => Limit > 0 && Text.Length > Limit;
+}

@@ -1,0 +1,46 @@
+@namespace Craft.Blazor.CSS
+@inherits CraftInputBase<TimeOnly?>
+
+@RenderField(@<select @attributes="InputAttributes()" @ref="_input" value="@Key(Value)" @onchange="SelectAsync">
+    <option value="">Choose a time</option>
+    @foreach (TimeOnly time in Options())
+    {
+        <option value="@Key(time)">@time.ToString(TwelveHour ? "h:mm tt" : "HH:mm", System.Globalization.CultureInfo.InvariantCulture)</option>
+    }
+</select>)
+
+@code {
+    private ElementReference _input;
+    [Parameter] public TimeOnly Min { get; set; } = TimeOnly.MinValue;
+    [Parameter] public TimeOnly Max { get; set; } = new(23, 59);
+    [Parameter] public int Interval { get; set; } = 15;
+    [Parameter] public bool TwelveHour { get; set; }
+
+    public override ElementReference Element => CaptureElementReference ? _input : default;
+
+    private static string Key(TimeOnly? time) => time?.ToString("HH:mm", System.Globalization.CultureInfo.InvariantCulture) ?? "";
+
+    private IEnumerable<TimeOnly> Options()
+    {
+        if (Min > Max || Interval is < 1 or > 1440)
+            throw new ArgumentException("Choose ordered time limits and an interval of 1 to 1440 minutes.");
+
+        for (long ticks = Min.Ticks; ticks <= Max.Ticks; ticks += Interval * TimeSpan.TicksPerMinute)
+            yield return new TimeOnly(ticks);
+    }
+
+    private Task SelectAsync(ChangeEventArgs args)
+    {
+        string? selected = args.Value?.ToString();
+        if (string.IsNullOrEmpty(selected))
+            return CommitAsync(null);
+
+        foreach (TimeOnly time in Options())
+        {
+            if (Key(time) == selected)
+                return CommitAsync(time);
+        }
+
+        return Task.CompletedTask;
+    }
+}

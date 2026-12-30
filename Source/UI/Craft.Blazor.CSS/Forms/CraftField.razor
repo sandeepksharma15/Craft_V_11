@@ -6,18 +6,36 @@
     {
         <div class="craft-check">
             @ChildContent
-            <label for="@For">@Label</label>
+            <label for="@For">@Label@if (Indicator) { <span aria-hidden="true"> *</span> }</label>
         </div>
     }
     else
     {
-        <label class="craft-label" for="@For">@Label</label>
-        @ChildContent
+        <label class="craft-label" for="@For">@Label@if (Indicator) { <span aria-hidden="true"> *</span> }</label>
+        @if (Prefix is null && Suffix is null && StartAdornment is null && EndAdornment is null)
+        {
+            @ChildContent
+        }
+        else
+        {
+            <div class="craft-adorn">
+                @StartAdornment
+                @Prefix
+                @ChildContent
+                @Suffix
+                @EndAdornment
+            </div>
+        }
     }
     <FieldMessages ControlId="@For" HelpText="@HelpText" Errors="@Errors" />
 </text>)
 
 @code {
+    [Parameter] public bool Indicator { get; set; }
+    [Parameter] public string? Prefix { get; set; }
+    [Parameter] public string? Suffix { get; set; }
+    [Parameter] public RenderFragment? StartAdornment { get; set; }
+    [Parameter] public RenderFragment? EndAdornment { get; set; }
     [Parameter, EditorRequired] public string For { get; set; } = string.Empty;
     [Parameter, EditorRequired] public string Label { get; set; } = string.Empty;
     [Parameter] public string? HelpText { get; set; }

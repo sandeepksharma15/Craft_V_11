@@ -1,0 +1,64 @@
+@namespace Craft.Blazor.CSS
+@inherits CraftInputBase<string[]>
+
+@RenderField(@<text>
+    <div class="craft-adorn">
+        <input @attributes="InputAttributes()" @ref="_input" list="@(ControlId + "-options")" data-craft-tag
+               @bind="_draft" @bind:event="oninput" />
+        <CraftButton Disabled="Locked" OnClick="AddAsync">Add tag</CraftButton>
+    </div>
+    <datalist id="@(ControlId + "-options")">
+        @foreach (string suggestion in Suggestions)
+        {
+            <option value="@suggestion"></option>
+        }
+    </datalist>
+    <div class="craft-l-cluster">
+        @foreach (string tag in Tags)
+        {
+            <button type="button" disabled="@Locked" class="craft-chip" aria-label="@($"Remove {tag}")"
+                    @onclick="() => RemoveAsync(tag)">@tag ×</button>
+        }
+    </div>
+    <span role="status">@_message</span>
+</text>)
+
+@code {
+    private string _draft = "";
+    private string? _message;
+    private ElementReference _input;
+    [Parameter] public IEnumerable<string> Suggestions { get; set; } = [];
+    private string[] Tags => Value ?? [];
+    public override ElementReference Element => CaptureElementReference ? _input : default;
+
+    protected override void ConfigureRootAttributes(Dictionary<string, object> attributes)
+    {
+        base.ConfigureRootAttributes(attributes);
+        if (Tags.Length > 0)
+            attributes.Remove("required");
+    }
+
+    private Task RemoveAsync(string tag)
+    {
+        _message = null;
+        return CommitAsync(Tags.Where(item => item != tag).ToArray());
+    }
+
+    private async Task AddAsync()
+    {
+        string tag = _draft.Trim();
+        if (Locked || tag.Length == 0)
+            return;
+
+        if (Tags.Contains(tag, StringComparer.OrdinalIgnoreCase))
+        {
+            _message = "This tag already exists.";
+            return;
+        }
+
+        _draft = "";
+        _message = null;
+        await CommitAsync([.. Tags, tag]);
+        await _input.FocusAsync();
+    }
+}

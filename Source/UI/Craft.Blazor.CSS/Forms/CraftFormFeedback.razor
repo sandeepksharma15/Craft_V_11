@@ -1,0 +1,102 @@
+@namespace Craft.Blazor.CSS
+@using Microsoft.AspNetCore.Components.Routing
+@using Microsoft.JSInterop
+@inherits CraftComponentBase
+@implements IDisposable
+@inject IJSRuntime JS
+
+@RenderRoot("div", CssBuilder.Default("craft-form-feedback"), @<text>
+    @if (WarnOnLeave && Context.IsModified())
+    {
+        <NavigationLock ConfirmExternalNavigation OnBeforeInternalNavigation="ConfirmAsync" />
+    }
+    @if (ShowSummary && Context.GetValidationMessages().Any())
+    {
+        <div class="craft-error" role="alert">
+            <strong>@ErrorHeading</strong>
+            <ValidationSummary />
+        </div>
+    }
+</text>)
+
+@code {
+    private EditContext? _previous;
+    private bool _focus;
+    [CascadingParameter] private EditContext Context { get; set; } = default!;
+    [Parameter] public bool WarnOnLeave { get; set; }
+    [Parameter] public bool ShowSummary { get; set; } = true;
+    [Parameter] public bool FocusInvalid { get; set; } = true;
+    [Parameter] public string ErrorHeading { get; set; } = "Please correct these fields";
+    [Parameter] public string Warning { get; set; } = "Discard unsaved changes?";
+    protected override bool RequiresElementReference => true;
+
+    protected override void OnParametersSet()
+    {
+        if (Context is null)
+            throw new InvalidOperationException("Place CraftFormFeedback inside an EditForm.");
+
+        if (_previous == Context)
+            return;
+
+        Detach();
+        _previous = Context;
+        Context.OnFieldChanged += Refresh;
+        Context.OnValidationStateChanged += Refresh;
+        Context.OnValidationRequested += Requested;
+    }
+
+    private void Requested(object? sender, ValidationRequestedEventArgs args)
+    {
+        _focus = FocusInvalid;
+        Refresh(sender, args);
+    }
+
+    private void Refresh(object? sender, EventArgs args) => _ = InvokeAsync(StateHasChanged);
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!_focus)
+            return;
+
+        _focus = false;
+        if (!Context.GetValidationMessages().Any())
+            return;
+
+        try
+        {
+            await using IJSObjectReference module = await JS.InvokeAsync<IJSObjectReference>(
+                "import", "./_content/Craft.Blazor.CSS/feedback.js");
+            await module.InvokeVoidAsync("focusInvalid", RootElement);
+        }
+        catch (JSDisconnectedException) { }
+    }
+
+    private async Task ConfirmAsync(LocationChangingContext args)
+    {
+        try
+        {
+            if (Context.IsModified() && !await JS.InvokeAsync<bool>("confirm", Warning))
+                args.PreventNavigation();
+        }
+        catch (JSDisconnectedException)
+        {
+            args.PreventNavigation();
+        }
+    }
+
+    private void Detach()
+    {
+        if (_previous is null)
+            return;
+
+        _previous.OnFieldChanged -= Refresh;
+        _previous.OnValidationStateChanged -= Refresh;
+        _previous.OnValidationRequested -= Requested;
+    }
+
+    public void Dispose()
+    {
+        Detach();
+        GC.SuppressFinalize(this);
+    }
+}

@@ -1,0 +1,148 @@
+@using System.ComponentModel.DataAnnotations
+@inject CraftNotificationService Notifications
+
+<CraftPage Title="Everyday controls" Description="Plan a day on the trail. Try the controls with a keyboard or touch. Changes reset on reload.">
+    <ChildContent>
+        <CraftStack>
+            <div id="trail-top" tabindex="-1" class="craft-ux-grid">
+                <CraftPanel>
+                    <CraftStack>
+                        <CraftHeading>Find a route</CraftHeading>
+                        <CraftSearchInput Label="Search trails" @bind-Value="_query" SelectOnFocus placeholder="Try ridge" Loading="_loading" />
+                        @if (_loading)
+                        {
+                            <CraftSkeleton />
+                        }
+                        else
+                        {
+                            <CraftScrollArea Label="Trail results" Style="--craft-scroll-height: 8rem">
+                                @foreach (string route in Matches)
+                                {
+                                    <p>@route</p>
+                                }
+                                @if (!Matches.Any())
+                                {
+                                    <p>No trails found. Clear the search to see every route.</p>
+                                }
+                            </CraftScrollArea>
+                        }
+                        <CraftLoadingButton OnClick="ReloadAsync" LoadingText="Refreshing…">Refresh trails</CraftLoadingButton>
+                        <CraftSegmentedControl Label="Travel mode" Options="_modes" @bind-Value="_mode" />
+                        <CraftTagInput Label="Route tags" Suggestions="_suggestions" @bind-Value="_tags" HelpText="Enter a tag or choose a suggestion, then press Enter." />
+                    </CraftStack>
+                </CraftPanel>
+                <CraftPanel>
+                    <CraftStack>
+                        <CraftHeading>Trip preferences</CraftHeading>
+                        <CraftTimePicker Label="Departure" Min="new TimeOnly(6, 0)" Max="new TimeOnly(18, 0)" Interval="30" TwelveHour @bind-Value="_time" />
+                        <CraftSlider Label="Distance in kilometres" Min="0" Max="40" Step="2" Marks="_marks" @bind-Value="_distance" />
+                        <CraftRangeSlider Label="Budget" Step="5" Max="200" @bind-Value="_budget" />
+                        <CraftRating Label="Trail rating" @bind-Value="_rating" />
+                        <CraftColorPicker Label="Map marker" @bind-Value="_color" />
+                        <CraftTextInput Label="Pack weight" Prefix="≈" Suffix="kg" Density="CraftDensity.Compact"
+                                        Variant="CraftInputVariant.Filled" @bind-Value="_weight" SelectOnFocus />
+                    </CraftStack>
+                </CraftPanel>
+                <CraftPanel>
+                    <CraftStack>
+                        <CraftHeading>Trail notes</CraftHeading>
+                        <CraftInlineEdit Label="Trip name" Required @bind-Value="_name" />
+                        <CraftCluster>
+                            <CraftCopyButton Text="@_name" Label="Copy name" />
+                            <CraftHoverCard Label="Guide details">Jordan Davis · West crew · Available weekdays</CraftHoverCard>
+                        </CraftCluster>
+                        <CraftExpandableText Limit="70" Text="Follow the blue markers to the ridge and stay on the marked route. Bring water and check the weather before crossing the exposed summit." />
+                        <CraftTextArea Label="Packing list" CharacterCounter Immediate Clearable maxlength="160" @bind-Value="_notes" />
+                        <CraftSplitButton Label="Save list" OnPrimary="SaveList" MenuLabel="List actions">
+                            <CraftMenuItem OnClick="Remove">Remove list</CraftMenuItem>
+                        </CraftSplitButton>
+                        <CraftNotificationHost />
+                    </CraftStack>
+                </CraftPanel>
+                <CraftPanel>
+                    <CraftStack>
+                        <CraftHeading>Access controls</CraftHeading>
+                        <CraftText>Use fictional values only. This demo does not sign you in.</CraftText>
+                        <CraftPasswordInput Label="Sample password" autocomplete="new-password" @bind-Value="_password" />
+                        <CraftOtpInput Label="Verification code" HelpText="Type or paste six digits." @bind-Value="_code" />
+                        <CraftText Variant="CraftTextVariant.Caption">@(_code?.Length == 6 ? "Code complete" : "Awaiting code")</CraftText>
+                    </CraftStack>
+                </CraftPanel>
+            </div>
+            <CraftPanel>
+                <EditForm EditContext="_context" OnValidSubmit="SaveContact" novalidate>
+                    <DataAnnotationsValidator />
+                    <CraftStack>
+                        <CraftHeading>Emergency contact</CraftHeading>
+                        <CraftText>Try saving empty fields. Leaving with unsaved contact changes prompts a warning.</CraftText>
+                        <CraftFormFeedback WarnOnLeave />
+                        <div class="craft-ux-grid">
+                            <CraftTextInput Required ShowRequiredIndicator Label="Contact name" @bind-Value="_contact.Name" Immediate />
+                            <CraftTextInput Required ShowRequiredIndicator Label="Contact email" @bind-Value="_contact.Email" Immediate />
+                        </div>
+                        <CraftCluster>
+                            <CraftButton type="submit">Save contact</CraftButton>
+                            <span role="status">@(_context.IsModified() ? "Unsaved changes" : _saved)</span>
+                        </CraftCluster>
+                    </CraftStack>
+                </EditForm>
+            </CraftPanel>
+            <CraftCluster><CraftBackToTop TargetId="trail-top" /></CraftCluster>
+        </CraftStack>
+    </ChildContent>
+</CraftPage>
+
+@code {
+    private sealed class Contact
+    {
+        [Required] public string? Name { get; set; }
+        [Required, EmailAddress] public string? Email { get; set; }
+    }
+
+    private readonly string[] _routes = ["Juniper Ridge", "River crossing", "Lake circuit", "Cedar lookout", "North Ridge", "Summit trail"];
+    private readonly string[] _modes = ["Walk", "Bike", "Run"];
+    private readonly string[] _suggestions = ["Forest", "River", "Family", "Summit"];
+    private readonly double[] _marks = [0, 10, 20, 30, 40];
+    private readonly Contact _contact = new();
+    private EditContext _context = default!;
+    private string? _saved;
+    private bool _loading;
+    private string? _query;
+    private string? _mode = "Walk";
+    private string[] _tags = ["Forest"];
+    private TimeOnly? _time = new(8, 30);
+    private double _distance = 12;
+    private CraftRange _budget = new(25, 150);
+    private double _rating = 3.5;
+    private string? _color = "#006664";
+    private string? _weight = "4.5";
+    private string? _name = "Juniper Ridge";
+    private string? _notes = "Water, map, first aid kit";
+    private string? _password;
+    private string? _code;
+    private IEnumerable<string> Matches => _routes.Where(route => route.Contains(_query ?? "", StringComparison.OrdinalIgnoreCase));
+
+    protected override void OnInitialized() => _context = new EditContext(_contact);
+
+    private async Task ReloadAsync()
+    {
+        _loading = true;
+        await Task.Delay(900);
+        _loading = false;
+    }
+
+    private void SaveContact()
+    {
+        _context.MarkAsUnmodified();
+        _saved = "Contact saved for this session.";
+    }
+
+    private void SaveList() => Notifications.Show("List saved for this session.", CraftTone.Success);
+
+    private void Remove()
+    {
+        string? previous = _notes;
+        _notes = "";
+        Notifications.Show("List removed.", CraftTone.Info, EventCallback.Factory.Create(this, () => _notes = previous));
+    }
+}

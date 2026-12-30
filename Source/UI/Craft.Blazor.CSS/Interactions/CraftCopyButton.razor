@@ -1,0 +1,28 @@
+@namespace Craft.Blazor.CSS
+@using Microsoft.JSInterop
+@inherits CraftComponentBase
+@inject IJSRuntime JS
+
+@RenderRoot("span", CssBuilder.Default("craft-l-cluster"), @<text>
+    <CraftButton Secondary OnClick="CopyAsync">@Label</CraftButton>
+    <span role="status">@_status</span>
+</text>)
+
+@code {
+    private string? _status;
+    [Parameter, EditorRequired] public string Text { get; set; } = "";
+    [Parameter] public string Label { get; set; } = "Copy";
+
+    private async Task CopyAsync()
+    {
+        try
+        {
+            await JS.InvokeVoidAsync("navigator.clipboard.writeText", Text);
+            _status = "Copied";
+        }
+        catch (JSException)
+        {
+            _status = "Copy failed. Select the text and copy manually.";
+        }
+    }
+}

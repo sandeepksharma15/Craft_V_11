@@ -1,0 +1,13 @@
+@namespace Craft.Blazor.CSS
+@inherits CraftComponentBase
+
+@RenderRoot("span", CssBuilder.Default("craft-preview"), @<text>
+    <button type="button" class="craft-chip" aria-describedby="@_id">@Label</button>
+    <span role="tooltip" id="@_id" class="craft-panel">@ChildContent</span>
+</text>)
+
+@code {
+    private readonly string _id = $"preview-{Guid.NewGuid():N}";
+    [Parameter, EditorRequired] public string Label { get; set; } = "";
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+}

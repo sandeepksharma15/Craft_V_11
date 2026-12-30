@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <RootNamespace>CraftDesk</RootNamespace>
+    <BlazorDisableThrowNavigationException>true</BlazorDisableThrowNavigationException>
+    <RestoreAdditionalProjectSources>$(MSBuildThisFileDirectory)CraftPackages;$(RestoreAdditionalProjectSources)</RestoreAdditionalProjectSources>
+    <DefaultItemExcludes>$(DefaultItemExcludes);CraftPackages/**;App_Data/**</DefaultItemExcludes>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Craft.Blazor.CSS" Version="[@@VERSION@@]" />
+    <PackageReference Include="Craft.IdentityEF" Version="[@@VERSION@@]" />
+    <PackageReference Include="Craft.Emails" Version="[@@VERSION@@]" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" Version="11.0.1" />
+@@PROJECTS@@  </ItemGroup>
+</Project>

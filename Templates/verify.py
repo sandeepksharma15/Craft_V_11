@@ -9,6 +9,7 @@ import xml.etree.ElementTree as ET
 from zipfile import ZipFile
 
 from check_host import verify_host
+from verify_accounts import verify_accounts
 
 
 def require(condition, message):
@@ -62,6 +63,8 @@ def verify(kit, version):
             subprocess.run(["dotnet", *args], cwd=home, env=env, check=True)
 
         dotnet("new", "install", str(kit / f"Craft.Templates.{version}.nupkg"))
+        for aspire in (False, True):
+            verify_accounts(home, dotnet, env, aspire)
         for kind in ("Dashboard", "Portal", "Focus"):
             name = f"Trail.{kind}"
             project = home / name

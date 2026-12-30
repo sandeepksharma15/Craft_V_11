@@ -1,0 +1,46 @@
+@using Domain
+@inject IHttpClientFactory Clients
+@implements IDisposable
+
+<h2>Service catalog</h2>
+@if (_failed)
+{
+    <p role="alert">The catalog is unavailable. Try again later.</p>
+}
+else if (Services is null)
+{
+    <p role="status">Loading services…</p>
+}
+else
+{
+    @foreach (ServiceOffering service in Services)
+    {
+        <h3>@service.Name</h3>
+        <p>@service.Description</p>
+    }
+}
+
+@code {
+    private readonly CancellationTokenSource _lifetime = new();
+    private bool _failed;
+    [PersistentState] public ServiceOffering[]? Services { get; set; }
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            using HttpClient client = Clients.CreateClient("catalog");
+            Services ??= await client.GetFromJsonAsync<ServiceOffering[]>("api/services", _lifetime.Token) ?? [];
+        }
+        catch (Exception error) when (error is HttpRequestException or OperationCanceledException or System.Text.Json.JsonException)
+        {
+            _failed = true;
+        }
+    }
+
+    public void Dispose()
+    {
+        _lifetime.Cancel();
+        _lifetime.Dispose();
+    }
+}

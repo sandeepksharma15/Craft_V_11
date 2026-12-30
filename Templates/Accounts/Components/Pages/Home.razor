@@ -1,0 +1,17 @@
+@page "/"
+<PageTitle>CraftStarter</PageTitle>
+
+<h1>CraftStarter</h1>
+<AuthorizeView>
+    <Authorized>
+        <p>Signed in as @context.User.Identity?.Name</p>
+        <a class="craft-button" href="workspace">Open workspace</a>
+    </Authorized>
+    <NotAuthorized>
+        <p>Sign in to open your workspace and manage account security.</p>
+        <CraftCluster>
+            <a class="craft-button" href="Account/Login">Log in</a>
+            <a href="Account/Register">Create account</a>
+        </CraftCluster>
+    </NotAuthorized>
+</AuthorizeView>

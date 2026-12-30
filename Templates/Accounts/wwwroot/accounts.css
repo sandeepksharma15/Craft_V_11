@@ -1,0 +1,17 @@
+.desk { min-block-size: 100dvh; padding: clamp(1rem, 4vw, 3rem); }
+.desk header, .desk nav, .desk .nav { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem; }
+.desk header { justify-content: space-between; }
+.desk main, .desk header { max-inline-size: 54rem; margin-inline: auto; overflow-wrap: anywhere; }
+.desk main { margin-block: 2rem; container-type: inline-size; }
+.desk .nav { padding: 0; list-style: none; }
+.desk .active { font-weight: bold; text-decoration-thickness: .16em; }
+.desk main form, .desk .form-floating { display: grid; gap: .65rem; max-inline-size: 32rem; }
+.desk .form-floating label { order: -1; }
+.desk .form-control { width: 100%; min-width: 0; }
+.desk .text-danger, .desk .alert-danger { color: #a11327; }
+.desk .d-none { display: none; }
+.desk code { white-space: pre-wrap; }
+@container (min-width: 42rem) {
+    .desk .row:has(> .col-lg-3) { display: grid; grid-template-columns: 12rem minmax(0, 1fr); gap: 2rem; }
+    .desk .nav { align-items: start; flex-direction: column; }
+}

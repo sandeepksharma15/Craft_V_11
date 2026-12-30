@@ -1,6 +1,6 @@
 # Start a Craft Blazor app
 
-Choose a working .NET 11 Blazor Web App with Interactive Server rendering. The generated Razor, C# and CSS belong to your project. You can run the app outside this repository without a database, Node.js or a global Craft feed.
+Choose a working .NET 11 Blazor Web App with Interactive Server rendering. The generated Razor, C# and CSS belong to your project. You can run the app outside this repository without Node.js or a global Craft feed. The three layout starters need no database. Identity and Aspire use a local SQLite file for accounts.
 
 | [Dashboard](Previews/Dashboard.png) | [Portal](Previews/Portal.png) | [Focus](Previews/Focus.png) |
 | --- | --- | --- |
@@ -42,11 +42,36 @@ Choose one command to create a new project:
 dotnet new craft-dashboard -n TrailDesk
 dotnet new craft-portal -n TrailPortal
 dotnet new craft-focus -n TrailIntake
+dotnet new craft-identity -n TrailAccounts
+dotnet new craft-aspire -n TrailSuite
 ```
 
 For the first example, run `dotnet run --project TrailDesk`. Open the localhost address in the output. Use `dotnet new list craft-` to check installation. Run `dotnet new uninstall Craft.Templates` before installing another build. Removing templates does not affect existing apps.
 
-## Customization and scope
+## Identity and Aspire
+
+The two authenticated templates ship in the CLI package. Generate first, then open TrailAccounts.csproj or TrailSuite.slnx in Visual Studio. Choose **AppHost** as the startup project for the solution. The three classic Visual Studio ZIPs continue to provide the anonymous layouts.
+
+```sh
+dotnet dev-certs https --trust
+dotnet run --project TrailAccounts
+```
+
+For the six-project starter, stop the standalone app first because the UI ports are shared.
+
+```sh
+cd TrailSuite
+dotnet build
+dotnet run --project AppHost
+```
+
+Use the private dashboard link in the console and open the UI over HTTPS. The API and UI run as local processes. No Docker setup is required. Register a test account and open the latest HTML message in `UI/App_Data/mail` (standalone uses `App_Data/mail`). Confirm your address, sign in and open Workspace. Try passkeys or two-factor authentication from Profile. Store recovery codes securely.
+
+- AppHost starts the API, waits for its liveness check and supplies its address to the UI. ServiceDefaults configures discovery and optional OTLP metrics and traces.
+- Domain owns the shared service record and interface. Infrastructure supplies sample data. The public API exposes only that catalog. Identity and its SQLite database stay with the UI. Add API-specific authorization before serving private data.
+- For deployment read the generated [account guide](https://github.com/sandeepksharma15/Craft_V_11/blob/master/Templates/Accounts/README.md). Configure trusted hosts, TLS, SMTP, persistent storage, migrations and Data Protection. Never publish development mailbox contents.
+
+## Layout customization and scope
 
 See the [application foundation](https://github.com/sandeepksharma15/Craft_V_11/blob/master/docs/Application-Foundation.md) for the startup sequence and deployment checks. In the showcase, open `/layouts` to start from an empty SDK app with copyable Workbench, Review and Reader examples.
 
@@ -63,7 +88,7 @@ python3 Templates/pack.py artifacts/packages 11.0.0-preview.1 artifacts/starters
 python3 Templates/verify.py artifacts/starters 11.0.0-preview.1
 ```
 
-Use a fresh output folder and a unique version for changed packages. The verifier uses an isolated template installation, compares each Visual Studio manifest and file against CLI output, then publishes and starts the generated projects on loopback. Use `python3 Templates/verify_layouts.py` to test the independent SDK layouts. It does not automate the Windows IDE. To exercise the live gallery and all three running apps, use Python Playwright and Chromium:
+Packing the account pages uses the .NET 11.0.101 Blazor Individual Accounts scaffold. Review changes to its markup and security flows on SDK upgrades. Use a fresh output folder and a unique version for changed packages. The verifier uses an isolated template installation, compares each Visual Studio manifest and file against CLI output, then publishes and starts the generated projects on loopback. Use `python3 Templates/verify_layouts.py` to test the independent SDK layouts. It does not automate the Windows IDE. To exercise the live gallery and all three running apps, use Python Playwright and Chromium:
 
 ```sh
 python3 .github/scripts/verify-craft-starters.py http://localhost:5270 --apps http://localhost:5241 http://localhost:5242 http://localhost:5243 --axe /path/to/axe.min.js

@@ -14,6 +14,14 @@
         <code>dotnet new craft-@(_kind.ToString().ToLowerInvariant()) -n MyApp</code>
         <a href="https://github.com/sandeepksharma15/Craft_V_11/tree/master/Templates">Installation guide</a>
     </CraftCluster>
+    <details>
+        <summary>Start with accounts or Aspire</summary>
+        <p>Install Craft.Templates, then choose one of these commands.</p>
+        <p><code>dotnet new craft-identity -n MyDesk</code> creates a Blazor app with SQLite accounts.</p>
+        <p><code>dotnet new craft-aspire -n MySuite</code> adds AppHost, Api, Domain, Infrastructure and ServiceDefaults alongside the UI.</p>
+        <p>Run <code>dotnet run --project MySuite/AppHost</code> and open the UI from the dashboard.
+            Confirm your test account using the message in <code>MySuite/UI/App_Data/mail</code>.</p>
+    </details>
 </CraftScope>
 <StarterFrame Kind="_kind">
     <Navigation>

@@ -1,0 +1,32 @@
+@page "/Account/Manage/Sessions"
+@using Microsoft.AspNetCore.Identity
+@using CraftDesk.Data
+@inject UserManager<ApplicationUser> Users
+@inject SignInManager<ApplicationUser> SignIn
+
+<PageTitle>Sessions</PageTitle>
+<h3>Sessions</h3>
+<p>Other browsers and remembered devices will need to sign in again within one minute.</p>
+<form method="post" @formname="sessions" @onsubmit="RevokeAsync">
+    <AntiforgeryToken />
+    <button type="submit" class="craft-button">Sign out other sessions</button>
+</form>
+<p role="status">@_message</p>
+
+@code {
+    [CascadingParameter] private HttpContext HttpContext { get; set; } = default!;
+    private string? _message;
+
+    private async Task RevokeAsync()
+    {
+        ApplicationUser? user = await Users.GetUserAsync(HttpContext.User);
+        if (user is null || !(await Users.UpdateSecurityStampAsync(user)).Succeeded)
+        {
+            _message = "Unable to update sessions. Sign in again and retry.";
+            return;
+        }
+
+        await SignIn.RefreshSignInAsync(user);
+        _message = "Other sessions have been revoked.";
+    }
+}

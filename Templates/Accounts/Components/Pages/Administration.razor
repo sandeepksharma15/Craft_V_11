@@ -1,0 +1,99 @@
+@page "/administration"
+@using CraftDesk.Administration
+@using Craft.Permissions
+@using System.Security.Claims
+@attribute [ExcludeFromInteractiveRouting]
+@attribute [Microsoft.AspNetCore.Authorization.Authorize(Policy = AccessPolicy.ReadAudit)]
+@inject AccessDirectory DirectoryService
+@inject AccessPolicy Access
+
+<PageTitle>Administration</PageTitle>
+<h1>Administration</h1>
+@if (_overview is not null)
+{
+    <p>Scope <strong>@Access.Scope</strong></p>
+    <CraftDashboard>
+        <CraftMetric Label="Confirmed accounts" Value="@_overview.Accounts.ToString()" />
+        <CraftMetric Label="Suspended" Value="@_overview.Suspended.ToString()" />
+        <CraftMetric Label="Available roles" Value="@Access.Catalog.Roles.Count.ToString()" />
+    </CraftDashboard>
+    <AuthorizeView Policy="@AccessPolicy.ReadAccounts">
+        <h2>Accounts</h2>
+        <form method="post" @formname="search" @onsubmit="SearchAccounts">
+            <AntiforgeryToken />
+            <label for="search">Find by email or account ID</label>
+            <input class="craft-input" id="search" name="Search" maxlength="256" value="@Search" />
+            <button class="craft-button" type="submit">Search</button>
+        </form>
+        <p role="status">@_message</p>
+        <p>Showing up to 50 matches. Administrator access requires the operator command.</p>
+        @foreach (AccountRow user in _overview.Users)
+        {
+            <section class="assignment">
+                <h3>@user.Email</h3>
+                <code>@user.Id</code>
+                <p>Current role <strong>@user.Role</strong></p>
+                @if (_overview.CanAssign && Access.Delegable(user.Role)
+                    && user.Id != HttpContext.User.FindFirstValue(ClaimTypes.NameIdentifier))
+                {
+                    <form method="post" @formname="@($"assign-{user.Id}")" @onsubmit="() => ChangeAsync(user.Id)">
+                        <AntiforgeryToken />
+                        <input type="hidden" name="Search" value="@Search" />
+                        <input type="hidden" name="Revision" value="@user.Revision" />
+                        <label for="@user.Id">New role for @user.Email</label>
+                        <select class="craft-input" name="Role" id="@user.Id" required>
+                            <option value="">Select a role</option>
+                            @foreach (ApplicationRoleDefinition role in Access.Catalog.Roles.Where(item => item.Delegable && item.Code != user.Role))
+                            {
+                                <option value="@role.Code">@role.Name</option>
+                            }
+                        </select>
+                        <button class="craft-button" type="submit">Update access</button>
+                    </form>
+                }
+            </section>
+        }
+    </AuthorizeView>
+    <h2>Role permissions</h2>
+    @foreach (ApplicationRoleDefinition role in Access.Catalog.Roles)
+    {
+        <p><strong>@role.Name</strong> · @(role.Permissions.Count == 0 ? "No access" :
+            string.Join(", ", role.Permissions.Select(code => Access.Catalog.ByCode[code].Name)))</p>
+    }
+    <h2>Access history</h2>
+    <p>Latest 50 changes in UTC</p>
+    <ol class="access-history">
+        @foreach (AccessEvent entry in _overview.History)
+        {
+            <li>
+                <strong>@entry.PreviousRole → @entry.Role</strong> · @entry.ChangedUtc<br />
+                Account <code>@entry.Account</code> · Actor <code>@entry.Actor</code>
+            </li>
+        }
+    </ol>
+}
+
+@code {
+    [CascadingParameter] private HttpContext HttpContext { get; set; } = default!;
+    [SupplyParameterFromForm] private string? Search { get; set; }
+    [SupplyParameterFromForm] private string? Role { get; set; }
+    [SupplyParameterFromForm] private long? Revision { get; set; }
+
+    private Overview? _overview;
+    private string? _message;
+
+    protected override async Task OnInitializedAsync()
+        => _overview = await DirectoryService.ReadAsync(HttpContext.User, Search, HttpContext.RequestAborted);
+
+    private void SearchAccounts()
+        => _message = $"Showing {_overview?.Users.Length ?? 0} matches.";
+
+    private async Task ChangeAsync(string id)
+    {
+        bool saved = Role is not null && Revision.HasValue && await DirectoryService.ChangeAsync(
+            HttpContext.User, id, Role, Revision.Value, HttpContext.RequestAborted);
+
+        _message = saved ? "Access updated." : "No changes saved. Review current permissions and try again.";
+        _overview = await DirectoryService.ReadAsync(HttpContext.User, Search, HttpContext.RequestAborted);
+    }
+}

@@ -11,6 +11,7 @@
   <ItemGroup>
     <PackageReference Include="Craft.Blazor.CSS" Version="[@@VERSION@@]" />
     <PackageReference Include="Craft.IdentityEF" Version="[@@VERSION@@]" />
+    <PackageReference Include="Craft.Permissions" Version="[@@VERSION@@]" />
     <PackageReference Include="Craft.Emails" Version="[@@VERSION@@]" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" Version="11.0.1" />
 @@PROJECTS@@  </ItemGroup>

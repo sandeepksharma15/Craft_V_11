@@ -21,6 +21,9 @@
         <p><code>dotnet new craft-aspire -n MySuite</code> adds AppHost, Api, Domain, Infrastructure and ServiceDefaults alongside the UI.</p>
         <p>Run <code>dotnet run --project MySuite/AppHost</code> and open the UI from the dashboard.
             Confirm your test account using the message in <code>MySuite/UI/App_Data/mail</code>.</p>
+        <p>After signing in, copy your account ID from Workspace. In a separate terminal, replace
+            <code>ACCOUNT_ID</code> in <code>dotnet run --project MySuite/UI -- --provision ACCOUNT_ID administrator</code>.
+            Reload to open Administration and review access history.</p>
     </details>
 </CraftScope>
 <StarterFrame Kind="_kind">

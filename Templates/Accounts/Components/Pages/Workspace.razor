@@ -8,4 +8,13 @@
     <a href="Account/Manage/Passkeys">Passkeys</a>
     <a href="Account/Manage/Sessions">Sessions</a>
 </CraftCluster>
+<AuthorizeView Policy="@CraftDesk.Administration.AccessPolicy.ReadCatalog">
+    <Authorized>
+        <p>Workspace access is active.</p>
 @@CATALOG@@
+    </Authorized>
+    <NotAuthorized><p>Workspace access is unavailable. Contact your administrator.</p></NotAuthorized>
+</AuthorizeView>
+<AuthorizeView>
+    <p>Account ID <code>@context.User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value</code></p>
+</AuthorizeView>

@@ -9,6 +9,9 @@
             <AuthorizeView>
                 <Authorized>
                     <NavLink href="workspace">Workspace</NavLink>
+                    <AuthorizeView Policy="@CraftDesk.Administration.AccessPolicy.ReadAudit" Context="admin">
+                        <NavLink href="administration">Administration</NavLink>
+                    </AuthorizeView>
                     <NavLink href="Account/Manage">Profile</NavLink>
                     <form action="Account/Logout" method="post">
                         <AntiforgeryToken />

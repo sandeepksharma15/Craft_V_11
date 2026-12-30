@@ -1,0 +1,58 @@
+@namespace Craft.Blazor.CSS
+@inherits CraftInputBase<string?>
+
+@RenderField(@<text>
+    <div class="craft-l-cluster">
+        <input @attributes="InputAttributes()" @ref="_input" type="color" value="@Hex" @onchange="Choose" />
+        @foreach (string swatch in Palette.Where(Valid))
+        {
+            <button type="button" class="craft-swatch" style="@($"background:{swatch}")" disabled="@Locked"
+                    aria-label="@($"Choose {swatch}")" @onclick="() => CommitAsync(swatch)"></button>
+        }
+    </div>
+    <div class="craft-adorn">
+        <input class="craft-input" disabled="@Locked" aria-label="@($"{Label} hex")" value="@Hex" @onchange="Choose" />
+        @foreach (string channel in Channels)
+        {
+            <label>@channel
+                <input class="craft-input" disabled="@Locked" type="number" min="0" max="255"
+                       value="@Part(channel)" @onchange="args => SetChannel(channel, args)" />
+            </label>
+        }
+    </div>
+    <span role="status">@_message</span>
+</text>)
+
+@code {
+    private static readonly string[] Channels = ["Red", "Green", "Blue"];
+    private ElementReference _input;
+    private string? _message;
+    [Parameter] public IEnumerable<string> Palette { get; set; } = ["#006664", "#e89721", "#7157dc", "#c53c55"];
+    private string Hex => Valid(Value) ? Value! : "#000000";
+    public override ElementReference Element => CaptureElementReference ? _input : default;
+    protected override string InputClass => "craft-swatch";
+
+    private static bool Valid(string? hex) => hex is { Length: 7 } && hex[0] == '#' && hex.Skip(1).All(char.IsAsciiHexDigit);
+    private static int Index(string channel) => Array.IndexOf(Channels, channel) * 2 + 1;
+    private byte Part(string channel) => Convert.ToByte(Hex.Substring(Index(channel), 2), 16);
+
+    private Task Choose(ChangeEventArgs args)
+    {
+        string? hex = args.Value?.ToString();
+        _message = Valid(hex) ? null : "Enter a six-digit colour such as #006664.";
+        return _message is null ? CommitAsync(hex) : Task.CompletedTask;
+    }
+
+    private Task SetChannel(string channel, ChangeEventArgs args)
+    {
+        if (!byte.TryParse(args.Value?.ToString(), out byte value))
+        {
+            _message = "Enter a number from 0 to 255.";
+            return Task.CompletedTask;
+        }
+
+        _message = null;
+        int index = Index(channel);
+        return CommitAsync(Hex.Remove(index, 2).Insert(index, value.ToString("x2")));
+    }
+}

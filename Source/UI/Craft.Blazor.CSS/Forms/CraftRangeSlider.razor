@@ -1,0 +1,35 @@
+@namespace Craft.Blazor.CSS
+@using System.Globalization
+@inherits CraftInputBase<CraftRange>
+
+@RenderField(@<div class="craft-dual">
+    <input @attributes="InputAttributes()" @ref="_input" type="range" min="@CraftSlider.Number(Min)" max="@CraftSlider.Number(Max)"
+           step="@CraftSlider.Number(Step)" @bind:get="Value.Lower" @bind:event="oninput" @bind:set="(double next) => SetAsync(next, true)" aria-label="@($"{Label} minimum")"
+           />
+    <input @attributes="InputAttributes()" id="@(ControlId + "-upper")" type="range" min="@CraftSlider.Number(Min)" max="@CraftSlider.Number(Max)"
+           step="@CraftSlider.Number(Step)" @bind:get="Value.Upper" @bind:event="oninput" @bind:set="(double next) => SetAsync(next, false)" aria-label="@($"{Label} maximum")"
+           />
+    <output>@Value.Lower – @Value.Upper</output>
+</div>)
+
+@code {
+    private ElementReference _input;
+    [Parameter] public double Min { get; set; }
+    [Parameter] public double Max { get; set; } = 100;
+    [Parameter] public double Step { get; set; } = 1;
+    protected override string InputClass => "craft-track";
+    public override ElementReference Element => CaptureElementReference ? _input : default;
+
+    protected override void OnParametersSet()
+    {
+        base.OnParametersSet();
+        if (!(Min < Max && Step > 0 && Min <= Value.Lower && Value.Lower <= Value.Upper && Value.Upper <= Max))
+            throw new ArgumentException("Supply ordered values within the slider limits and a positive step.");
+    }
+
+    private Task SetAsync(double next, bool lower)
+    {
+        return CommitAsync(lower ? Value with { Lower = Math.Min(next, Value.Upper) }
+            : Value with { Upper = Math.Max(next, Value.Lower) });
+    }
+}

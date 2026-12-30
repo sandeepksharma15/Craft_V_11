@@ -1,0 +1,66 @@
+@namespace Craft.Blazor.CSS
+@inherits CraftInputBase<string?>
+
+@RenderField(@<div class="craft-l-cluster">
+    @if (_editing)
+    {
+        <input @attributes="InputAttributes()" @ref="_editor" @bind="_draft" @bind:event="oninput" @onkeydown="KeyAsync" data-craft-inline />
+        <CraftButton Disabled="@(Locked || (Required && string.IsNullOrWhiteSpace(_draft)))" OnClick="SaveAsync">Save</CraftButton>
+        <CraftButton Secondary OnClick="Close">Cancel</CraftButton>
+    }
+    else
+    {
+        <button type="button" id="@ControlId" class="craft-chip" disabled="@Locked" @ref="_trigger" @onclick="Edit">
+            @(Value ?? "Edit") ✎
+        </button>
+    }
+</div>)
+
+@code {
+    private bool _editing;
+    private bool _focus;
+    private string? _draft;
+    private ElementReference _editor;
+    private ElementReference _trigger;
+
+    private void Edit()
+    {
+        _draft = Value;
+        _editing = _focus = true;
+    }
+
+    private void Close()
+    {
+        _editing = false;
+        _focus = true;
+    }
+
+    private Task KeyAsync(KeyboardEventArgs args)
+    {
+        if (args.Key == "Enter")
+            return SaveAsync();
+
+        if (args.Key == "Escape")
+            Close();
+
+        return Task.CompletedTask;
+    }
+
+    private async Task SaveAsync()
+    {
+        if (Locked || (Required && string.IsNullOrWhiteSpace(_draft)))
+            return;
+
+        await CommitAsync(_draft);
+        Close();
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (_focus)
+        {
+            _focus = false;
+            await (_editing ? _editor : _trigger).FocusAsync();
+        }
+    }
+}

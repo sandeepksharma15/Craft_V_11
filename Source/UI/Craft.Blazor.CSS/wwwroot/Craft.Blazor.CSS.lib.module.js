@@ -4,6 +4,7 @@ export function afterWebStarted() {
     if (initialized) return;
     initialized = true;
     document.addEventListener("focusin", event => {
+        event.target.closest(".craft-preview")?.removeAttribute("data-dismissed");
         if (event.target.matches("[data-craft-select]"))
             event.target.select?.();
     });
@@ -11,9 +12,16 @@ export function afterWebStarted() {
         if (target.matches("[data-craft-otp]"))
             target.value = target.value.replace(/\D/g, "").slice(0, Number(target.dataset.craftOtp));
     }, true);
+    document.addEventListener("pointerover", event => {
+        event.target.closest(".craft-preview")?.removeAttribute("data-dismissed");
+    });
     document.addEventListener("keydown", event => {
         const input = event.target;
         if (event.isComposing) return;
+        if (event.key === "Escape")
+            document.querySelectorAll(".craft-preview:is(:hover,:focus-within)").forEach(card => card.dataset.dismissed = "");
+        if (event.key === "Enter" && input.matches("[data-craft-inline]"))
+            event.preventDefault();
         if (event.altKey && event.key === "/") {
             const search = document.querySelector('[data-craft-search="shortcut"]:enabled');
             if (search) {

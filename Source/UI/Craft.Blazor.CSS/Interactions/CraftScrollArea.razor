@@ -1,0 +1,16 @@
+@namespace Craft.Blazor.CSS
+@inherits CraftComponentBase
+
+@RenderRoot("div", CssBuilder.Default("craft-scroll-area"), ChildContent)
+
+@code {
+    [Parameter, EditorRequired] public string Label { get; set; } = "";
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    protected override void ConfigureRootAttributes(Dictionary<string, object> attributes)
+    {
+        attributes["tabindex"] = "0";
+        attributes["role"] = "region";
+        attributes["aria-label"] = Label;
+    }
+}

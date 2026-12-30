@@ -1,0 +1,25 @@
+@namespace Craft.Blazor.CSS
+@inherits CraftInputBase<string?>
+
+@RenderRoot("fieldset", CssBuilder.Default("craft-fieldset craft-segments"), @<text>
+    <legend class="craft-label">@Label</legend>
+    @foreach (string option in Options)
+    {
+        <label>
+            <input type="radio" name="@ControlId" value="@option" checked="@(Value == option)" required="@Required"
+                   @onchange="() => CommitAsync(option)" />
+            <span>@option</span>
+        </label>
+    }
+    <FieldMessages ControlId="@ControlId" HelpText="@HelpText" Errors="@Errors" />
+</text>)
+
+@code {
+    [Parameter, EditorRequired] public IReadOnlyList<string> Options { get; set; } = [];
+
+    protected override void ConfigureRootAttributes(Dictionary<string, object> attributes)
+    {
+        base.ConfigureRootAttributes(attributes);
+        attributes.Remove("required");
+    }
+}

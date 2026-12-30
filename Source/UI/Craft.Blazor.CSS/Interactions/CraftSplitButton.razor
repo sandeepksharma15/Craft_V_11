@@ -1,0 +1,24 @@
+@using Craft.Blazor.CSS
+@namespace Craft.Blazor.CSS
+@inherits CraftComponentBase
+
+@RenderRoot("div", CssBuilder.Default("craft-split-button"), @<text>
+    <CraftButton OnClick="() => OnPrimary.InvokeAsync()">@Label</CraftButton>
+    @Menu
+</text>)
+
+@code {
+    private RenderFragment Menu => builder =>
+    {
+        builder.OpenComponent<CraftMenu>(0);
+        builder.AddComponentParameter(1, nameof(CraftMenu.Label), MenuLabel);
+        builder.AddComponentParameter(2, nameof(CraftMenu.ChildContent), ChildContent);
+        builder.CloseComponent();
+    };
+
+
+    [Parameter, EditorRequired] public string Label { get; set; } = "";
+    [Parameter] public string MenuLabel { get; set; } = "More actions";
+    [Parameter] public EventCallback OnPrimary { get; set; }
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+}

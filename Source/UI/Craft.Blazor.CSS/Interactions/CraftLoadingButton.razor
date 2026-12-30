@@ -1,0 +1,49 @@
+@namespace Craft.Blazor.CSS
+@inherits CraftButton
+
+@RenderRoot("button", ButtonClasses, @<text>
+    @if (Busy)
+    {
+        <span>@LoadingText</span>
+    }
+    else
+    {
+        @ChildContent
+    }
+</text>)
+
+@code {
+    private bool _running;
+    [Parameter] public bool Loading { get; set; }
+    [Parameter] public string LoadingText { get; set; } = "Working…";
+    private bool Busy => Loading || _running;
+
+    protected override void ConfigureRootAttributes(Dictionary<string, object> attributes)
+    {
+        base.ConfigureRootAttributes(attributes);
+        attributes["aria-busy"] = Busy ? "true" : "false";
+        if (Busy)
+        {
+            attributes["disabled"] = true;
+            attributes.Remove("onclick");
+        }
+        else if (!attributes.ContainsKey("disabled") && OnClick.HasDelegate)
+            attributes["onclick"] = EventCallback.Factory.Create<MouseEventArgs>(this, RunAsync);
+    }
+
+    private async Task RunAsync(MouseEventArgs args)
+    {
+        if (Busy || Disabled)
+            return;
+
+        _running = true;
+        try
+        {
+            await OnClick.InvokeAsync(args);
+        }
+        finally
+        {
+            _running = false;
+        }
+    }
+}

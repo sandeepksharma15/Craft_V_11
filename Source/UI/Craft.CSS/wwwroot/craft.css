@@ -919,6 +919,69 @@
 @layer craft.components {
     .craft-otp { letter-spacing: .5ch; font: 1.25rem monospace; font-variant-numeric: tabular-nums; }
 }
+@layer craft.components {
+    .craft-track { inline-size: 100%; block-size: 2.75rem; accent-color: var(--craft-color-primary); margin: 0; }
+    .craft-slider, .craft-dual { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: .75rem; position: relative; }
+    .craft-slider span {
+        display: none;
+        position: absolute;
+        inset-block-end: 95%;
+        background: var(--craft-color-primary);
+        color: var(--craft-color-on-primary);
+        padding: .25rem .5rem;
+        border-radius: var(--craft-control-radius);
+    }
+    .craft-slider:is(:hover, :focus-within) span { display: block; }
+    .craft-dual::before, .craft-dual input { grid-area: 1 / 1; }
+    .craft-dual::before { content: ""; block-size: .3rem; background: var(--craft-color-muted); border-radius: 1rem; }
+    .craft-dual input { appearance: none; pointer-events: none; background: transparent; }
+    .craft-dual input:focus { z-index: 1; }
+    .craft-dual input::-webkit-slider-thumb {
+        appearance: none;
+        pointer-events: auto;
+        inline-size: 1.5rem;
+        block-size: 1.5rem;
+        background: var(--craft-color-primary);
+        border: 2px solid var(--craft-color-surface);
+        border-radius: 50%;
+    }
+    .craft-dual input::-moz-range-thumb {
+        pointer-events: auto;
+        inline-size: 1.5rem;
+        block-size: 1.5rem;
+        background: var(--craft-color-primary);
+        border: 2px solid var(--craft-color-surface);
+        border-radius: 50%;
+    }
+    .craft-stars { position: relative; font: 2rem/1.4 monospace; color: var(--craft-color-primary); }
+    .craft-stars span + span { position: absolute; inset-inline-start: 0; inset-block-start: 0; overflow: hidden; white-space: nowrap; }
+    .craft-rating { position: absolute; inset: 0; margin: 0; inline-size: 100%; block-size: 100%; opacity: 0; cursor: pointer; }
+    .craft-stars:focus-within { outline: 2px solid var(--craft-color-focus); }
+    .craft-swatch { inline-size: 2.5rem; block-size: 2.5rem; border: 1px solid var(--craft-color-muted); border-radius: 50%; overflow: hidden; }
+    .craft-adorn > label { min-inline-size: 0; flex: 1; }
+    .craft-segments, .craft-split-button { display: flex; flex-wrap: wrap; gap: .125rem; }
+    .craft-segments label { position: relative; }
+    .craft-segments input { position: absolute; opacity: 0; }
+    .craft-segments span { display: block; padding: .625rem 1rem; background: var(--craft-color-inset); border-radius: var(--craft-control-radius); }
+    .craft-segments input:checked + span { color: var(--craft-color-on-primary); background: var(--craft-color-primary); }
+    .craft-segments input:focus-visible + span { outline: 2px solid var(--craft-color-focus); outline-offset: 2px; }
+    .craft-preview { position: relative; display: inline-block; }
+    .craft-preview [role=tooltip] { display: none; position: absolute; z-index: 3; inset-block-start: 100%; inset-inline-start: 0; inline-size: min(14rem, 75vw); }
+    .craft-preview:not([data-dismissed]):is(:hover, :focus-within) [role=tooltip] { display: block; }
+    .craft-scroll-area {
+        overflow: auto;
+        max-block-size: var(--craft-scroll-height, 12rem);
+        background:
+            linear-gradient(var(--craft-color-raised) 40%, transparent) top / 100% 2.5rem local,
+            linear-gradient(transparent, var(--craft-color-raised) 60%) bottom / 100% 2.5rem local,
+            linear-gradient(color-mix(in srgb, var(--craft-color-muted) 30%, transparent), transparent) top / 100% 1rem scroll,
+            linear-gradient(transparent, color-mix(in srgb, var(--craft-color-muted) 30%, transparent)) bottom / 100% 1rem scroll;
+        background-repeat: no-repeat;
+    }
+    @media (pointer: coarse) {
+        .craft-adorn :is(button, input), .craft-swatch, .craft-segments span { min-block-size: 44px; }
+    }
+}
 
 @layer craft.components {
     .craft-chart {

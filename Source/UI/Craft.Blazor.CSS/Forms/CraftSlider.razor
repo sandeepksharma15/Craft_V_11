@@ -1,0 +1,40 @@
+@namespace Craft.Blazor.CSS
+@using System.Globalization
+@inherits CraftInputBase<double>
+
+@RenderField(@<text>
+    <div class="craft-slider">
+        <input @attributes="InputAttributes()" @ref="_input" type="range" min="@Number(Min)" max="@Number(Max)"
+               step="@Number(Step)" value="@Number(Value)" @oninput="Slide" list="@(ControlId + "-marks")" />
+        <output for="@ControlId">@Value</output>
+        <span aria-hidden="true" style="@Offset">@Value</span>
+    </div>
+    <datalist id="@(ControlId + "-marks")">
+        @foreach (double mark in Marks)
+        {
+            <option value="@Number(mark)"></option>
+        }
+    </datalist>
+</text>)
+
+@code {
+    private ElementReference _input;
+    [Parameter] public double Min { get; set; }
+    [Parameter] public double Max { get; set; } = 100;
+    [Parameter] public double Step { get; set; } = 1;
+    [Parameter] public IEnumerable<double> Marks { get; set; } = [];
+    public override ElementReference Element => CaptureElementReference ? _input : default;
+    protected override string InputClass => "craft-track";
+    private string Offset => $"inset-inline-start:{Number(90 * (Value - Min) / (Max - Min))}%";
+
+    internal static string Number(double value) => value.ToString(CultureInfo.InvariantCulture);
+
+    protected override void OnParametersSet()
+    {
+        base.OnParametersSet();
+        if (!(Min < Max && Step > 0 && Value >= Min && Value <= Max))
+            throw new ArgumentException("Supply an ordered range, positive step and value within the limits.");
+    }
+
+    private Task Slide(ChangeEventArgs args) => CommitAsync(double.Parse(args.Value!.ToString()!, CultureInfo.InvariantCulture));
+}

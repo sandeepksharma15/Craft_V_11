@@ -8,23 +8,23 @@
     <p>New work orders are paused. Existing work can still be updated.</p>
 }
 <CrudPage TEntity="WorkOrder" TDraft="OrderDraft" Title="My work orders" Provider="Orders.ReadAsync"
-          ItemKey="order => order.Number" Draft="Draft" Actions="Actions" Save="SaveAsync" Cancel="Cancel"
+          ItemKey="order => new OrderKey(order.Number, order.Revision)" Draft="Draft" Actions="Actions" Save="SaveAsync" Cancel="Cancel"
+          Lookup="FindOrdersAsync" LookupLabel="FormatResult" DetailsTitle="Work order details" Edit="Edit"
+          ViewScope="@Scope" DraftKey="@DraftKey" Batch="CompleteAsync" BatchLabel="Complete selected"
           Delete="Delete" DeletePrompt="Delete this work order?" SaveLabel="Save work order"
           EditorTitle='@(Original is null ? "New work order" : $"Edit #{Original.Number}")'>
-    <Fields Context="model">
-        <CraftTextInput Label="Subject" Required @bind-Value="model.Subject" />
-        <label>Team
-            <select class="craft-input" @bind="model.Team">
-                @foreach (string team in OrderDraft.Teams)
-                {
-                    <option>@team</option>
-                }
-            </select>
-        </label>
-    </Fields>
+    <Details Context="order">
+        <dl>
+            <dt>Number</dt><dd>#@order.Number</dd>
+            <dt>Subject</dt><dd>@order.Subject</dd>
+            <dt>Team</dt><dd>@order.Team</dd>
+            <dt>Status</dt><dd>@(order.Completed ? "Complete" : "Open")</dd>
+            <dt>Revision</dt><dd>@order.Revision</dd>
+        </dl>
+    </Details>
     <Columns>
         <CraftGridColumn PropertyExpression="order => order.Number" Title="Number" Sortable />
-        <CraftGridColumn PropertyExpression="order => order.Subject" Title="Subject" Searchable Sortable CardFieldType="CardFieldType.Title">
+        <CraftGridColumn PropertyExpression="order => order.Subject" Title="Subject" Hideable="false" Searchable Sortable CardFieldType="CardFieldType.Title">
             <Template>
                 <CraftButton Secondary OnClick="() => Edit(context)">@context.Subject</CraftButton>
             </Template>
@@ -46,6 +46,20 @@
 
 @code {
     private IOrderStore Orders => (IOrderStore)Store;
+
+    private string Scope => $"orders:{Context.Data.PreferenceScope}";
+    private string DraftKey => $"{Scope}:{Original?.Number ?? 0}:{Original?.Revision ?? 0}";
+
+    private static string FormatResult(WorkOrder order) => $"#{order.Number} · {order.Subject} ({order.Team})";
+
+    private async Task<IReadOnlyList<WorkOrder>> FindOrdersAsync(string search, CancellationToken token)
+    {
+        var request = new GridRequest(1, 10, search, ["Subject", "Team"], new Dictionary<string, string>(), []);
+        return (await Orders.ReadAsync(request, token)).Items;
+    }
+
+    private Task CompleteAsync(IReadOnlyCollection<object> keys)
+        => Context.Save.InvokeAsync(new CompleteOrders(keys.Cast<OrderKey>().ToArray()));
 
     private ApplicationAction[] Actions => Context.Data.Settings.Intake
         ? [new("New work order", EventCallback.Factory.Create(this, () => Edit(null)), "workspace.use")]

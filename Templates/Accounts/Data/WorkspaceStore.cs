@@ -54,7 +54,12 @@ internal sealed class WorkspaceStore : IOrderStore, IDisposable
 
         string[] permissions = _access.Catalog.Definitions.Where(item => _access.Allows(role, item.Code))
             .Select(item => item.Code).ToArray();
-        return WorkModule.Summarize(new WorkspaceSnapshot(settings, appearance, inbox, permissions), recent,
+        byte[] identity = System.Text.Json.JsonSerializer.SerializeToUtf8Bytes(new[] { _access.Scope, id });
+        var snapshot = new WorkspaceSnapshot(settings, appearance, inbox, permissions)
+        {
+            PreferenceScope = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(identity))
+        };
+        return WorkModule.Summarize(snapshot, recent,
             await orders.LongCountAsync(order => !order.Completed, token), await orders.LongCountAsync(token));
     }
 
@@ -129,6 +134,21 @@ internal sealed class WorkspaceStore : IOrderStore, IDisposable
                     VALUES ({_access.Scope}, {settings.Name}, {settings.Announcement}, {settings.Intake}, 1)
                     ON CONFLICT (Scope) DO UPDATE SET Name = excluded.Name, Announcement = excluded.Announcement,
                         Intake = excluded.Intake, Revision = WorkspaceSettings.Revision + 1
+                    """, token);
+                break;
+            case CompleteOrders batch when batch.Valid:
+                string keys = System.Text.Json.JsonSerializer.Serialize(batch.Keys);
+                int count = await db.Database.ExecuteSqlAsync($"""
+                    UPDATE WorkOrders SET Completed = 1, Revision = Revision + 1
+                    WHERE Scope = {_access.Scope} AND Account = {id} AND (Number, Revision) IN
+                        (SELECT json_extract(value, '$.Number'), json_extract(value, '$.Revision') FROM json_each({keys}))
+                    """, token);
+                if (count != batch.Keys.Length)
+                    return false;
+
+                string summary = $"Completed {count} selected work orders.";
+                await db.Database.ExecuteSqlAsync($"""
+                    INSERT INTO Inbox (Scope, Account, Message) VALUES ({_access.Scope}, {id}, {summary})
                     """, token);
                 break;
             case DeleteOrder delete:

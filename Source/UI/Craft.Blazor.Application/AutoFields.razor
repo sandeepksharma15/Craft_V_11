@@ -1,0 +1,82 @@
+@using System.ComponentModel.DataAnnotations
+@using System.Linq.Expressions
+@using System.Reflection
+@typeparam TModel where TModel : class
+
+@foreach (PropertyInfo field in Fields)
+{
+    <DynamicComponent @key="field" Type="Control(field)" Parameters="ParametersFor(field)" />
+}
+
+@code {
+    [Parameter, EditorRequired] public TModel Model { get; set; } = default!;
+
+    private static readonly PropertyInfo[] Fields = typeof(TModel)
+        .GetProperties(BindingFlags.Instance | BindingFlags.Public)
+        .Where(field => field.GetCustomAttribute<DisplayAttribute>()?.GetAutoGenerateField() == true
+            && field.GetMethod?.IsPublic == true && field.SetMethod?.IsPublic == true
+            && field.GetIndexParameters().Length == 0
+            && field.GetCustomAttribute<EditableAttribute>()?.AllowEdit != false)
+        .OrderBy(field => field.GetCustomAttribute<DisplayAttribute>()!.GetOrder() ?? int.MaxValue)
+        .ToArray();
+
+    private static Type Control(PropertyInfo field)
+    {
+        Type type = field.PropertyType;
+        Type value = Nullable.GetUnderlyingType(type) ?? type;
+        if (type == typeof(string))
+            return field.IsDefined(typeof(AllowedValuesAttribute)) ? typeof(CraftSelect<string>) : typeof(CraftTextInput);
+
+        if (type == typeof(bool))
+            return typeof(CraftCheckbox);
+
+        if (value == typeof(DateOnly) || value == typeof(DateTime))
+            return typeof(CraftDateInput<>).MakeGenericType(type);
+
+        if (value == typeof(int) || value == typeof(long) || value == typeof(decimal) || value == typeof(double))
+            return typeof(CraftNumberInput<>).MakeGenericType(type);
+
+        throw new NotSupportedException($"Supply a custom editor for {field.Name}.");
+    }
+
+    private Dictionary<string, object> ParametersFor(PropertyInfo field)
+    {
+        MethodInfo bind = typeof(AutoFields<TModel>).GetMethod(nameof(Bind), BindingFlags.Instance | BindingFlags.NonPublic)!;
+        return (Dictionary<string, object>)bind.MakeGenericMethod(field.PropertyType).Invoke(this, [field])!;
+    }
+
+    private Dictionary<string, object> Bind<TValue>(PropertyInfo field)
+    {
+        DisplayAttribute display = field.GetCustomAttribute<DisplayAttribute>()!;
+        var parameters = new Dictionary<string, object>
+        {
+            ["Label"] = display.GetName() ?? field.Name,
+            ["HelpText"] = display.GetDescription() ?? "",
+            ["Required"] = field.IsDefined(typeof(RequiredAttribute)),
+            ["Value"] = field.GetValue(Model)!,
+            ["ValueExpression"] = Expression.Lambda<Func<TValue>>(Expression.Property(Expression.Constant(Model), field)),
+            ["ValueChanged"] = EventCallback.Factory.Create<TValue>(this, value => field.SetValue(Model, value))
+        };
+
+        if (field.PropertyType == typeof(string))
+        {
+            if (field.GetCustomAttribute<AllowedValuesAttribute>() is { } choices)
+                parameters["ChildContent"] = Options(choices);
+            else
+            {
+                parameters["Immediate"] = true;
+                parameters["Multiline"] = field.GetCustomAttribute<DataTypeAttribute>()?.DataType == DataType.MultilineText;
+            }
+        }
+
+        return parameters;
+    }
+
+    private static RenderFragment Options(AllowedValuesAttribute choices) => @<text>
+        <option value="">Choose…</option>
+        @foreach (string value in choices.Values.OfType<string>())
+        {
+            <option value="@value">@value</option>
+        }
+    </text>;
+}

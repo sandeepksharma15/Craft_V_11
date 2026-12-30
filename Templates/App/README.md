@@ -22,3 +22,13 @@ Outside Development, configure TLS, AllowedHosts and the public HTTPS port (443 
 ## Enterprise shell preview
 
 Choose Enterprise shell or visit /shell. Try Ctrl+K or ⌘+K, edit a work order, check Notifications, and change the theme in Preferences. The preview has a separate, in-memory DemoWorkspace and resets on reload. It does not alter your request board. Customize the menu through Workspace.Navigation in appsettings.json and register pages in Shell/WorkOrders.cs. Craft.Blazor.Application supplies the layout and workspace stylesheet. Add overrides in wwwroot/brand.css after the workspace styles. Try العربية for right-to-left navigation. For authenticated access, durable settings and SQLite orders, use craft-identity or craft-aspire.
+
+## Work-order productivity
+
+- Use Alt+Shift+D outside an input or search for Toggle density with Ctrl+K or ⌘+K.
+- Type at least two characters in Find in My work orders. Select a result to view details or edit. The lookup returns up to ten matches.
+- Add a grid view, adjust its columns, order, widths, frozen columns, page size and sorting, then use **View settings → Save view**. Choose it again on your next visit in this browser.
+- Select up to 100 records, choose **Complete selected**, then confirm. If any revision changed, refresh and reselect. The entire batch must succeed.
+- Leave an unfinished edit and reopen the same record and revision in this tab to restore it. Cancel discards it. Drafts use protected session storage. Browser restrictions, expired keys or closing the tab can prevent recovery.
+
+WorkOrders.cs defines the editable fields and allowed teams. OrderBook.razor shows the reusable CrudPage and details template. The authenticated starters enforce ownership, revisions and permissions in WorkspaceStore.cs.

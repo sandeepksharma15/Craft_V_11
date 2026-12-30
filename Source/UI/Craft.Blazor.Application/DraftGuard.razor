@@ -1,0 +1,139 @@
+@using Microsoft.AspNetCore.Components.Routing
+@using Microsoft.AspNetCore.Components.Server.ProtectedBrowserStorage
+@using Microsoft.JSInterop
+@using System.Security.Cryptography
+@using System.Text.Json
+@typeparam TDraft where TDraft : class
+@implements IDisposable
+@inject ProtectedSessionStorage Storage
+@inject WorkspaceEdits Edits
+@inject IJSRuntime JS
+
+<NavigationLock ConfirmExternalNavigation="Edits.Dirty" OnBeforeInternalNavigation="CheckNavigationAsync" />
+@if (_recovered is not null)
+{
+    <CraftCluster>
+        <span>Unsaved draft found in this tab.</span>
+        <CraftButton OnClick="RecoverAsync">Restore draft</CraftButton>
+        <CraftButton Secondary OnClick="DiscardAsync">Discard draft</CraftButton>
+    </CraftCluster>
+}
+<span role="status">@_status</span>
+
+@code {
+    [CascadingParameter] private EditContext Form { get; set; } = default!;
+    [Parameter, EditorRequired] public string StorageKey { get; set; } = "";
+    [Parameter, EditorRequired] public EventCallback<TDraft> Restore { get; set; }
+
+    private readonly SemaphoreSlim _writes = new(1, 1);
+    private TDraft? _recovered;
+    private string? _status;
+    private bool _disposed;
+    private long _version;
+    private string Key => $"craft.draft.v1:{typeof(TDraft).FullName}:{StorageKey}";
+
+    protected override void OnInitialized()
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(StorageKey);
+        if (Edits.Clear is not null || Form.Model is not TDraft)
+            throw new InvalidOperationException("Use a single guard in a matching draft editor.");
+
+        Edits.Clear = DiscardAsync;
+        Form.OnFieldChanged += Changed;
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender)
+            return;
+
+        try
+        {
+            ProtectedBrowserStorageResult<TDraft> result = await Storage.GetAsync<TDraft>(Key);
+            if (result.Success && !_disposed && _version == 0)
+            {
+                _recovered = result.Value;
+                StateHasChanged();
+            }
+        }
+        catch (Exception error) when (StorageError(error))
+        {
+            _status = "Draft recovery unavailable.";
+            StateHasChanged();
+        }
+    }
+
+    private void Changed(object? sender, FieldChangedEventArgs args)
+    {
+        Edits.Dirty = true;
+        _recovered = null;
+        _ = InvokeAsync(() => WriteAsync(++_version, false));
+    }
+
+    private async Task WriteAsync(long version, bool remove)
+    {
+        await _writes.WaitAsync();
+        try
+        {
+            if (version != _version)
+                return;
+
+            if (remove)
+                await Storage.DeleteAsync(Key);
+            else
+                await Storage.SetAsync(Key, Form.Model);
+
+            _status = remove ? null : "Draft saved in this tab.";
+        }
+        catch (Exception error) when (StorageError(error))
+        {
+            _status = remove ? "Could not remove saved draft." : "Draft storage unavailable. Keep this page open.";
+        }
+        finally
+        {
+            _writes.Release();
+            if (!_disposed)
+                StateHasChanged();
+        }
+    }
+
+    private async Task RecoverAsync()
+    {
+        if (_recovered is not TDraft draft)
+            return;
+
+        foreach (var property in typeof(TDraft).GetProperties(System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Instance))
+        {
+            if (property.SetMethod?.IsPublic == true && property.GetMethod?.IsPublic == true && property.GetIndexParameters().Length == 0)
+                property.SetValue(Form.Model, property.GetValue(draft));
+        }
+
+        _recovered = null;
+        Edits.Dirty = true;
+        await Restore.InvokeAsync((TDraft)Form.Model);
+    }
+
+    private Task DiscardAsync()
+    {
+        _recovered = null;
+        Edits.Dirty = false;
+        return WriteAsync(++_version, true);
+    }
+
+    private async Task CheckNavigationAsync(LocationChangingContext context)
+    {
+        if (!await Edits.MayLeaveAsync(JS))
+            context.PreventNavigation();
+    }
+
+    private static bool StorageError(Exception error)
+        => error is JSException or CryptographicException or FormatException or JsonException or OperationCanceledException;
+
+    public void Dispose()
+    {
+        _disposed = true;
+        Form.OnFieldChanged -= Changed;
+        Edits.Clear = null;
+        Edits.Dirty = false;
+    }
+}

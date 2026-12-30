@@ -121,3 +121,13 @@ python3 .github/scripts/verify-craft-starters.py http://localhost:5270 --apps ht
 ```
 
 Replace the first URL with the showcase origin. The optional --apps origins are in Dashboard, Portal, Focus order. Omit --apps for the gallery alone.
+
+## Work-order productivity
+
+- Use Alt+Shift+D outside an input or search for Toggle density with Ctrl+K or ⌘+K.
+- Type at least two characters in Find in My work orders. Select a result to view details or edit. The lookup returns up to ten matches.
+- Add a grid view, adjust its columns, order, widths, frozen columns, page size and sorting, then use **View settings → Save view**. Choose it again on your next visit in this browser.
+- Select up to 100 records, choose **Complete selected**, then confirm. If any revision changed, refresh and reselect. The entire batch must succeed.
+- Leave an unfinished edit and reopen the same record and revision in this tab to restore it. Cancel discards it. Drafts use protected session storage. Browser restrictions, expired keys or closing the tab can prevent recovery.
+
+WorkOrders.cs defines the editable fields and allowed teams. OrderBook.razor shows the reusable CrudPage and details template. The authenticated starters enforce ownership, revisions and permissions in WorkspaceStore.cs.

@@ -1,0 +1,19 @@
+@typeparam TEntity where TEntity : class
+
+<CraftPanel>
+    <h2>@Title</h2>
+    @ChildContent(Item)
+    @if (Edit.HasDelegate)
+    {
+        <CraftButton OnClick="() => Edit.InvokeAsync(Item)">Edit</CraftButton>
+    }
+    <CraftButton Secondary OnClick="Close">Back to list</CraftButton>
+</CraftPanel>
+
+@code {
+    [Parameter, EditorRequired] public string Title { get; set; } = "";
+    [Parameter, EditorRequired] public TEntity Item { get; set; } = default!;
+    [Parameter, EditorRequired] public RenderFragment<TEntity> ChildContent { get; set; } = default!;
+    [Parameter, EditorRequired] public EventCallback Close { get; set; }
+    [Parameter] public EventCallback<TEntity> Edit { get; set; }
+}

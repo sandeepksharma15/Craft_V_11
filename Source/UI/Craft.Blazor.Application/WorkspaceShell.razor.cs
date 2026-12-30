@@ -51,11 +51,22 @@ public partial class WorkspaceShell
 
         _section = Section ?? "overview";
         _selected = Order;
-        await RefreshAsync();
+        await UpdateAsync(null);
     }
 
-    private void Open(string section, long? order = null)
+    private Task<bool> MayLeaveAsync() => Edits.MayLeaveAsync(JS);
+
+    private async Task RunAsync(WorkspaceCommand command)
     {
+        if (_data is not null && _data.Can(command.Permission) && !_busy && await MayLeaveAsync())
+            await SaveAsync(command.Create(_data));
+    }
+
+    private async Task OpenAsync(string section, long? order = null)
+    {
+        if (Demo && !await MayLeaveAsync())
+            return;
+
         _mobileOpen = false;
         if (_menu.FirstOrDefault(item => item.Section == section)?.Href is string href)
         {
@@ -85,13 +96,17 @@ public partial class WorkspaceShell
         List<CraftCommand> commands = [];
         foreach (Destination destination in _menu)
             commands.Add(new(destination.Title, EventCallback.Factory.Create(this,
-                () => Open(destination.Section)), destination.Keywords));
+                () => OpenAsync(destination.Section)), destination.Keywords));
+
+        foreach (WorkspaceCommand command in Menu.Commands(data))
+            commands.Add(new(Text[command.Title], EventCallback.Factory.Create(this, () => RunAsync(command)),
+                $"{command.Keywords} {command.Shortcut}"));
 
         commands.Add(new(Text["Toggle dark theme"], EventCallback.Factory.Create(this,
-            () => SetDarkAsync(!data.Appearance.Dark)), "appearance light"));
+            ToggleThemeAsync), "appearance light"));
         foreach (WorkspaceLink link in VisibleLinks)
             commands.Add(new(link.Label, EventCallback.Factory.Create(this,
-                () => Open(link.Section, link.Id)), link.Detail));
+                () => OpenAsync(link.Section, link.Id)), link.Detail));
 
         _commands = commands.ToArray();
     }
@@ -113,7 +128,17 @@ public partial class WorkspaceShell
 
     private Task ReadAsync() => SaveAsync(new MarkRead(_data!.Inbox.Max(item => item.Id)));
 
-    private Task RefreshAsync() => UpdateAsync(null);
+    private async Task ToggleThemeAsync()
+    {
+        if (await MayLeaveAsync())
+            await SetDarkAsync(!_data!.Appearance.Dark);
+    }
+
+    private async Task RefreshAsync()
+    {
+        if (await MayLeaveAsync())
+            await UpdateAsync(null);
+    }
 
     private Task SaveAsync(WorkspaceChange change) => UpdateAsync(change);
 
@@ -132,6 +157,9 @@ public partial class WorkspaceShell
                 if (change is MarkRead ? await Store.MarkReadAsync(_data!, _lifetime.Token)
                     : await Store.ApplyAsync(change, _lifetime.Token))
                 {
+                    if (change is EditorChange)
+                        await Edits.DiscardAsync();
+
                     _notice = change is MarkRead ? Text["Notifications read."] : Text["Changes saved."];
                     _selected = null;
                 }

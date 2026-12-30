@@ -2,20 +2,62 @@
 @typeparam TEntity where TEntity : class
 @typeparam TDraft where TDraft : class
 
+@inject WorkspaceEdits Edits
+
 <CraftStack>
-    <ApplicationActions Label="@Title" Actions="Actions" />
     @if (Draft is not null)
     {
         <CraftPanel>
             <CraftCrudEditor @key="Draft" TModel="TDraft" Model="Draft" Title="@EditorTitle"
-                             SaveLabel="@SaveLabel" OnSave="Save" OnCancel="Cancel" Fields="Fields"
-                             OnDelete="Delete" DeletePrompt="@DeletePrompt" />
+                             SaveLabel="@SaveLabel" OnSave="Save" OnCancel="CancelAsync"
+                             OnDelete="Delete" DeletePrompt="@DeletePrompt">
+                <FormContent>
+                    @if (DraftKey is not null)
+                    {
+                        <DraftGuard TDraft="TDraft" StorageKey="@DraftKey" Restore="RefreshFields" />
+                    }
+                </FormContent>
+                <Fields Context="model">
+                    @if (Fields is null)
+                    {
+                        <AutoFields @key="_generation" Model="model" />
+                    }
+                    else
+                    {
+                        @Fields(model)
+                    }
+                </Fields>
+            </CraftCrudEditor>
         </CraftPanel>
     }
-    <CraftGrid TEntity="TEntity" Title="@Title" ItemsProvider="Provider" ItemKey="ItemKey"
-               InitialPageSize="10" NoRecordsMessage="@EmptyMessage">
-        @Columns
-    </CraftGrid>
+    else if (_viewed is not null && Details is not null)
+    {
+        <EntityDetails TEntity="TEntity" Item="_viewed" Title="@DetailsTitle" Edit="EditCallback"
+                       Close="CloseDetails" ChildContent="Details" />
+    }
+    else
+    {
+        <ApplicationActions Label="@Title" Actions="Actions" />
+        @if (Lookup is not null)
+        {
+            <EntityLookup TEntity="TEntity" Search="Lookup" Display="LookupLabel" Selected="ShowDetails" Label="@($"Find in {Title}")" />
+        }
+        @if (_pending is not null)
+        {
+            <ConfirmAction Prompt="@($"{BatchLabel} ({_pending.Count})?")" Confirm="ApplyAsync"
+                           ConfirmLabel="@($"Confirm {BatchLabel}")" Cancel="() => _pending = null" />
+        }
+        @if (ViewScope is null)
+        {
+            @Grid(null)
+        }
+        else
+        {
+            <GridViews Scope="@ViewScope" @key="ViewScope">
+                @Grid(context)
+            </GridViews>
+        }
+    }
 </CraftStack>
 
 @code {
@@ -24,7 +66,16 @@
     [Parameter, EditorRequired] public GridProvider<TEntity> Provider { get; set; } = default!;
     [Parameter, EditorRequired] public Func<TEntity, object> ItemKey { get; set; } = default!;
     [Parameter, EditorRequired] public RenderFragment Columns { get; set; } = default!;
-    [Parameter, EditorRequired] public RenderFragment<TDraft> Fields { get; set; } = default!;
+    [Parameter] public RenderFragment<TDraft>? Fields { get; set; }
+    [Parameter] public string? DraftKey { get; set; }
+    [Parameter] public string? ViewScope { get; set; }
+    [Parameter] public RenderFragment<TEntity>? Details { get; set; }
+    [Parameter] public string DetailsTitle { get; set; } = "Details";
+    [Parameter] public EventCallback<TEntity> Edit { get; set; }
+    [Parameter] public Func<string, CancellationToken, Task<IReadOnlyList<TEntity>>>? Lookup { get; set; }
+    [Parameter] public Func<TEntity, string> LookupLabel { get; set; } = item => item.ToString() ?? "";
+    [Parameter] public EventCallback<IReadOnlyCollection<object>> Batch { get; set; }
+    [Parameter] public string BatchLabel { get; set; } = "Apply to selected";
     [Parameter, EditorRequired] public EventCallback<TDraft> Save { get; set; }
     [Parameter, EditorRequired] public EventCallback Cancel { get; set; }
     [Parameter] public EventCallback<TDraft> Delete { get; set; }
@@ -33,4 +84,66 @@
     [Parameter] public string EmptyMessage { get; set; } = "No matching records.";
     [Parameter] public TDraft? Draft { get; set; }
     [Parameter] public IReadOnlyList<ApplicationAction> Actions { get; set; } = [];
+
+    private int _generation;
+    private TEntity? _viewed;
+    private IReadOnlyCollection<object>? _pending;
+
+    protected override void OnParametersSet()
+    {
+        if (Lookup is not null && Details is null)
+            throw new InvalidOperationException("Supply a details template for lookup results.");
+
+        if (Draft is not null)
+        {
+            _pending = null;
+            _viewed = null;
+        }
+    }
+
+    private RenderFragment Grid(string? key) => @<CraftGrid @key="key" TEntity="TEntity" Title="@Title"
+        ItemsProvider="Provider" ItemKey="ItemKey" InitialPageSize="10" NoRecordsMessage="@EmptyMessage"
+        PreferenceKey="@key" AllowColumnChooser="@(key is not null)" AllowColumnLayout="@(key is not null)"
+        AllowView="@(Details is not null)" OnView="ShowDetails" Selectable="Batch.HasDelegate"
+        OnBatch="BatchCallback" BatchLabel="@BatchLabel">@Columns</CraftGrid>;
+
+    private EventCallback<IReadOnlyCollection<object>> BatchCallback => Batch.HasDelegate
+        ? EventCallback.Factory.Create<IReadOnlyCollection<object>>(this, keys => _pending = keys.ToArray())
+        : default;
+
+    private EventCallback<TEntity> EditCallback => Edit.HasDelegate
+        ? EventCallback.Factory.Create<TEntity>(this, EditAsync) : default;
+
+    private async Task EditAsync(TEntity item)
+    {
+        CloseDetails();
+        await Edit.InvokeAsync(item);
+    }
+
+    private void ShowDetails(TEntity item)
+    {
+        _pending = null;
+        _viewed = item;
+    }
+
+    private void CloseDetails() => _viewed = null;
+
+    private async Task ApplyAsync()
+    {
+        if (_pending is not { Count: > 0 } keys)
+            return;
+
+        _pending = null;
+        await Batch.InvokeAsync(keys);
+    }
+
+    private void RefreshFields(TDraft model) => _generation++;
+
+    private async Task CancelAsync()
+    {
+        if (DraftKey is not null)
+            await Edits.DiscardAsync();
+
+        await Cancel.InvokeAsync();
+    }
 }

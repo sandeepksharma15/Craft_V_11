@@ -80,3 +80,15 @@ To add a module, declare its capability and assign it to the appropriate roles. 
 4. Configure Workspace:Language and Workspace:Translations for shell labels. Try the Arabic button in the preview. Localize module fields separately. ApplicationBoundary isolates failed pages and offers retry without exposing exception details.
 
 The palette searches the newest 25 orders by number, subject or team. Use the grid for all orders. The authenticated query applies ownership and scope before filtering, counting, sorting and paging in SQLite. SQLite's built-in lower function only folds ASCII by default. Choose an appropriate collation or full-text index for multilingual search.
+
+## Milestone 20 · Work-order productivity
+
+Run the showcase at `/shell` or generate an Identity or Aspire starter for the durable version. [OrderBook](../Samples/Craft.CSS.Showcase/Shell/OrderBook.razor) composes the [application controls](../Source/UI/Craft.Blazor.Application/README.md#productivity-features). The anonymous preview resets its records on reload. Use fictional data.
+
+1. Press Alt+Shift+D outside an input. The registered command is also in the command palette.
+2. Create an order. Leave before saving, return to the editor in this tab and restore the draft. Review generated field rules on [OrderDraft](../Samples/Craft.CSS.Showcase/Shell/WorkOrders.cs).
+3. Find an order by subject or team, inspect its details and edit it. The authenticated lookup runs on the authorized SQLite query.
+4. Add a named view, adjust the columns under View settings and save. The view is local to the browser.
+5. Select orders and confirm completion. The [authenticated store](../Templates/Accounts/Data/WorkspaceStore.cs) uses one parameterized update matching account, deployment scope, order numbers and revisions. A count mismatch rolls back all changes. The inbox summary commits with the update.
+
+[Browser verification](../Templates/verify_shell.py) uses two tabs to create a revision conflict, verifies rollback and retries with current data.

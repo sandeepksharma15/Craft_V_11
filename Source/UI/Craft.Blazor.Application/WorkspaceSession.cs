@@ -9,6 +9,8 @@ public sealed record WorkspaceLink(string Section, long Id, string Label, string
 public sealed record WorkspaceSnapshot(WorkspaceSettings Settings, Appearance Appearance, InboxItem[] Inbox,
     IReadOnlyCollection<string> Permissions)
 {
+    public string? PreferenceScope { get; init; }
+
     public WorkspaceMetric[] Metrics { get; init; } = [];
 
     public WorkspaceLink[] Links { get; init; } = [];

@@ -1,5 +1,8 @@
 @namespace Craft.Blazor.Application
 @inject WorkspaceSession Store
+@inject WorkspaceEdits Edits
+@inject Microsoft.JSInterop.IJSRuntime JS
+@using Microsoft.JSInterop
 @inject WorkspaceMenu Menu
 @inject NavigationManager Location
 @implements IDisposable
@@ -36,10 +39,15 @@ else
                 <strong>@_data.Settings.Name</strong>
                 <CraftCommandPalette Commands="_commands" Label='@Text["Search and commands"]' Shortcut="Control+k Meta+k"
                                      SearchLabel='@Text["Find a page, record or action"]' />
-                <button type="button" @onclick='() => Open("inbox")'>@Text["Inbox"] (@Unread)</button>
+                <button type="button" @onclick='() => OpenAsync("inbox")'>@Text["Inbox"] (@Unread)</button>
                 @if (Demo)
                 {
                     <button type="button" @onclick="ToggleLanguage">@(Text.Direction == "rtl" ? "English" : "العربية")</button>
+                }
+                @foreach (WorkspaceCommand command in Menu.Commands(_data))
+                {
+                    <button type="button" disabled="@_busy" aria-keyshortcuts="@command.Shortcut"
+                            @onclick="() => RunAsync(command)">@Text[command.Title] <kbd>@command.Shortcut</kbd></button>
                 }
                 @HeaderActions
             </header>
@@ -53,7 +61,7 @@ else
                             @foreach (Destination item in group)
                             {
                                 <button type="button" aria-current="@(item.Section == _section ? "page" : null)"
-                                        @onclick="() => Open(item.Section)">@item.Title</button>
+                                        @onclick="() => OpenAsync(item.Section)">@item.Title</button>
                             }
                         </details>
                     }
@@ -61,7 +69,7 @@ else
                 </nav>
                 <main id="wb-main" tabindex="-1">
                     <nav class="wb-path" aria-label='@Text["Breadcrumb"]'>
-                        <button type="button" @onclick='() => Open("overview")'>@Text["Workspace"]</button>
+                        <button type="button" @onclick='() => OpenAsync("overview")'>@Text["Workspace"]</button>
                         @if (Current is not null)
                         {
                             <span>@Current.Group</span>
@@ -96,14 +104,14 @@ else
                                         <h2>@Text["Recent work"]</h2>
                                         @foreach (WorkspaceLink link in VisibleLinks.Take(4))
                                         {
-                                            <button type="button" class="wb-row" @onclick='() => Open(link.Section, link.Id)'>
+                                            <button type="button" class="wb-row" @onclick='() => OpenAsync(link.Section, link.Id)'>
                                                 <strong>@link.Label</strong>
                                                 <span>@link.Detail</span>
                                             </button>
                                         }
                                         @foreach (Destination page in _menu.Where(item => item.Component is not null))
                                         {
-                                            <CraftButton OnClick="() => Open(page.Section)">@Text["View"] @(page.Title.ToLower(Text.Culture))</CraftButton>
+                                            <CraftButton OnClick="() => OpenAsync(page.Section)">@Text["View"] @(page.Title.ToLower(Text.Culture))</CraftButton>
                                         }
                                     </CraftPanel>
                                     @Overview

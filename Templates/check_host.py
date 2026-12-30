@@ -58,6 +58,8 @@ def verify_host(app: Path, env, full):
         if get(port, "/health/live", 200)[1] != "Healthy":
             raise RuntimeError("Unexpected liveness response")
         get(port, "/requests", 200)
+        if "View work orders" not in get(port, "/shell", 200)[1]:
+            raise RuntimeError("Workspace preview missing")
         get(port, "/unknown", 404)
 
     if not full:

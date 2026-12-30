@@ -28,7 +28,7 @@ public sealed class AccessDirectory(ApplicationDbContext database, AccessPolicy 
     public async Task<bool> CanAsync(ClaimsPrincipal principal, string permission, CancellationToken token)
         => access.Allows(await RoleAsync(principal, token), permission);
 
-    private async Task<string?> RoleAsync(ClaimsPrincipal principal, CancellationToken token)
+    internal async Task<string?> RoleAsync(ClaimsPrincipal principal, CancellationToken token)
     {
         string? id = principal.FindFirstValue(ClaimTypes.NameIdentifier);
         string? stamp = principal.FindFirstValue(identity.Value.ClaimsIdentity.SecurityStampClaimType);

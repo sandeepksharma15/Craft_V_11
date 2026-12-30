@@ -4,6 +4,7 @@ from contextlib import ExitStack
 import base64
 import hmac
 import html
+import os
 import time
 from http.cookiejar import CookieJar
 import re
@@ -67,6 +68,12 @@ def exercise(port, root, aspire, app, settings):
     require("Administration" in visit("/") and "Access history" in visit("/administration"),
             "Provisioning did not take effect")
 
+    require("Save settings" in visit("/workspace?view=settings"), "Missing administrator settings")
+    if os.getenv("CRAFT_SHELL_BROWSER") == "1":
+        from verify_shell import verify_shell
+        verify_shell(origin, email, password)
+        require("Check exit lights" in visit("/workspace?view=orders"), "Missing saved order")
+
     owner = browser
     browser = build_opener(HTTPCookieProcessor(CookieJar()))
     second = {**credentials, "Input.Email": "reviewer@example.com"}
@@ -76,6 +83,13 @@ def exercise(port, root, aspire, app, settings):
     visit(link.removeprefix(origin))
     post("/Account/Login", "login", **second)
     target = re.search(r"Account ID <code>([^<]+)", visit("/workspace"))[1]
+    require("Save settings" not in visit("/workspace?view=settings"), "Member saw application settings")
+    if os.getenv("CRAFT_SHELL_BROWSER") == "1":
+        member = visit("/workspace?view=orders")
+        require("Field services" in member and "New work orders are paused" in member, "Shared settings missing")
+        require("Check exit lights" not in member and "Check exit lights" not in visit("/workspace?view=inbox"),
+                "Another account saw a private order or notification")
+        require('data-craft-theme="dark"' not in member, "Appearance crossed accounts")
     reviewer = browser
     browser = owner
     admin = "/administration"
@@ -132,6 +146,7 @@ def exercise(port, root, aspire, app, settings):
         require("access is unavailable" in visit("/workspace"), "Unassigned tenant allowed access")
         subprocess.run(["dotnet", app.name, "--provision", target, "auditor"],
                        env=tenant, cwd=root, check=True, timeout=30)
+        require("Field services" not in visit("/workspace?view=orders"), "Workspace settings crossed scopes")
         history = visit("/administration")
         require("tenant:east" in history and operator not in history and "Access history" in history,
                 "Cross-scope audit data")

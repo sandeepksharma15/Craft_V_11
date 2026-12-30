@@ -53,3 +53,19 @@ Administration uses static rendering, server-side authorization policies and ant
 The [Aspire solution](../Templates/Aspire/README.md) separates UI and API trust. The UI issues short-lived, audience-specific access tokens after a fresh permission check. The API validates these independently. The sample catalog is shared reference data. Tenant-specific data still needs server-enforced row or database isolation.
 
 [Account checks](../Templates/verify_accounts.py) publish both starters, exercise registration, confirmation, login, antiforgery, session revocation, authenticator enrollment, recovery and logout, and check deployment configuration. They verify delegated access, stale writes, suspension, cross-scope isolation and authenticated API calls. For browser acceptance, test a passkey over HTTPS, reset a password via the development pickup directory and verify revocation from a second browser.
+
+## Milestone 18 · Enterprise shell
+
+Run the showcase and open [the shell](../Samples/Craft.CSS.Showcase/Shell/WorkspaceShell.razor) at `/shell`. The same source is packaged into all five starters. Dashboard, Portal and Focus add a preview alongside their original layouts. Identity and Aspire use the shell as `/workspace`. Static Identity and administration routes retain their HTTP form and antiforgery behavior.
+
+| Concern | Extension point |
+| --- | --- |
+| Navigation and search | [WorkspaceMenu](../Samples/Craft.CSS.Showcase/Shell/WorkspaceMenu.cs) filters destinations first. Configuration can then title, group and order them. The sidebar and palette use the same results. |
+| Responsive layout | [Workspace CSS](../Samples/Craft.CSS.Showcase/wwwroot/workspace.css) uses a named container. At widths below 52rem, the menu starts closed and the grid adapts to the available space. |
+| Business screens | [OrderBook](../Samples/Craft.CSS.Showcase/Shell/OrderBook.razor) combines an EditForm and CraftGrid. [WorkspaceSettingsForm](../Samples/Craft.CSS.Showcase/Shell/WorkspaceSettingsForm.razor) is a reusable editor with an explicit save callback. |
+| Data and authorization | [WorkspaceStore](../Templates/Accounts/Data/WorkspaceStore.cs) uses fresh service scopes for reads and writes. It resolves the account from server authentication and the scope from trusted deployment settings. |
+| Persistence | [WorkspaceTables](../Templates/Accounts/Data/Migrations/WorkspaceTables.cs) adds personal orders, inbox and preferences plus shared settings. Order changes and inbox entries commit together. The preview uses [DemoWorkspace](../Samples/Craft.CSS.Showcase/Shell/DemoWorkspace.cs). |
+
+To add a module, declare its capability and assign it to the appropriate roles. Check that capability on server reads and writes. Add a destination, a view and optional palette keywords. Verify the direct URL and command list with a user lacking permission. Preserve account and scope predicates on queries and optimistic concurrency on edits.
+
+[Browser checks](../Templates/verify_shell.py) exercise packaged apps through login, navigation, creation, editing, completion, inbox, persisted appearance, configuration and mobile layout. [Host checks](../Templates/verify_accounts.py) also verify the second account sees shared settings without private records and that a second tenant has independent settings.

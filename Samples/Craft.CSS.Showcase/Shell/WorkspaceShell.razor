@@ -1,0 +1,142 @@
+@namespace CraftWorkspace
+@inject IWorkspaceStore Store
+@inject NavigationManager Location
+@implements IDisposable
+
+@if (_data is null)
+{
+    <main>
+        <h1>Workspace</h1>
+        @if (_loaded)
+        {
+            <p role="alert">@(_error ?? "Workspace access is unavailable. Contact your administrator.")</p>
+            @Account
+        }
+        else
+        {
+            <p role="status">Loading workspace…</p>
+        }
+    </main>
+}
+else
+{
+    <PageTitle>@Title · @_data.Settings.Name</PageTitle>
+    <CraftScope Class="workbench" Theme="@(_data.Appearance.Dark ? CraftTheme.Dark : CraftTheme.Light)"
+                Density="@(_data.Appearance.Compact ? CraftDensity.Compact : CraftDensity.Normal)"
+                data-ready="@(RendererInfo.IsInteractive ? "true" : "false")">
+        <CraftShortcutScope Global>
+            <header class="wb-bar">
+                <a class="craft-skip" href="@(Location.Uri.Split('#')[0] + "#wb-main")">Skip to content</a>
+                <button type="button" class="wb-wide" aria-expanded="@(!_collapsed ? "true" : "false")"
+                        aria-controls="wb-nav" @onclick="() => _collapsed = !_collapsed">☰ Menu</button>
+                <button type="button" class="wb-small" aria-expanded="@(_mobileOpen ? "true" : "false")"
+                        aria-controls="wb-nav" @onclick="() => _mobileOpen = !_mobileOpen">☰ Menu</button>
+                <strong>@_data.Settings.Name</strong>
+                <CraftCommandPalette Commands="_commands" Label="Search and commands" Shortcut="Control+k Meta+k"
+                                     SearchLabel="Find a page, work order or action" />
+                <button type="button" @onclick='() => Open("inbox")'>Inbox (@Unread)</button>
+                @HeaderActions
+            </header>
+            <div class="wb-body">
+                <nav aria-label="Workspace" id="wb-nav" data-wide="@(!_collapsed ? "open" : "closed")"
+                     data-small="@(_mobileOpen ? "open" : "closed")">
+                    @foreach (var group in _menu.GroupBy(item => item.Group))
+                    {
+                        <details open>
+                            <summary>@group.Key</summary>
+                            @foreach (Destination item in group)
+                            {
+                                <button type="button" aria-current="@(item.Section == _section ? "page" : null)"
+                                        @onclick="() => Open(item.Section)">@item.Title</button>
+                            }
+                        </details>
+                    }
+                    <small>Ctrl / ⌘ + K to search</small>
+                </nav>
+                <main id="wb-main" tabindex="-1">
+                    <nav class="wb-path" aria-label="Breadcrumb">
+                        <button type="button" @onclick='() => Open("overview")'>Workspace</button>
+                        @if (Current is not null)
+                        {
+                            <span>@Current.Group</span>
+                        }
+                        <span aria-current="page">@Title</span>
+                    </nav>
+                    <CraftPage Title="@Title">
+                        <Actions>
+                            <CraftButton Secondary OnClick="RefreshAsync" Disabled="_busy">Refresh</CraftButton>
+                        </Actions>
+                        <ChildContent>
+                            <span role="status">@_notice</span>
+                            @if (_error is not null)
+                            {
+                                <p role="alert">@_error</p>
+                            }
+                            @if (!string.IsNullOrWhiteSpace(_data.Settings.Announcement))
+                            {
+                                <aside class="wb-banner">@_data.Settings.Announcement</aside>
+                            }
+                            @switch (Current?.Section)
+                            {
+                                case "overview":
+                                    <CraftDashboard>
+                                        <CraftMetric Label="Open orders" Value="@_data.Orders.Count(x => !x.Completed).ToString()" />
+                                        <CraftMetric Label="Completed" Value="@_data.Orders.Count(x => x.Completed).ToString()" />
+                                        <CraftMetric Label="Unread notifications" Value="@Unread.ToString()" />
+                                    </CraftDashboard>
+                                    <CraftPanel>
+                                        <h2>Recent work</h2>
+                                        @foreach (WorkOrder order in _data.Orders.Take(4))
+                                        {
+                                            <button type="button" class="wb-row" @onclick='() => Open("orders", order.Number)'>
+                                                <strong>#@order.Number · @order.Subject</strong>
+                                                <span>@order.Team · @(order.Completed ? "Complete" : "Open")</span>
+                                            </button>
+                                        }
+                                        <CraftButton OnClick='() => Open("orders")'>View work orders</CraftButton>
+                                    </CraftPanel>
+                                    @Overview
+                                    @Account
+                                    break;
+                                case "orders":
+                                    <OrderBook Data="_data" Save="SaveAsync" @key="(_data, _selected)"
+                                               Selected="_data.Orders.FirstOrDefault(item => item.Number == _selected)" />
+                                    break;
+                                case "inbox":
+                                    <CraftCluster>
+                                        <CraftButton Disabled="@(Unread == 0 || _busy)" OnClick="ReadAsync">Mark all as read</CraftButton>
+                                    </CraftCluster>
+                                    @if (_data.Inbox.Length == 0)
+                                    {
+                                        <p>Order updates will appear here.</p>
+                                    }
+                                    @foreach (InboxItem item in _data.Inbox)
+                                    {
+                                        <CraftPanel><strong>@(item.Seen ? "Read" : "New")</strong> · @item.Message</CraftPanel>
+                                    }
+                                    break;
+                                case "preferences":
+                                    <CraftPanel>
+                                        <CraftStack>
+                                            <CraftSwitch Label="Dark theme" Value="_data.Appearance.Dark" ValueChanged="SetDarkAsync" />
+                                            <CraftSwitch Label="Compact layout" Value="_data.Appearance.Compact" ValueChanged="SetCompactAsync" />
+                                            <p>@(Demo ? "These choices last for this preview." : "Changes are saved to your account.")</p>
+                                        </CraftStack>
+                                    </CraftPanel>
+                                    break;
+                                case "settings":
+                                    <CraftPanel>
+                                        <WorkspaceSettingsForm @key="_data.Settings.Revision" Settings="_data.Settings" Save="SaveAsync" />
+                                    </CraftPanel>
+                                    break;
+                                default:
+                                    <p role="alert">This page is unavailable.</p>
+                                    break;
+                            }
+                        </ChildContent>
+                    </CraftPage>
+                </main>
+            </div>
+        </CraftShortcutScope>
+    </CraftScope>
+}

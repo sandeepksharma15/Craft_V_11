@@ -19,5 +19,6 @@ internal static class ApplicationServices
         services.AddRazorComponents().AddInteractiveServerComponents();
         services.AddScoped<CraftNotificationService>();
         services.AddScoped<RequestBoard>();
+        services.AddScoped<CraftWorkspace.IWorkspaceStore, CraftWorkspace.DemoWorkspace>();
     }
 }

@@ -1,0 +1,19 @@
+@namespace CraftWorkspace
+
+<WorkspaceShell Demo>
+    <HeaderActions>
+        <a href="@ReturnUrl" data-enhance-nav="false">Exit preview</a>
+    </HeaderActions>
+    <Overview>
+        <CraftPanel>
+            <h2>Try the workspace</h2>
+            <p>Create a work order, find it with Ctrl or ⌘ + K, then check your inbox.
+                Change the workspace name or pause intake under Application settings.</p>
+            <p>This preview uses temporary data. The Identity and Aspire starters store changes in SQLite and check permissions on the server.</p>
+        </CraftPanel>
+    </Overview>
+</WorkspaceShell>
+
+@code {
+    [Parameter] public string ReturnUrl { get; set; } = "/";
+}

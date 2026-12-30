@@ -1,0 +1,87 @@
+@namespace CraftWorkspace
+
+<CraftStack>
+    @if (Data.Settings.Intake)
+    {
+        <CraftCluster>
+            <CraftButton OnClick="() => Edit(null)">New work order</CraftButton>
+        </CraftCluster>
+    }
+    else
+    {
+        <p>New work orders are paused. Existing work can still be updated.</p>
+    }
+    @if (_draft is not null)
+    {
+        <CraftPanel>
+            <h2>@(_original is null ? "New work order" : $"Edit #{_original.Number}")</h2>
+            <EditForm Model="_draft" OnValidSubmit="SubmitAsync" @key="_draft">
+                <DataAnnotationsValidator />
+                <CraftStack>
+                    <CraftTextInput Label="Subject" Required @bind-Value="_draft.Subject" />
+                    <label>Team
+                        <select class="craft-input" @bind="_draft.Team">
+                            @foreach (string team in OrderDraft.Teams)
+                            {
+                                <option>@team</option>
+                            }
+                        </select>
+                    </label>
+                    <CraftCluster>
+                        <button class="craft-button" type="submit">Save work order</button>
+                        <CraftButton Secondary OnClick="() => _draft = null">Cancel</CraftButton>
+                    </CraftCluster>
+                </CraftStack>
+            </EditForm>
+        </CraftPanel>
+    }
+    <CraftGrid TEntity="WorkOrder" Title="My work orders" Items="Data.Orders" ItemKey="order => order.Number"
+               InitialPageSize="10" AllowRefresh="false" NoRecordsMessage="No work orders match this view.">
+        <CraftGridColumn PropertyExpression="order => order.Number" Title="Number" Sortable />
+        <CraftGridColumn PropertyExpression="order => order.Subject" Title="Subject" Searchable Sortable CardFieldType="CardFieldType.Title">
+            <Template>
+                <CraftButton Secondary OnClick="() => Edit(context)">@context.Subject</CraftButton>
+            </Template>
+        </CraftGridColumn>
+        <CraftGridColumn PropertyExpression="order => order.Team" Title="Team" Searchable Sortable />
+        <CraftGridColumn PropertyExpression="order => order.Completed" Title="Status" Sortable>
+            <Template>
+                <CraftCluster>
+                    <span>@(context.Completed ? "Complete" : "Open")</span>
+                    <CraftButton Secondary OnClick="() => ToggleAsync(context)"
+                                 aria-label="@($"{(context.Completed ? "Reopen" : "Complete")} order {context.Number}")">
+                        @(context.Completed ? "Reopen" : "Complete")
+                    </CraftButton>
+                </CraftCluster>
+            </Template>
+        </CraftGridColumn>
+    </CraftGrid>
+</CraftStack>
+
+@code {
+    [Parameter, EditorRequired] public WorkspaceSnapshot Data { get; set; } = default!;
+    [Parameter] public WorkOrder? Selected { get; set; }
+    [Parameter, EditorRequired] public EventCallback<WorkspaceChange> Save { get; set; }
+
+    private OrderDraft? _draft;
+    private WorkOrder? _original;
+
+    protected override void OnInitialized()
+    {
+        if (Selected is not null)
+            Edit(Selected);
+    }
+
+    private void Edit(WorkOrder? order)
+    {
+        _original = order;
+        _draft = order is null ? new OrderDraft() : new OrderDraft { Subject = order.Subject, Team = order.Team };
+    }
+
+    private Task SubmitAsync()
+        => Save.InvokeAsync(new SaveOrder(new WorkOrder(_original?.Number ?? 0, _draft!.Subject!.Trim(),
+            _draft.Team, _original?.Completed ?? false, _original?.Revision ?? 0)));
+
+    private Task ToggleAsync(WorkOrder order)
+        => Save.InvokeAsync(new SaveOrder(order with { Completed = !order.Completed }));
+}

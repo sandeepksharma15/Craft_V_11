@@ -23,6 +23,13 @@ LAYOUTS = {
 }
 
 
+def stage_shell(folder, preview):
+    excluded = [] if preview else ["DemoWorkspace.cs", "ShellPreview.razor"]
+    target = folder / "Shell" if preview else folder / "Components/Shell"
+    shutil.copytree(SHOWCASE / "Shell", target, ignore=shutil.ignore_patterns(*excluded))
+    shutil.copyfile(SHOWCASE / "wwwroot/workspace.css", folder / "wwwroot/workspace.css")
+
+
 def stage(folder, kind, feed, version):
     _, primary, shell, port = LAYOUTS[kind]
     focused = kind == "Focus"
@@ -126,6 +133,7 @@ def pack(feed, version, output):
         for kind in LAYOUTS:
             folder = work / "content" / kind
             stage(folder, kind, feed, version)
+            stage_shell(folder, preview=True)
             visual_studio(folder, kind, output)
             cli(folder, kind, LAYOUTS[kind][0])
         source = work / "scaffold"
@@ -133,6 +141,7 @@ def pack(feed, version, output):
         for kind in ("Identity", "Aspire"):
             folder = work / "content" / kind
             stage_accounts(folder, source, feed, version, PACKAGES, kind == "Aspire")
+            stage_shell(folder / "UI" if kind == "Aspire" else folder, preview=False)
             if kind == "Aspire":
                 cli(folder, kind, "Aspire with Blazor Identity, API and shared services", "CraftStarter.slnx")
             else:

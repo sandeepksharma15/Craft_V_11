@@ -1,4 +1,5 @@
+@inject IOptions<ApplicationOptions> Settings
 @page "/new"
 
-<PageTitle>New request · CraftStarter</PageTitle>
+<PageTitle>New request · @Settings.Value.Name</PageTitle>
 <StarterForm />

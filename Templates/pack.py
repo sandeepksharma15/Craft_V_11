@@ -12,7 +12,8 @@ from zipfile import ZipFile, ZIP_DEFLATED
 
 ROOT = Path(__file__).resolve().parents[1]
 SHOWCASE = ROOT / "Samples/Craft.CSS.Showcase"
-PACKAGES = ("Craft.Blazor.CSS", "Craft.Blazor.Components", "Craft.CSS", "Craft.Core", "Craft.Utilities")
+PACKAGES = ("Craft.Blazor.CSS", "Craft.Blazor.Components", "Craft.CSS", "Craft.Core", "Craft.Utilities",
+            "Craft.Configuration", "Craft.AspNetCore", "Craft.Domain", "Craft.Extensions")
 LAYOUTS = {
     "Dashboard": ("Sidebar, team metrics and sortable requests", "#185554", "#113938", 5241),
     "Portal": ("Top navigation and searchable service cards", "#394888", "#222f58", 5242),

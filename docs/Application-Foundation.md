@@ -1,0 +1,43 @@
+# Milestone 15 · Application foundation
+
+## Decision
+
+Keep the composition root in the app. Generate a short, readable Program.cs, a typed application options class and one local service registration extension. A developer can change or remove a feature in the generated project. A consumer who already owns an ASP.NET Core host can use the libraries individually. No central service locator, automatic assembly discovery or mandatory hosting package is needed.
+
+## Evidence from V10
+
+Reviewed [master at d7fffd0](https://github.com/sandeepksharma15/Craft_V_10/tree/d7fffd0), the available dev/stable and Craft_AetherHub tips, and Program.cs paths in master history. The application entry points available for review are the KeySafe console utility and the integration test host. The UI composition example is documentation. These sources do not establish how a separate deployed Blazor business application was configured.
+
+| V10 evidence | V11 decision |
+| --- | --- |
+| [Craft.TestHost](https://github.com/sandeepksharma15/Craft_V_10/blob/d7fffd0/3.%20IntegrationTests/Craft.TestHost/Program.cs) registers controllers, a scoped context and repository, then selects a header tenant strategy and initializes an in-memory store. | Keep the visible order. Test headers and EnsureCreated belong to test fixtures. An authenticated tenant resolver and reviewed migrations belong to a deployed data app. |
+| [Craft.Hosting](https://github.com/sandeepksharma15/Craft_V_10/tree/d7fffd0/1.%20Source/5.%20Web/Craft.Hosting) collects extension methods and references data, jobs, cache, mail, security and UI libraries together. | Preserve a single place to inspect registrations. Each feature keeps its own extension in its own package. The application selects the dependencies. |
+| [UiBuilders](https://github.com/sandeepksharma15/Craft_V_10/tree/d7fffd0/1.%20Source/7.%20UI/Craft.UiBuilders) groups preferences, themes and app status. The hosting helper assumes a server key directory. | Theme and density start from typed settings and change within the circuit. Configure protected key storage per deployment. No fixed filesystem location or vendor UI requirement. |
+| [KeySafe](https://github.com/sandeepksharma15/Craft_V_10/tree/d7fffd0/6.%20Apps/KeySafe) separates command processing from application operations. | Keep host configuration independent of feature state. Secret material stays outside generated files. |
+
+## V11 composition
+
+[QuickstartHost](../Samples/Craft.Quickstart/Hosting/QuickstartHost.cs) demonstrates minimal controllers, local mapping, SQLite and typed clients. [CatalogSession](../Samples/Craft.Catalog/CatalogSession.cs) demonstrates the larger authenticated, tenant-aware stack. Both use test infrastructure. [The interactive client](../Samples/Craft.Catalog.Interactive/Program.cs) is a separate WebAssembly composition root. This milestone targets Interactive Server and leaves the other hosts independent.
+
+| File in a generated app | Ownership |
+| --- | --- |
+| [Program.cs](../Templates/App/Program.cs) | Build the host, declare HTTP middleware in order, map liveness, assets and the interactive root. |
+| [Hosting/ApplicationServices.cs](../Templates/App/Hosting/ApplicationServices.cs) | Use [Craft.Configuration](../Source/Infrastructure/Craft.Configuration/README.md) for strict binding and [Craft.AspNetCore](../Source/Web/Craft.AspNetCore/README.md) for problem details and exception mapping. Register the UI and explicit scoped services. |
+| [Hosting/ApplicationOptions.cs](../Templates/App/Hosting/ApplicationOptions.cs) | Required application name, initial appearance and public HTTPS port. Settings are validated on start. Restart after a deployment configuration change. |
+| [MainLayout.razor](../Templates/App/MainLayout.razor) and UI/StarterFrame.razor | Own the navigation and circuit-local theme. Route content errors have a recovery path that does not display exceptions. |
+| Pages and UI/RequestBoard.cs | The sample list belongs to one circuit. A reload starts a new board. Move real operations into application services with server-side policy checks. |
+
+For additional features, start with a folder per use case under Features, containing a page, request model and application service. Keep Pages for route entry points, UI for shared presentation and Hosting for explicit composition. Introduce a separate assembly only when a dependency boundary or independent consumer requires one.
+
+## Operating contract
+
+- The normal ASP.NET Core configuration order applies. Set Application__Name, Application__Dark, Application__Compact and Application__HttpsPort through environment variables to override appsettings.json. Unknown Application keys and invalid values fail startup. Keep credentials in user secrets locally and a secret provider in production.
+- The development profile binds localhost. In other environments use TLS, HSTS and HTTPS redirection. Configure AllowedHosts and the public HTTPS port for the deployment. Behind a proxy, configure ForwardedHeadersOptions with specific trusted proxies or networks, then run UseForwardedHeaders before HSTS and redirection. Never trust arbitrary forwarding headers.
+- GET /health/live reports process liveness only. Probe it over HTTPS in production. Add a separate readiness policy for real dependencies. Do not expose stack traces or connection details in probes. Preserve the distinction between an HTTP failure and an interactive rendering failure.
+- Keep antiforgery before mapped components. For authenticated apps introduce routing, rate limiting as appropriate, authentication, trusted tenant resolution, authorization, then antiforgery. Enforce access on server operations and endpoints regardless of menu visibility. Use an explicit boundary for request-only operations such as issuing cookies.
+- Interactive Server scopes can last much longer than a request. Never keep an EF context in the layout or use HttpContext as durable circuit identity. Use a context per operation, tenant-aware authorization, bounded queries and concurrency checks. Run reviewed migrations separately from web startup.
+- Plan for WebSockets, circuit affinity, protected shared data protection keys and reconnect behaviour before scaling out. An in-memory demo, a health endpoint and validated options do not establish production readiness. Test backup, recovery, logging redaction, access control and load with the real dependencies.
+
+## Verification and next increment
+
+[Template verification](../Templates/verify.py) generates and publishes all variants, checks the Visual Studio file manifests and exercises startup contracts. [The layout guide](../Samples/Craft.CSS.Showcase/LayoutGuide.razor) teaches the independent SDK-first path. The next increment should demonstrate a complete account flow with native cookie endpoints, protected routes, an authorized operation and an explicit sign-out test before adding administration screens.

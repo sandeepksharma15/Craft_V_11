@@ -2,6 +2,7 @@ using Craft.CSS.Showcase;
 
 WebApplicationBuilder builder = WebApplication.CreateBuilder(args);
 builder.Services.AddScoped<Craft.Blazor.CSS.CraftNotificationService>();
+builder.Services.AddScoped<StarterUI.RequestBoard>();
 builder.Services.AddRazorComponents().AddInteractiveServerComponents();
 WebApplication app = builder.Build();
 app.UseAntiforgery();

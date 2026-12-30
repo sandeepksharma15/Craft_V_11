@@ -1,4 +1,5 @@
+@inject IOptions<ApplicationOptions> Settings
 @page "/"
 
-<PageTitle>@@HOME@@ · CraftStarter</PageTitle>
+<PageTitle>@@HOME@@ · @Settings.Value.Name</PageTitle>
 <@@VIEW@@ />

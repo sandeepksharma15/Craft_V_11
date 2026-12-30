@@ -1,12 +1,19 @@
+@inject IOptions<ApplicationOptions> Settings
 @inherits LayoutComponentBase
 
-<StarterFrame Kind="StarterKind.@@KIND@@" Brand="CraftStarter">
+<StarterFrame Kind="StarterKind.@@KIND@@" Brand="@Settings.Value.Name" InitialDark="Settings.Value.Dark" InitialCompact="Settings.Value.Compact">
     <Navigation>
         <NavLink href="" Match="NavLinkMatch.All">@@HOME@@</NavLink>
 @@NEWLINK@@        <NavLink href="requests">History</NavLink>
     </Navigation>
     <ChildContent>
-        @Body
+        <ErrorBoundary>
+            <ChildContent>@Body</ChildContent>
+            <ErrorContent>
+                <p role="alert">This page could not be displayed.</p>
+                <a href="./" data-enhance-nav="false">Reload the application</a>
+            </ErrorContent>
+        </ErrorBoundary>
         <CraftNotificationHost />
     </ChildContent>
 </StarterFrame>

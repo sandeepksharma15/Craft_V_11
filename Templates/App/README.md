@@ -4,11 +4,17 @@ Run with the .NET 11 SDK using `dotnet run` or press F5 in Visual Studio with AS
 
 ## Make it yours
 
-1. Set the brand and navigation in MainLayout.razor. Edit the colours in wwwroot/brand.css and layout rules in wwwroot/starter.css.
+1. Set the brand and theme defaults in appsettings.json and navigation in MainLayout.razor. Edit the colours in wwwroot/brand.css and layout rules in wwwroot/starter.css.
 2. Start at Pages/Home.razor. Add a Razor component with an @page directive under Pages, then link to it from MainLayout.razor.
 3. Edit UI/StarterForm.razor and UI/StarterList.razor to change the input and grid. UI/RequestBoard.cs holds invented sample records. The board lives in the interactive layout and resets on reload.
-4. Keep CraftPackages under source control while using the bundled preview. It supplies Craft @@VERSION@@ for this project. Other dependencies restore from your configured NuGet sources. To upgrade, replace all five Craft packages together and update the version in the project file. The feed is excluded from publishing.
+4. Keep CraftPackages under source control while using the bundled preview. It supplies Craft @@VERSION@@ for this project. Other dependencies restore from your configured NuGet sources. To upgrade, replace all bundled Craft packages together and update the version in the project file. The feed is excluded from publishing.
 
 ## Before deployment
 
 Add authentication, authorization, persistent storage, server validation and HTTPS appropriate for your hosting environment. The local profile is HTTP on localhost. This starter includes no accounts, secrets, external database or telemetry. Publish with `dotnet publish -c Release`. Interactive Server requires a persistent browser connection. Review LICENSE.txt before distributing Craft.
+
+## Hosting
+
+Program.cs owns middleware and endpoints. Hosting/ApplicationServices.cs registers features explicitly. Override settings with Application__Name, Application__Compact, Application__Dark and Application__HttpsPort. Invalid or unknown Application keys stop startup. Restart after changing settings.
+
+Outside Development, configure TLS, AllowedHosts and the public HTTPS port (443 by default). If TLS ends at a reverse proxy, configure trusted forwarded headers before HTTPS redirection to avoid a redirect loop. Probe /health/live over HTTPS for process liveness. Add a separate readiness check before introducing shared storage. Never store credentials in appsettings.json.

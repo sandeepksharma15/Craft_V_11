@@ -1,6 +1,7 @@
+@inject IOptions<ApplicationOptions> Settings
 @page "/requests"
 
-<PageTitle>History · CraftStarter</PageTitle>
+<PageTitle>History · @Settings.Value.Name</PageTitle>
 <CraftPage Title="Requests">
     <ChildContent>
         <StarterList />

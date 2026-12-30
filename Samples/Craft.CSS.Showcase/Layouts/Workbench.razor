@@ -1,0 +1,32 @@
+@using Craft.Blazor.CSS
+@inherits LayoutComponentBase
+@inject NavigationManager Location
+
+<CraftScope Theme="@(_dark ? CraftTheme.Dark : CraftTheme.Light)" Style="min-block-size:100dvh">
+    <header class="craft-shell__bar">
+        <strong>Fieldwork / Operations</strong>
+        <CraftCluster>
+            <CraftButton Secondary aria-expanded="@(_open ? "true" : "false")"
+                         aria-controls="desk-tools" OnClick="() => _open = !_open">Tools</CraftButton>
+            <CraftButton Secondary OnClick="() => _dark = !_dark">@(_dark ? "Light" : "Dark")</CraftButton>
+        </CraftCluster>
+    </header>
+    <div style="display:flex;flex-wrap:wrap;align-items:start;gap:1rem;padding:1rem">
+        <nav id="desk-tools" aria-label="Sections" hidden="@(!_open)" style="flex:1 1 11rem">
+            <CraftPanel>
+                <CraftStack>
+                    <strong>On this page</strong>
+                    <a href="@(Here + "#overview")">Overview</a>
+                    <a href="@(Here + "#tasks")">Checklist</a>
+                </CraftStack>
+            </CraftPanel>
+        </nav>
+        <main style="flex:5 1 31rem;min-inline-size:0">@Body</main>
+    </div>
+</CraftScope>
+
+@code {
+    private bool _open = true;
+    private bool _dark;
+    private string Here => Location.Uri.Split('#')[0];
+}

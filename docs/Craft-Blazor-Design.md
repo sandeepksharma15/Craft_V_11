@@ -20,6 +20,7 @@ Craft.CSS provides native styles for HTML. Craft.Blazor.CSS supplies reusable Ra
 | 12 | Resource scheduling, recurring appointments, drag and resize, Gantt dependencies | [Crew scheduling](../Samples/Craft.CSS.Showcase/SchedulerDemo.razor) and [scheduling guide](../Source/UI/Craft.Blazor.CSS/README.md#resource-scheduling) |
 | 13 | Everyday inputs, interaction controls, validation, undo and loading feedback | [Everyday controls](../Samples/Craft.CSS.Showcase/EverydayControlsDemo.razor) and [usage guide](../Source/UI/Craft.Blazor.CSS/README.md#everyday-controls) |
 | 14 | Dashboard, portal and focused intake layouts, Visual Studio and CLI templates | [Live gallery](../Samples/Craft.CSS.Showcase/StarterGallery.razor) and [starter kit](../Templates/README.md) |
+| 15 | Application startup, validated configuration, hosting checks and SDK-first layouts | [Foundation](Application-Foundation.md) and [layout guide](../Samples/Craft.CSS.Showcase/LayoutGuide.razor) |
 
 Use the shared base and Craft.Utilities builders for root attributes, classes and styles. Prefer native elements with keyboard behavior. Keep JavaScript scoped to the owning component and dispose its listeners. Use the default Blazor EditContext with an appropriate validator for standalone forms. Required markup communicates intent to the browser. Annotate the model to enforce the same rule during validation.
 
@@ -35,7 +36,7 @@ Container widths govern layout. Cards adapt at 24rem, the grid presents cards be
 dotnet run --project Samples/Craft.CSS.Showcase --urls http://127.0.0.1:5270
 ```
 
-Open /starters to try the three project layouts, /everyday for input controls and form feedback, /scheduler for timed bookings and project dependencies, /planning for the crew calendar and Kanban board, /enterprise for an in-memory schedule, /dashboard for charts and numeric masks, /advanced for team planning, /management for stock and movement logs, /grid for data operations, /forms for validation, /productivity for trip briefings, /navigation for keyboard interactions, /blazor for basic components and /studio.html for live appearance controls. The schedule resets on reload. Production applications must enforce permissions, validate writes on the server and handle storage and concurrency.
+Open /layouts to build from an empty SDK project, /starters to try the three project layouts, /everyday for input controls and form feedback, /scheduler for timed bookings and project dependencies, /planning for the crew calendar and Kanban board, /enterprise for an in-memory schedule, /dashboard for charts and numeric masks, /advanced for team planning, /management for stock and movement logs, /grid for data operations, /forms for validation, /productivity for trip briefings, /navigation for keyboard interactions, /blazor for basic components and /studio.html for live appearance controls. The schedule resets on reload. Production applications must enforce permissions, validate writes on the server and handle storage and concurrency.
 
 With Python Playwright and Chromium installed, run the following against the host. Set CHROMIUM_PATH to use an installed Chromium. Omit the axe argument to run interaction checks alone.
 
@@ -49,6 +50,7 @@ python3 .github/scripts/verify-craft-planning.py http://127.0.0.1:5270 --axe /pa
 python3 .github/scripts/verify-craft-scheduler.py http://127.0.0.1:5270 --axe /path/to/axe.min.js
 python3 .github/scripts/verify-craft-everyday.py http://127.0.0.1:5270 --axe /path/to/axe.min.js
 python3 .github/scripts/verify-craft-starters.py http://127.0.0.1:5270 --axe /path/to/axe.min.js
+python3 .github/scripts/verify-craft-layouts.py http://127.0.0.1:5270 --axe /path/to/axe.min.js
 ```
 
 Follow up with Firefox and WebKit checks, manual screen reader testing and reviewed visual baselines before treating browser coverage as complete.

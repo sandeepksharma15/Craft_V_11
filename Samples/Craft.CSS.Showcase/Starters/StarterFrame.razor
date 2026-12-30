@@ -14,7 +14,7 @@
     <div class="starter-body">
         <nav aria-label="Workspace">@Navigation</nav>
         <main id="starter-main" tabindex="-1">
-            <CascadingValue Value="_board" IsFixed>
+            <CascadingValue Value="Board" IsFixed>
                 @ChildContent
             </CascadingValue>
         </main>
@@ -22,12 +22,20 @@
 </CraftScope>
 
 @code {
-    private readonly RequestBoard _board = new();
     private bool _dark;
     private bool _compact;
 
+    [Inject] private RequestBoard Board { get; set; } = default!;
+    [Parameter] public bool InitialDark { get; set; }
+    [Parameter] public bool InitialCompact { get; set; }
     [Parameter] public StarterKind Kind { get; set; }
     [Parameter] public string Brand { get; set; } = "Fieldwork";
     [Parameter, EditorRequired] public RenderFragment Navigation { get; set; } = default!;
     [Parameter, EditorRequired] public RenderFragment ChildContent { get; set; } = default!;
+
+    protected override void OnInitialized()
+    {
+        _dark = InitialDark;
+        _compact = InitialCompact;
+    }
 }

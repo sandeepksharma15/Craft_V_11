@@ -8,6 +8,8 @@ import tempfile
 import xml.etree.ElementTree as ET
 from zipfile import ZipFile
 
+from check_host import verify_host
+
 
 def require(condition, message):
     if not condition:
@@ -71,6 +73,7 @@ def verify(kit, version):
                          "wwwroot/_content/Craft.Blazor.CSS/feedback.js", "wwwroot/starter.css", "wwwroot/brand.css"):
                 require((published / file).is_file(), f"Missing {file}")
             require(not list(published.rglob("*.nupkg")), "Local package feed leaked into publish output")
+            verify_host(published / (name + ".dll"), env, kind == "Dashboard")
             print(f"{kind} verified", flush=True)
 
 

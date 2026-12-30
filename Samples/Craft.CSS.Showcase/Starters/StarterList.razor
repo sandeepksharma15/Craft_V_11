@@ -1,0 +1,12 @@
+@namespace StarterUI
+
+<CraftGrid TEntity="ServiceRequest" Title="Request history" Items="Board.Items" ItemKey="item => item.Number" InitialPageSize="5">
+    <CraftGridColumn PropertyExpression="item => item.Number" Title="Number" Sortable />
+    <CraftGridColumn PropertyExpression="item => item.Subject" Title="Subject" Sortable Searchable />
+    <CraftGridColumn PropertyExpression="item => item.Team" Title="Team" Sortable Filterable />
+    <CraftGridColumn PropertyExpression="item => item.Status" Title="Status" Sortable Filterable />
+</CraftGrid>
+
+@code {
+    [CascadingParameter] private RequestBoard Board { get; set; } = default!;
+}

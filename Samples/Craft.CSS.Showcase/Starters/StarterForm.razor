@@ -1,0 +1,47 @@
+@namespace StarterUI
+@using System.ComponentModel.DataAnnotations
+
+<CraftPage Title="New request" Description="Send a short description to the team that can help.">
+    <ChildContent>
+        <CraftPanel>
+            <EditForm Model="_draft" OnValidSubmit="Submit" novalidate>
+                <DataAnnotationsValidator />
+                <CraftStack>
+                    <CraftFormFeedback />
+                    <CraftTextInput Label="Subject" Required ShowRequiredIndicator @bind-Value="_draft.Subject"
+                                    CharacterCounter maxlength="100" placeholder="What do you need?" />
+                    <CraftSelect Label="Team" Required ShowRequiredIndicator @bind-Value="_draft.Team">
+                        <option value="">Select a team</option>
+                        <option>Operations</option>
+                        <option>Training</option>
+                        <option>Facilities</option>
+                    </CraftSelect>
+                    <CraftCluster>
+                        <CraftButton type="submit">Create request</CraftButton>
+                        <span role="status">@_message</span>
+                    </CraftCluster>
+                    <p class="craft-caption">Demo data stays in this session and resets on reload.</p>
+                </CraftStack>
+            </EditForm>
+        </CraftPanel>
+    </ChildContent>
+</CraftPage>
+
+@code {
+    private sealed class Draft
+    {
+        [Required, StringLength(100)] public string? Subject { get; set; }
+        [Required] public string? Team { get; set; }
+    }
+
+    [CascadingParameter] private RequestBoard Board { get; set; } = default!;
+    private Draft _draft = new();
+    private string? _message;
+
+    private void Submit()
+    {
+        int number = Board.Add(_draft.Subject!, _draft.Team!);
+        _message = $"Created request #{number}.";
+        _draft = new();
+    }
+}

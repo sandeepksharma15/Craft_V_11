@@ -1,0 +1,36 @@
+@namespace StarterUI
+
+<CraftStack>
+    <div class="starter-banner">
+        <CraftBadge Tone="CraftTone.Success">Service centre</CraftBadge>
+        <CraftHeading Level="1" Display>How can we help?</CraftHeading>
+        <p>Choose New request to contact a team or check the status of an existing request.</p>
+    </div>
+    <CraftSearchInput Label="Find a request" placeholder="Search by subject or team" @bind-Value="_query" />
+    <CraftDashboard>
+        @foreach (ServiceRequest item in Results)
+        {
+            <CraftPanel>
+                <CraftStack>
+                    <CraftCluster>
+                        <CraftBadge Tone="@(item.Status == "Complete" ? CraftTone.Success : CraftTone.Info)">@item.Status</CraftBadge>
+                        <span class="craft-caption">#@item.Number</span>
+                    </CraftCluster>
+                    <CraftHeading>@item.Subject</CraftHeading>
+                    <p>@item.Team</p>
+                </CraftStack>
+            </CraftPanel>
+        }
+    </CraftDashboard>
+    @if (!Results.Any())
+    {
+        <p role="status">No matching requests. Try another search.</p>
+    }
+</CraftStack>
+
+@code {
+    private string? _query;
+    [CascadingParameter] private RequestBoard Board { get; set; } = default!;
+    private IEnumerable<ServiceRequest> Results => Board.Items.Where(item =>
+        $"{item.Subject} {item.Team}".Contains(_query?.Trim() ?? "", StringComparison.OrdinalIgnoreCase));
+}

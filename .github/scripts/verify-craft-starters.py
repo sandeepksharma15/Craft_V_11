@@ -1,0 +1,75 @@
+"""Exercise the gallery and optional published dashboard, portal and focus apps."""
+import argparse
+import os
+from pathlib import Path
+from runpy import run_path
+
+from playwright.sync_api import expect, sync_playwright
+
+audit = run_path(str(Path(__file__).with_name("verify-craft-grid.py")))["audit"]
+layouts = ["Dashboard", "Portal", "Focus"]
+
+
+def check(page, kind, origin, gallery, axe):
+    page.set_viewport_size({"width": 1440, "height": 960})
+    page.goto(origin.rstrip("/") + ("/starters" if gallery else "/"))
+    page.locator(".starter[data-ready=true]").wait_for()
+    page.get_by_role("button", name="Dark theme").click()
+    expect(page.get_by_role("button", name="Light theme")).to_be_visible()
+    if gallery:
+        page.get_by_role("button", name=kind, exact=True).click()
+    expect(page.locator(".starter")).to_have_attribute("data-layout", kind)
+    nav = page.get_by_role("navigation", name="Workspace")
+
+    def navigate(label):
+        nav.get_by_text(label, exact=True).click()
+
+    if kind == "Portal":
+        page.get_by_label("Find a request", exact=True).fill("workshop")
+        expect(page.get_by_text("Replace a radio")).to_have_count(0)
+        expect(page.get_by_text("Plan the spring workshop")).to_be_visible()
+    elif kind == "Dashboard":
+        expect(page.get_by_text("Team overview")).to_be_visible()
+    audit(page, axe, kind + " dark")
+    if kind != "Focus":
+        navigate("New request")
+    page.get_by_role("button", name="Create request").click()
+    subject = page.get_by_role("textbox", name="Subject")
+    expect(subject).to_be_focused()
+    subject.fill("Inspect trail signs")
+    page.get_by_role("combobox", name="Team").select_option(label="Facilities")
+    page.get_by_role("button", name="Create request").click()
+    expect(page.get_by_text("Created request #105.")).to_be_visible()
+    navigate("History")
+    expect(page.get_by_text("Inspect trail signs").first).to_be_visible()
+    page.get_by_role("button", name="Light theme").click()
+    page.get_by_role("button", name="Compact").click()
+    expect(page.locator(".starter")).to_have_attribute("data-craft-density", "compact")
+    page.set_viewport_size({"width": 360, "height": 800})
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    audit(page, axe, kind + " mobile history")
+    if not gallery:
+        response = page.goto(origin + "/unknown-page")
+        assert response.status == 404
+        expect(page.get_by_role("heading", name="Page not found")).to_be_visible()
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("showcase")
+    parser.add_argument("--apps", nargs=3)
+    parser.add_argument("--axe")
+    args = parser.parse_args()
+    with sync_playwright() as playwright:
+        browser = playwright.chromium.launch(executable_path=os.getenv("CHROMIUM_PATH"))
+        page = browser.new_page()
+        page.set_default_timeout(8000)
+        errors = []
+        page.on("pageerror", lambda error: errors.append(str(error)))
+        for index, kind in enumerate(layouts):
+            check(page, kind, args.showcase, True, args.axe)
+            if args.apps:
+                check(page, kind, args.apps[index].rstrip("/"), False, args.axe)
+        assert not errors, errors
+        print("Starter checks passed")
+        browser.close()

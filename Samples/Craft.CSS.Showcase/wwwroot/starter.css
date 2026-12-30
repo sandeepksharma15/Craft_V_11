@@ -1,0 +1,32 @@
+/* Application overrides are scoped to the starter so the Craft bundle stays replaceable. */
+.starter {
+    --craft-color-primary: #185554;
+    --craft-color-shell: #113938;
+    --starter-width: 76rem;
+    min-block-size: 100dvh;
+    container: starter / inline-size;
+}
+.starter[data-layout=Portal] { --craft-color-primary: #394888; --craft-color-shell: #222f58; }
+.starter[data-layout=Focus] { --craft-color-primary: #653b70; --craft-color-shell: #392340; --starter-width: 42rem; }
+.starter-bar, .starter nav { display: flex; align-items: center; flex-wrap: wrap; gap: .6rem; padding: 1rem clamp(1rem, 4cqi, 4rem); }
+.starter-bar { justify-content: space-between; background: var(--craft-color-shell); color: var(--craft-color-on-shell); }
+.starter-bar strong { font-size: 1.25rem; }
+.starter-mark { color: #a1ead7; font-size: 1.5rem; }
+.starter nav { background: var(--craft-color-surface); gap: .25rem; border-block-end: 1px solid var(--craft-color-border); }
+.starter nav :is(a,button) {
+    background: transparent;
+    color: var(--craft-color-text);
+    text-decoration: none;
+    padding: .65rem .9rem;
+    border: 0;
+    border-radius: var(--craft-control-radius);
+    text-align: start;
+}
+.starter nav :is(:hover,[aria-current=page],.active) { background: var(--craft-color-selection); font-weight: 600; }
+.starter main { inline-size: min(100%, var(--starter-width)); min-inline-size: 0; margin-inline: auto; padding: clamp(1rem, 4cqi, 3rem); }
+.starter-banner { background: var(--craft-color-selection); display: grid; justify-items: start; gap: 1rem; padding: clamp(1.5rem, 5cqi, 4rem); border-radius: var(--craft-radius-base); }
+.starter[data-layout=Focus] nav { justify-content: center; }
+@container starter (width >= 60rem) {
+    [data-layout=Dashboard] .starter-body { display: grid; grid-template-columns: 14rem minmax(0, 1fr); }
+    [data-layout=Dashboard] .starter-body nav { flex-direction: column; align-items: stretch; padding: 1rem; min-block-size: calc(100dvh - 5rem); }
+}

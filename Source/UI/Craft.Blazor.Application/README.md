@@ -27,3 +27,38 @@ Use `@layout Craft.Blazor.Application.ApplicationLayout` and render `<WorkspaceS
 - ApplicationBoundary offers retry for rendering failures. Keep server exception handling and structured operational logging in the host.
 
 See [the work-order module](https://github.com/sandeepksharma15/Craft_V_11/tree/master/Samples/Craft.CSS.Showcase/Shell) and [the authenticated store](https://github.com/sandeepksharma15/Craft_V_11/blob/master/Templates/Accounts/Data/WorkspaceStore.cs).
+
+## Productivity features
+
+The [work-order page](https://github.com/sandeepksharma15/Craft_V_11/blob/master/Samples/Craft.CSS.Showcase/Shell/OrderBook.razor) is the reference for all five starters. Use a dedicated writable draft DTO. When CrudPage has no Fields template it uses AutoFields. Only public, writable properties explicitly marked for generation are included. For example, this draft generates a validated textbox and a select.
+
+```csharp
+public sealed class TicketDraft
+{
+    [Display(AutoGenerateField = true, Order = 1), Required, StringLength(100)]
+    public string? Subject { get; set; }
+
+    [Display(AutoGenerateField = true, Order = 2), Required, AllowedValues("Open", "Closed")]
+    public string State { get; set; } = "Open";
+}
+```
+
+The generator supports strings, multiline strings, string choices, bool, int, long, decimal, double, DateOnly and DateTime. Dates and numbers may be nullable. Use a custom Fields template for other types, sensitive input or custom controls. DateTime uses a date input. Generated fields rely on runtime reflection. Preserve the model metadata if trimming. Server validation is still required.
+
+| CrudPage option | Behavior |
+| --- | --- |
+| Details and Edit | Display a record from the grid or lookup. Edit opens a draft. |
+| Lookup and LookupLabel | Search asynchronously after 250 ms. Cancel superseded queries. Return up to ten authorized matches from the host. |
+| Batch and BatchLabel | Take a snapshot of selected keys, then ask for confirmation. Include a concurrency token in each key. Recheck the entire batch in a transaction. |
+| ViewScope | Enable up to ten named browser views including Default. Use a stable opaque account, tenant and grid identifier. Layouts store column keys, widths, ordering, frozen columns, sort and page size. Search text and rows stay out of view storage. |
+| DraftKey | Enable navigation protection and protected session storage in Interactive Server. Use a key unique to the account, tenant, module, record and revision. Reopen the same editor to restore the draft. |
+
+Draft recovery serializes the entire draft, including fields outside AutoFields. Never include credentials, authorization state or sensitive data. Keep revisions and owner IDs on the server. Use a common Data Protection key ring for replicated hosts. One guarded editor can be active per circuit. A successful EditorChange or explicit cancel clears recovery. An interrupted write may leave the previous snapshot. Browser restrictions, lost keys, closing the tab or moving to another revision can prevent recovery.
+
+Register commands in the same module as your pages. The workspace adds permitted commands to the header and palette. Shortcuts ignore editable controls. The host must independently authorize each WorkspaceChange.
+
+```csharp
+app.AddCommand(new WorkspaceCommand("Toggle density", "Alt+Shift+d",
+    data => new SaveAppearance(data.Appearance with { Compact = !data.Appearance.Compact }),
+    "workspace.use", "compact layout"));
+```

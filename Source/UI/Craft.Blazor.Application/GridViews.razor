@@ -1,0 +1,126 @@
+@using Microsoft.JSInterop
+@using System.Text.Json
+@inject IJSRuntime JS
+
+<CraftCluster>
+    <label>Grid view
+        <select class="craft-input" value="@_active" @onchange="ChooseAsync">
+            @foreach (string name in _views)
+            {
+                <option value="@name">@name</option>
+            }
+        </select>
+    </label>
+    <label>New view name
+        <input class="craft-input" maxlength="32" @bind="_name" />
+    </label>
+    <CraftButton Secondary OnClick="AddAsync" Disabled="@(_busy || _views.Count >= 10)">Add view</CraftButton>
+    <CraftButton Secondary OnClick="RemoveAsync" Disabled="@(_busy || _active == Default)">Remove view</CraftButton>
+</CraftCluster>
+<small role="status">@(_message ?? "Use View settings to save columns, sorting and page size in this browser.")</small>
+@ChildContent(PreferenceKey(_active))
+
+@code {
+    [Parameter, EditorRequired] public string Scope { get; set; } = "";
+    [Parameter, EditorRequired] public RenderFragment<string> ChildContent { get; set; } = default!;
+
+    private const string Default = "Default";
+    private readonly List<string> _views = [Default];
+    private string _active = Default;
+    private string _name = "";
+    private string? _message;
+    private bool _busy;
+    private string Index => $"craft.views.v1:{Scope}";
+    private string PreferenceKey(string name) => $"{Scope}:{Uri.EscapeDataString(name)}";
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender)
+            return;
+
+        try
+        {
+            string? json = await JS.InvokeAsync<string?>("localStorage.getItem", Index);
+            if (json is null)
+                return;
+
+            if (json.Length > 4096 || JsonSerializer.Deserialize<string[]>(json) is not { Length: <= 9 } names)
+                throw new JsonException();
+
+            foreach (string name in names)
+            {
+                if (Valid(name))
+                    _views.Add(name);
+            }
+        }
+        catch (Exception error) when (error is JSException or JsonException or OperationCanceledException)
+        {
+            _message = "Saved views unavailable.";
+        }
+
+        StateHasChanged();
+    }
+
+    private bool Valid(string name)
+        => !string.IsNullOrWhiteSpace(name) && name.Length <= 32 && !_views.Contains(name, StringComparer.OrdinalIgnoreCase);
+
+    private Task ChooseAsync(ChangeEventArgs args)
+    {
+        if (!_busy && args.Value is string name && _views.Contains(name))
+        {
+            _active = name;
+            _message = null;
+        }
+
+        return Task.CompletedTask;
+    }
+
+    private Task AddAsync()
+    {
+        string name = _name.Trim();
+        if (_views.Count >= 10 || !Valid(name))
+        {
+            _message = "Choose a unique view name (1–32 characters).";
+            return Task.CompletedTask;
+        }
+
+        return UpdateAsync(name, false);
+    }
+
+    private Task RemoveAsync() => _active == Default ? Task.CompletedTask : UpdateAsync(_active, true);
+
+    private async Task UpdateAsync(string name, bool remove)
+    {
+        if (_busy)
+            return;
+
+        _busy = true;
+        try
+        {
+            List<string> next = [.. _views.Skip(1)];
+            if (remove)
+            {
+                next.Remove(name);
+                await JS.InvokeVoidAsync("localStorage.removeItem", $"craft.grid.v1:{PreferenceKey(name)}");
+            }
+            else
+                next.Add(name);
+
+            await JS.InvokeVoidAsync("localStorage.setItem", Index, JsonSerializer.Serialize(next));
+            _views.Clear();
+            _views.Add(Default);
+            _views.AddRange(next);
+            _active = remove ? Default : name;
+            _name = "";
+            _message = null;
+        }
+        catch (Exception error) when (error is JSException or OperationCanceledException)
+        {
+            _message = "This browser could not update your views.";
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+}

@@ -7,22 +7,33 @@ namespace CraftWorkspace;
 
 public sealed record WorkOrder(long Number, string Subject, string Team, bool Completed, long Revision);
 
-public sealed record SaveOrder(WorkOrder Value) : WorkspaceChange;
+public sealed record SaveOrder(WorkOrder Value) : EditorChange;
 
 public sealed class OrderDraft
 {
     public static IReadOnlyList<string> Teams { get; } = ["Facilities", "Operations", "Technology"];
 
+    [Display(AutoGenerateField = true, Order = 1)]
     [Required, StringLength(100, MinimumLength = 3)]
     public string? Subject { get; set; }
 
+    [Display(AutoGenerateField = true, Order = 2)]
+    [Required, AllowedValues("Facilities", "Operations", "Technology")]
     public string Team { get; set; } = Teams[0];
 
     public static bool Valid(WorkOrder order)
         => order.Subject.Trim().Length is >= 3 and <= 100 && Teams.Contains(order.Team);
 }
 
-public sealed record DeleteOrder(long Number, long Revision) : WorkspaceChange;
+public sealed record DeleteOrder(long Number, long Revision) : EditorChange;
+
+public sealed record OrderKey(long Number, long Revision);
+
+public sealed record CompleteOrders(OrderKey[] Keys) : WorkspaceChange
+{
+    public bool Valid => Keys.Length is > 0 and <= 100 && Keys.All(key => key.Number > 0 && key.Revision > 0)
+        && Keys.Select(key => key.Number).Distinct().Count() == Keys.Length;
+}
 
 public interface IOrderStore : IWorkspaceStore
 {
@@ -33,7 +44,10 @@ public interface IOrderStore : IWorkspaceStore
 public sealed class WorkModule : IApplicationModule
 {
     public void Register(Craft.Blazor.Application.ApplicationBuilder builder)
-        => builder.AddPage<OrderBook>("orders", "Work", "Work orders", "tasks grid", "workspace.use");
+        => builder.AddPage<OrderBook>("orders", "Work", "Work orders", "tasks grid", "workspace.use")
+            .AddCommand(new WorkspaceCommand("Toggle density", "Alt+Shift+d",
+                data => new SaveAppearance(data.Appearance with { Compact = !data.Appearance.Compact }),
+                "workspace.use", "compact layout"));
 
     public static WorkspaceSnapshot Summarize(WorkspaceSnapshot snapshot, IEnumerable<WorkOrder> recent, long open, long total)
         => snapshot with

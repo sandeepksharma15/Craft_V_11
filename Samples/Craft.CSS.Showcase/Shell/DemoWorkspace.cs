@@ -10,7 +10,10 @@ public sealed class DemoWorkspace : IOrderStore
     private WorkspaceSnapshot _state = new(
         new WorkspaceSettings("Fieldwork", "The east entrance is closed for maintenance this week."),
         new Appearance(),
-        [new(2, "Work order #104 created", false), new(1, "Work order #102 completed", false)], ["workspace.use", "workspace.configure"]);
+        [new(2, "Work order #104 created", false), new(1, "Work order #102 completed", false)], ["workspace.use", "workspace.configure"])
+    {
+        PreferenceScope = "preview"
+    };
 
     private long _lastNumber = 104;
     private WorkOrder[] _orders =
@@ -50,6 +53,16 @@ public sealed class DemoWorkspace : IOrderStore
                 {
                     Inbox = _state.Inbox.Select(item => item.Id <= read.Through ? item with { Seen = true } : item).ToArray()
                 };
+                break;
+            case CompleteOrders batch when batch.Valid:
+                if (!batch.Keys.All(key => _orders.Any(item => item.Number == key.Number && item.Revision == key.Revision)))
+                    return Task.FromResult(false);
+
+                HashSet<long> numbers = batch.Keys.Select(key => key.Number).ToHashSet();
+                _orders = _orders.Select(item => numbers.Contains(item.Number)
+                    ? item with { Completed = true, Revision = item.Revision + 1 } : item).ToArray();
+                string message = $"Completed {numbers.Count} selected work orders.";
+                _state = _state with { Inbox = [new(_state.Inbox[0].Id + 1, message, false), .. _state.Inbox] };
                 break;
             case DeleteOrder delete when _orders.Any(item => item.Number == delete.Number && item.Revision == delete.Revision):
                 _orders = _orders.Where(item => item.Number != delete.Number).ToArray();

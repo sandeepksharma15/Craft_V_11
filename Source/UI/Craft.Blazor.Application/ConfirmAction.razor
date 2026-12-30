@@ -1,0 +1,32 @@
+<CraftPanel>
+    <p role="alert">@Prompt</p>
+    <CraftCluster>
+        <CraftButton Disabled="_busy" OnClick="ExecuteAsync">@ConfirmLabel</CraftButton>
+        <CraftButton Secondary Disabled="_busy" OnClick="Cancel">Cancel</CraftButton>
+    </CraftCluster>
+</CraftPanel>
+
+@code {
+    [Parameter, EditorRequired] public string Prompt { get; set; } = "";
+    [Parameter, EditorRequired] public EventCallback Confirm { get; set; }
+    [Parameter, EditorRequired] public EventCallback Cancel { get; set; }
+    [Parameter] public string ConfirmLabel { get; set; } = "Confirm";
+
+    private bool _busy;
+
+    private async Task ExecuteAsync()
+    {
+        if (_busy)
+            return;
+
+        _busy = true;
+        try
+        {
+            await Confirm.InvokeAsync();
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+}

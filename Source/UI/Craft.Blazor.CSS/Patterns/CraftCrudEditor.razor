@@ -6,6 +6,7 @@
 @RenderRoot("div", CssBuilder.Default("craft-editor"), @<text>
     <EditForm EditContext="_context" OnValidSubmit="SubmitAsync" novalidate>
         <DataAnnotationsValidator />
+        @FormContent
         <fieldset class="craft-editor__fields craft-l-stack" disabled="@_busy">
             <legend class="craft-heading">@Title</legend>
             @if (_deleting)
@@ -67,6 +68,7 @@
     private bool _failed;
 
     [Parameter, EditorRequired] public TModel Model { get; set; } = default!;
+    [Parameter] public RenderFragment? FormContent { get; set; }
     [Parameter, EditorRequired] public RenderFragment<TModel> Fields { get; set; } = default!;
     [Parameter] public RenderFragment<TModel>? Review { get; set; }
     [Parameter, EditorRequired] public EventCallback<TModel> OnSave { get; set; }

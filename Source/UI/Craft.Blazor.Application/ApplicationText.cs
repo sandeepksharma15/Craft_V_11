@@ -7,6 +7,7 @@ public sealed class ApplicationText(IConfiguration configuration)
 {
     private static readonly Dictionary<string, string> Arabic = new()
     {
+        ["Toggle density"] = "تبديل الكثافة",
         ["View"] = "عرض", ["Work orders"] = "طلبات العمل", ["Completed"] = "مكتمل", ["Open orders"] = "طلبات مفتوحة",
         ["Workspace"] = "مساحة العمل", ["Work"] = "العمل", ["Overview"] = "نظرة عامة",
         ["Personal"] = "شخصي", ["Management"] = "الإدارة", ["Administration"] = "الإدارة",

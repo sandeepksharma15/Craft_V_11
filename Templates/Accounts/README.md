@@ -59,3 +59,13 @@ To customize the sidebar, edit Workspace.Navigation in appsettings.json. Each en
 Apply the workspace migration with the normal migration command before deployment. Back up first. Account deletion cascades to that account's orders, notifications and preferences. Settings are shared within a scope. The command palette includes the newest 25 work orders. The grid searches subjects and teams, sorts and pages in SQLite. The inbox loads all messages, so set a retention policy for large deployments.
 
 Craft.Blazor.Application provides the workspace layout, menu and editor. Register new modules in Program.cs following Components/Shell/WorkOrders.cs. Set Workspace:Language to ar for Arabic shell navigation. Module labels and validation messages need their own translations.
+
+## Work-order productivity
+
+- Use Alt+Shift+D outside an input or search for Toggle density with Ctrl+K or ⌘+K.
+- Type at least two characters in Find in My work orders. Select a result to view details or edit. The lookup returns up to ten matches.
+- Add a grid view, adjust its columns, order, widths, frozen columns, page size and sorting, then use **View settings → Save view**. Choose it again on your next visit in this browser.
+- Select up to 100 records, choose **Complete selected**, then confirm. If any revision changed, refresh and reselect. The entire batch must succeed.
+- Leave an unfinished edit and reopen the same record and revision in this tab to restore it. Cancel discards it. Drafts use protected session storage. Browser restrictions, expired keys or closing the tab can prevent recovery.
+
+WorkOrders.cs defines the editable fields and allowed teams. OrderBook.razor shows the reusable CrudPage and details template. The authenticated starters enforce ownership, revisions and permissions in WorkspaceStore.cs.

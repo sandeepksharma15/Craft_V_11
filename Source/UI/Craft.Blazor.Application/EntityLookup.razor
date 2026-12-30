@@ -1,0 +1,82 @@
+@typeparam TEntity where TEntity : class
+@implements IDisposable
+
+<CraftStack>
+    <CraftTextInput Label="@Label" Value="@_term" ValueChanged="SearchAsync" DebounceInterval="250" Clearable />
+    <span role="status">@_message</span>
+    @if (_items.Count > 0)
+    {
+        <ul aria-label="@Label">
+            @foreach (TEntity item in _items)
+            {
+                <li><CraftButton Secondary OnClick="() => ChooseAsync(item)">@Display(item)</CraftButton></li>
+            }
+        </ul>
+    }
+</CraftStack>
+
+@code {
+    [Parameter, EditorRequired] public string Label { get; set; } = "";
+    [Parameter, EditorRequired] public Func<string, CancellationToken, Task<IReadOnlyList<TEntity>>> Search { get; set; } = default!;
+    [Parameter, EditorRequired] public Func<TEntity, string> Display { get; set; } = default!;
+    [Parameter, EditorRequired] public EventCallback<TEntity> Selected { get; set; }
+    [Parameter] public int MinimumLength { get; set; } = 2;
+
+    private CancellationTokenSource? _active;
+    private IReadOnlyList<TEntity> _items = [];
+    private string _term = "";
+    private string? _message;
+
+    private async Task SearchAsync(string? value)
+    {
+        _active?.Cancel();
+        _items = [];
+        _term = value ?? "";
+        string query = _term.Trim();
+        _message = null;
+        if (query.Length < MinimumLength || query.Length > 100)
+        {
+            if (query.Length > 0)
+                _message = $"Enter {MinimumLength} to 100 characters.";
+
+            return;
+        }
+
+        using var request = new CancellationTokenSource();
+        _active = request;
+        _message = "Searching…";
+        try
+        {
+            IReadOnlyList<TEntity> matches = await Search(query, request.Token);
+            if (!request.IsCancellationRequested)
+            {
+                _items = matches.Take(10).ToArray();
+                _message = _items.Count == 0 ? "No matches." : $"Showing {_items.Count} results.";
+            }
+        }
+        catch (OperationCanceledException) when (request.IsCancellationRequested)
+        {
+        }
+        catch (Exception)
+        {
+            if (!request.IsCancellationRequested)
+                _message = "Search unavailable. Change the search to retry.";
+        }
+        finally
+        {
+            if (_active == request)
+                _active = null;
+        }
+    }
+
+    private Task ChooseAsync(TEntity item)
+    {
+        _active?.Cancel();
+        _items = [];
+        _term = "";
+        _message = null;
+        return Selected.InvokeAsync(item);
+    }
+
+    public void Dispose() => _active?.Cancel();
+}

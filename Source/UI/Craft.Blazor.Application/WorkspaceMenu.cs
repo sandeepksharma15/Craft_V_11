@@ -7,6 +7,9 @@ namespace Craft.Blazor.Application;
 public sealed record Destination(string Section, string Group, string Title, string Keywords,
     string? Permission = null, Type? Component = null, string? Href = null);
 
+public sealed record WorkspaceCommand(string Title, string Shortcut, Func<WorkspaceSnapshot, WorkspaceChange> Create,
+    string? Permission = null, string Keywords = "");
+
 public interface IApplicationModule
 {
     void Register(ApplicationBuilder builder);
@@ -14,6 +17,35 @@ public interface IApplicationModule
 
 public sealed class ApplicationBuilder
 {
+    private readonly List<WorkspaceCommand> _commands = [];
+
+    public ApplicationBuilder AddCommand(WorkspaceCommand command)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(command.Title);
+        ArgumentNullException.ThrowIfNull(command.Create);
+        ArgumentException.ThrowIfNullOrWhiteSpace(command.Shortcut);
+        string[] parts = command.Shortcut.ToLowerInvariant().Split('+');
+        string[] modifiers = parts[..^1];
+        if (modifiers.Length == 0 || modifiers.Any(key => key is not ("alt" or "control" or "shift" or "meta"))
+            || modifiers.Distinct().Count() != modifiers.Length || parts[^1].Length != 1
+            || !char.IsAsciiLetterOrDigit(parts[^1][0]) || modifiers is ["shift"])
+            throw new ArgumentException("Use a modified letter or digit shortcut.");
+
+        string key = Normalize(command.Shortcut);
+        if (key is "control+k" or "meta+k" || _commands.Any(item => Normalize(item.Shortcut) == key
+            || string.Equals(item.Title, command.Title, StringComparison.OrdinalIgnoreCase)))
+            throw new ArgumentException("Duplicate application command or shortcut.");
+
+        _commands.Add(command);
+        return this;
+    }
+
+    private static string Normalize(string shortcut)
+    {
+        string[] parts = shortcut.ToLowerInvariant().Split('+');
+        return string.Join("+", parts[..^1].Order(StringComparer.Ordinal).Append(parts[^1]));
+    }
+
     private readonly List<Destination> _pages =
     [
         new("overview", "Work", "Overview", "home dashboard"),
@@ -42,7 +74,7 @@ public sealed class ApplicationBuilder
         return Add(new Destination(section, group, title, keywords, permission, Href: href));
     }
 
-    public WorkspaceMenu Build() => new(_pages.ToArray());
+    public WorkspaceMenu Build() => new(_pages.ToArray(), _commands.ToArray());
 
     private ApplicationBuilder Add(Destination page)
     {
@@ -64,7 +96,16 @@ public sealed class WorkspaceMenu
 {
     private readonly Destination[] _pages;
 
-    internal WorkspaceMenu(Destination[] pages) => _pages = pages;
+    private readonly WorkspaceCommand[] _commands;
+
+    internal WorkspaceMenu(Destination[] pages, WorkspaceCommand[] commands)
+    {
+        _pages = pages;
+        _commands = commands;
+    }
+
+    public IEnumerable<WorkspaceCommand> Commands(WorkspaceSnapshot snapshot)
+        => _commands.Where(command => snapshot.Can(command.Permission));
 
     public Destination[] Visible(WorkspaceSnapshot data, IConfiguration configuration, ApplicationText text)
     {
@@ -92,6 +133,8 @@ public static class ApplicationRegistration
         configure?.Invoke(builder);
         services.AddSingleton(builder.Build());
         services.AddScoped<ApplicationText>();
+        services.AddScoped<WorkspaceEdits>();
+        services.AddScoped<Microsoft.AspNetCore.Components.Server.ProtectedBrowserStorage.ProtectedSessionStorage>();
         services.AddScoped<IWorkspaceStore, TStore>();
         services.AddScoped<WorkspaceSession>();
         return services;

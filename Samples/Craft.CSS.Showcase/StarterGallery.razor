@@ -21,6 +21,9 @@
             Switch to العربية to try right-to-left navigation. Reload to reset the preview.</p>
         <p>Register a page in your module, then check its permission on every server request.</p>
         <pre><code>app.AddPage&lt;OrderBook&gt;("orders", "Work", "Work orders", permission: "workspace.use");</code></pre>
+        <p>Opt a draft property into automatic field generation, then omit the Fields template on CrudPage.</p>
+        <pre><code>[Display(AutoGenerateField = true), Required, StringLength(100)]
+public string? Subject { get; set; }</code></pre>
         <a href="https://github.com/sandeepksharma15/Craft_V_11/tree/master/Source/UI/Craft.Blazor.Application">Application library guide</a>
     </details>
     <details>

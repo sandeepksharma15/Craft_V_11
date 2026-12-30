@@ -1,0 +1,144 @@
+@using System.Globalization
+
+<CraftPage Title="Trail planning" Description="Schedule work for one field crew. Select a date to start a new event or select a timeline entry to edit it. Changes reset on reload.">
+    <Actions>
+        <CraftButton Secondary OnClick="() => _width = 55">Reset panel size</CraftButton>
+    </Actions>
+    <ChildContent>
+        <CraftSplitPanel Min="40" Max="60" @bind-Size="_width" Label="Resize calendar and editor">
+            <First>
+                <CraftPanel>
+                    <CraftStack>
+                        <CraftHeading>Field calendar</CraftHeading>
+                        <CraftCalendar Label="Field calendar" Culture="@English" WeekStartsOn="DayOfWeek.Monday"
+                                       Items="_events" Value="_selected" ValueChanged="SelectDay" />
+                        <CraftText Variant="CraftTextVariant.Caption">A dot marks a booked day. Use arrow keys to navigate, Page Up or Page Down to change month and Enter to select.</CraftText>
+                        <CraftText>@SelectedSummary</CraftText>
+                    </CraftStack>
+                </CraftPanel>
+            </First>
+            <Second>
+                <CraftPanel>
+                    <CraftStack>
+                        <CraftScheduleEditor @ref="_editor" CaptureElementReference tabindex="-1" Item="_editing" InitialDate="_selected" BlockedRanges="_events"
+                                             OnSave="Save" OnCancel="Cancel" OnDelete="Delete" />
+                        <CraftText Variant="CraftTextVariant.Caption">Both dates are included. This crew can take one assignment at a time.</CraftText>
+                        <div role="status">@_message</div>
+                    </CraftStack>
+                </CraftPanel>
+            </Second>
+        </CraftSplitPanel>
+        <CraftWidget Title="Work board">
+            <CraftStack>
+                <CraftText>Drag a card or use its status menu. Up to two assignments can be in progress.</CraftText>
+                <CraftKanban TItem="CraftScheduleItem" Items="_events" Columns="_columns" ItemKey="item => item.Id"
+                             ItemText="item => item.Title" ColumnKey="item => _status[item.Id]" OnMove="Move">
+                    <CardTemplate>
+                        <span class="craft-caption">@context.Start.ToString("dd MMM") · @Duration(context)</span>
+                    </CardTemplate>
+                </CraftKanban>
+            </CraftStack>
+        </CraftWidget>
+        <CraftWidget Title="Crew timeline" Collapsible>
+            <CraftTimeline Items="_events" SelectedDate="_selected" OnSelect="Edit">
+                <ItemTemplate>
+                    <CraftBadge>@_columns.Single(column => column.Key == _status[context.Id]).Title</CraftBadge>
+                </ItemTemplate>
+            </CraftTimeline>
+        </CraftWidget>
+    </ChildContent>
+</CraftPage>
+
+@code {
+    private static readonly CultureInfo English = CultureInfo.GetCultureInfo("en-US");
+    private readonly KanbanColumn[] _columns = [new("todo", "Planned"), new("active", "In progress", 2), new("done", "Complete")];
+    private readonly Dictionary<string, string> _status = [];
+    private List<CraftScheduleItem> _events = [];
+    private DateOnly _selected;
+    private CraftScheduleItem? _editing;
+    private string? _message;
+    private int _width = 55;
+
+    private string SelectedSummary => $"{_selected.ToString("D", English)} · {(_events.FirstOrDefault(e => e.Includes(_selected))?.Title ?? "Available")}";
+
+    protected override void OnInitialized()
+    {
+        DateOnly today = DateOnly.FromDateTime(DateTime.Today);
+        DateOnly first = new(today.Year, today.Month, 1);
+        _selected = first.AddDays(14);
+        _events =
+        [
+            new("signs", "Renew trail signs", first.AddDays(2), first.AddDays(3)),
+            new("bridge", "Inspect footbridge", first.AddDays(8), first.AddDays(8)),
+            new("survey", "Survey north ridge", first.AddDays(18), first.AddDays(20)),
+            new("camp", "Prepare campsite", first.AddDays(23), first.AddDays(24))
+        ];
+        _status["signs"] = "done";
+        _status["bridge"] = "active";
+        _status["survey"] = "todo";
+        _status["camp"] = "todo";
+    }
+
+    private static string Duration(CraftScheduleItem item) => item.Days == 1 ? "1 day" : $"{item.Days} days";
+
+    private void SelectDay(DateOnly? date)
+    {
+        if (date.HasValue)
+            _selected = date.Value;
+
+        _message = null;
+        _editing = null;
+    }
+
+    private void Edit(CraftScheduleItem item)
+    {
+        _selected = item.Start;
+        _editing = item;
+        _message = null;
+        _focusEditor = true;
+    }
+
+    private bool _focusEditor;
+    private CraftScheduleEditor? _editor;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (_focusEditor && _editor is not null)
+        {
+            _focusEditor = false;
+            await _editor.Element.FocusAsync();
+        }
+    }
+
+    private void Save(CraftScheduleItem item)
+    {
+        int index = _events.FindIndex(entry => entry.Id == item.Id);
+        if (index >= 0)
+            _events[index] = item;
+        else
+        {
+            _events.Add(item);
+            _status[item.Id] = "todo";
+        }
+
+        _selected = item.Start;
+        _editing = null;
+        _message = $"Saved {item.Title}.";
+    }
+
+    private void Cancel()
+    {
+        _editing = null;
+        _message = "Changes discarded.";
+    }
+
+    private void Delete(CraftScheduleItem item)
+    {
+        _events.Remove(item);
+        _status.Remove(item.Id);
+        _editing = null;
+        _message = $"Removed {item.Title}.";
+    }
+
+    private void Move(KanbanMove<CraftScheduleItem> move) => _status[move.Item.Id] = move.To;
+}

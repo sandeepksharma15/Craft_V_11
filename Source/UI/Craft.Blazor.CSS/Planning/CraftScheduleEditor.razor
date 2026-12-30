@@ -8,7 +8,8 @@
                      OnDelete="@(Item is null || !OnDelete.HasDelegate ? default : EventCallback.Factory.Create<Draft>(this, DeleteAsync))">
         <Fields Context="draft">
             <CraftTextInput Label="@TitleLabel" Required @bind-Value="draft.Title" />
-            <CraftDateRangePicker Label="@RangeLabel" Required @bind-Start="draft.Start" @bind-End="draft.End" />
+            <CraftDateRangePicker Label="@RangeLabel" Required @bind-Start="draft.Start" @bind-Start:after="ClearConflict"
+                                  @bind-End="draft.End" @bind-End:after="ClearConflict" />
             @if (_conflict is not null)
             {
                 <div class="craft-error" role="alert">@ConflictLabel @_conflict.Title</div>
@@ -59,6 +60,8 @@
         _conflict = null;
         _draft = new Draft { Title = Item?.Title, Start = Item?.Start ?? InitialDate, End = Item?.End ?? InitialDate };
     }
+
+    private void ClearConflict() => _conflict = null;
 
     private async Task SaveAsync(Draft draft)
     {

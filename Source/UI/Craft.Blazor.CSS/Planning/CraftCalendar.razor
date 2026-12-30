@@ -35,13 +35,14 @@
                                 string caption = date.ToString("D", Culture);
                                 <button type="button" @key="date" @ref="_buttons[day]" tabindex="@(date == _cursor ? 0 : -1)"
                                         aria-label="@(titles.Length == 0 ? caption : $"{caption} · {string.Join(", ", titles)}")"
+                                        title="@(titles.Length == 0 ? null : string.Join(", ", titles))"
                                         aria-pressed="@(date == _selected ? "true" : "false")"
                                         aria-current="@(date == Today ? "date" : null)"
                                         @onclick="() => SelectAsync(date)">
                                     @day
                                     @if (titles.Length > 0)
                                     {
-                                        <span aria-hidden="true" class="craft-calendar__count">@titles.Length</span>
+                                        <span aria-hidden="true" class="craft-calendar__marker"></span>
                                     }
                                 </button>
                             }
@@ -98,10 +99,13 @@
     [Microsoft.JSInterop.JSInvokable]
     public Task NavigateAsync(int step, bool month)
     {
+        if (step is < -7 or > 7)
+            return Task.CompletedTask;
+
         if (month)
         {
             int index = (_cursor.Year - 1) * 12 + _cursor.Month - 1;
-            if (index + step is < 0 or >= 119988)
+            if (index + step < 0 || index + step >= DateOnly.MaxValue.Year * 12)
                 return Task.CompletedTask;
 
             Shift(step);

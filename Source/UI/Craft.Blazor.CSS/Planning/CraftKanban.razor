@@ -22,8 +22,8 @@
                             <strong>@ItemText(card)</strong>
                             @CardTemplate?.Invoke(card)
                             <select class="craft-input" aria-label="@($"{MoveLabel} {ItemText(card)}")" @ref="_controls[key]"
-                                    disabled="@(_busy || !OnMove.HasDelegate)" value="@lane.Key"
-                                    @onchange="args => MoveAsync(card, args.Value?.ToString())">
+                                    disabled="@(_busy || !OnMove.HasDelegate)" @bind:get="lane.Key"
+                                    @bind:set="(string value) => MoveAsync(card, value)">
                                 @foreach (KanbanColumn option in Columns)
                                 {
                                     <option value="@option.Key" disabled="@(option.Key != lane.Key && !Allowed(card, option))">

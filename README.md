@@ -1,5 +1,7 @@
 # Craft_V_11
 
+[Start a Blazor app with Visual Studio or the .NET CLI](Templates/README.md) · [Preview the layouts](Samples/Craft.CSS.Showcase/StarterGallery.razor)
+
 [Deferred Data, Web and Security integrations](TODO.md)
 
 [Architecture review and proposed V11 direction](docs/Craft-V10-Architecture-Review.md)

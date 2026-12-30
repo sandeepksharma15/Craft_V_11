@@ -1,3 +1,4 @@
+@page "/starters"
 @page "/everyday"
 @page "/scheduler"
 @page "/planning"
@@ -21,6 +22,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>@Heading · Craft.CSS</title>
+    <link rel="stylesheet" href="starter.css" />
     <link rel="icon" href="data:," />
     <link rel="stylesheet" href="_content/Craft.CSS/craft.css" />
     <style>
@@ -38,7 +40,11 @@
     </style>
 </head>
 <body>
-    @if (PathName == "grid")
+    @if (PathName == "starters")
+    {
+        <StarterGallery @rendermode="InteractiveServer" />
+    }
+    else if (PathName == "grid")
     {
         <header class="grid-header"><b>Craft.CSS</b> Component showcase / Data grid · <a href="/enterprise" style="color:white">Workspace</a></header>
         <main class="grid-main"><GridDemo @rendermode="InteractiveServer" /></main>
@@ -56,6 +62,7 @@
     private string PathName => new Uri(Location.Uri).AbsolutePath.Trim('/');
     private string Heading => PathName switch
     {
+        "starters" => "Starter layouts",
         "everyday" => "Everyday controls",
         "scheduler" => "Crew scheduling",
         "planning" => "Trail planning",

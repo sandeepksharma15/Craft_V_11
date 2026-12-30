@@ -1,0 +1,33 @@
+@namespace StarterUI
+@inject NavigationManager Location
+
+<CraftScope Theme="@(_dark ? CraftTheme.Dark : CraftTheme.Light)" Density="@(_compact ? CraftDensity.Compact : CraftDensity.Normal)"
+            Class="starter" data-layout="@Kind" data-ready="@(RendererInfo.IsInteractive ? "true" : "false")">
+    <header class="starter-bar">
+        <a class="craft-skip" href="@(Location.Uri.Split('#')[0] + "#starter-main")">Skip to content</a>
+        <strong><span class="starter-mark" aria-hidden="true">◈</span> @Brand</strong>
+        <CraftCluster>
+            <CraftButton Secondary aria-pressed="@(_compact ? "true" : "false")" OnClick="() => _compact = !_compact">Compact</CraftButton>
+            <CraftButton Secondary OnClick="() => _dark = !_dark">@(_dark ? "Light theme" : "Dark theme")</CraftButton>
+        </CraftCluster>
+    </header>
+    <div class="starter-body">
+        <nav aria-label="Workspace">@Navigation</nav>
+        <main id="starter-main" tabindex="-1">
+            <CascadingValue Value="_board" IsFixed>
+                @ChildContent
+            </CascadingValue>
+        </main>
+    </div>
+</CraftScope>
+
+@code {
+    private readonly RequestBoard _board = new();
+    private bool _dark;
+    private bool _compact;
+
+    [Parameter] public StarterKind Kind { get; set; }
+    [Parameter] public string Brand { get; set; } = "Fieldwork";
+    [Parameter, EditorRequired] public RenderFragment Navigation { get; set; } = default!;
+    [Parameter, EditorRequired] public RenderFragment ChildContent { get; set; } = default!;
+}

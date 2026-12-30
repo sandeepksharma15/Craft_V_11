@@ -1,0 +1,58 @@
+@using StarterUI
+
+<CraftScope role="navigation" aria-label="Template gallery" Theme="CraftTheme.Light" Style="padding:1rem">
+    <CraftCluster>
+        <a href="/enterprise" data-enhance-nav="false">← Showcase</a>
+        <CraftButtonGroup Label="Starter layouts">
+            @foreach (StarterKind kind in Enum.GetValues<StarterKind>())
+            {
+                <CraftButton Secondary="@(_kind != kind)" aria-pressed="@(_kind == kind ? "true" : "false")"
+                             OnClick="() => Select(kind)">@kind</CraftButton>
+            }
+        </CraftButtonGroup>
+        <code>dotnet new craft-@(_kind.ToString().ToLowerInvariant()) -n MyApp</code>
+        <a href="https://github.com/sandeepksharma15/Craft_V_11/tree/master/Templates">Installation guide</a>
+    </CraftCluster>
+</CraftScope>
+<StarterFrame Kind="_kind">
+    <Navigation>
+        @if (_kind != StarterKind.Focus)
+        {
+            @Tab("Home")
+        }
+        @Tab("New request")
+        @Tab("History")
+    </Navigation>
+    <ChildContent>
+        @if (_page == "New request")
+        {
+            <StarterForm />
+        }
+        else if (_page == "History")
+        {
+            <CraftPage Title="Requests"><ChildContent><StarterList /></ChildContent></CraftPage>
+        }
+        else if (_kind == StarterKind.Portal)
+        {
+            <StarterPortal />
+        }
+        else
+        {
+            <StarterDashboard />
+        }
+    </ChildContent>
+</StarterFrame>
+
+@code {
+    private StarterKind _kind;
+    private string _page = "Home";
+
+    private RenderFragment Tab(string name) => @<button type="button" aria-current="@(_page == name ? "page" : null)"
+                                                        @onclick="() => _page = name">@name</button>;
+
+    private void Select(StarterKind kind)
+    {
+        _kind = kind;
+        _page = kind == StarterKind.Focus ? "New request" : "Home";
+    }
+}

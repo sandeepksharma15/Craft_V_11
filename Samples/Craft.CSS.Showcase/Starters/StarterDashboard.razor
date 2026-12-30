@@ -1,0 +1,26 @@
+@namespace StarterUI
+
+<CraftPage Title="Team overview" Description="Track incoming work and see what needs attention.">
+    <ChildContent>
+        <CraftDashboard>
+            <CraftKpi Label="All requests" Value="@Board.Items.Count" />
+            <CraftKpi Label="In progress" Value="@(Board.Items.Count - Completed)" />
+            <CraftKpi Label="Completed" Value="@Completed" />
+        </CraftDashboard>
+        <CraftPanel>
+            <CraftStack>
+                <CraftHeading>Work by team</CraftHeading>
+                @foreach (var team in Board.Items.GroupBy(item => item.Team))
+                {
+                    <CraftProgress Label="@team.Key" Value="@team.Count()" Max="@Board.Items.Count" />
+                }
+            </CraftStack>
+        </CraftPanel>
+        <StarterList />
+    </ChildContent>
+</CraftPage>
+
+@code {
+    [CascadingParameter] private RequestBoard Board { get; set; } = default!;
+    private int Completed => Board.Items.Count(item => item.Status == "Complete");
+}

@@ -1,0 +1,9 @@
+body { margin: 0; }
+
+/* Change the palette here. Keep foreground and background colours paired. */
+.craft.starter[data-layout] {
+    --craft-color-primary: @@PRIMARY@@;
+    --craft-color-on-primary: white;
+    --craft-color-shell: @@SHELL@@;
+    --craft-color-on-shell: white;
+}

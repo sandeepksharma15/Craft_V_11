@@ -909,6 +909,15 @@
 }
 
 @layer craft.components {
+    .craft-adorn { display: flex; align-items: center; gap: .5rem; min-inline-size: 0; }
+    .craft-adorn > :is(.craft-input, .craft-adorn) { flex: 1; min-inline-size: 0; }
+    .craft-input[data-variant=Filled] { background: var(--craft-color-inset); }
+    .craft-input[data-variant=Standard] { border-width: 0 0 1px; border-radius: 0; background: transparent; }
+    .craft-input[data-craft-density=compact] { padding-block: .25rem; min-height: 2rem; }
+    .craft-input[data-craft-density=comfortable] { padding-block: .875rem; }
+}
+
+@layer craft.components {
     .craft-chart {
         display: grid;
         grid-template-columns: minmax(0, 1fr);

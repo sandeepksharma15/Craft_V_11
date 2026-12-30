@@ -13,3 +13,33 @@ Sign in and open **Workspace**. In Profile, enroll a passkey on a supported devi
 - Provide Email__Host, Email__SenderAddress and, if required, Email__UserName and Email__Password through secure deployment configuration. Craft.Emails uses STARTTLS on port 587 by default. Configure Email__Port and Email__Security for your provider. Verify real delivery and monitor failures. Users can request another confirmation if delivery fails.
 - Persist and protect ASP.NET Core Data Protection keys. Isolate each application, review signup policy and account recovery, test backups and configure distributed abuse controls for multi-instance hosting. The built-in account POST limit is per IP per process. Enforce access policies again on sensitive operations.
 - The UI uses static server rendering for Identity forms and Interactive Server elsewhere. Keep antiforgery protection on all new form submissions. The underlying .NET 11 Individual Accounts pages are generated into Components/Account. Review SDK security updates when upgrading.
+
+## Administration
+
+1. Register, confirm your address and sign in. Open **Workspace** and copy the account ID. Verify the intended account with its owner before granting access.
+2. From this UI directory, run the command below in another terminal with the same environment, database and optional Tenant setting. Replace ACCOUNT_ID with the ID you verified. Use the published UI assembly in place of `dotnet run --` for deployment tooling.
+
+```sh
+dotnet run -- --provision ACCOUNT_ID administrator
+```
+
+3. Reload the page. Open **Administration** to find confirmed accounts and review access history. Search for an exact ID or part of an email to narrow the first 50 matches. Searches use form posts to keep personal information out of URLs.
+
+| Role | Access |
+| --- | --- |
+| member | Workspace features and catalog |
+| auditor | Member access plus scoped counts and access history |
+| administrator | Auditor access plus account directory and assignment of non-administrator roles |
+| suspended | Profile and sign-in remain available. Workspace features and administration are denied. |
+
+Role definitions live in Administration/AccessPolicy.cs. New confirmed accounts get member access in application mode. The server checks the current assignment, lockout and security stamp. Previously rendered information may remain visible until refresh. A command can change any confirmed account's role, including an administrator's. Restrict operator access and retain a recovery administrator. Web users cannot change their own role or manage another administrator.
+
+The latest AccessHistory row for a scope and account is the assignment. Do not prune this table or a restriction could be lost. Restrict database write access, back it up and apply a retention policy for identifiers. The dashboard shows 50 recent assignment changes. This history does not record sign-ins, reads or other business events.
+
+## Optional tenant isolation
+
+Set the environment variable `Tenant=east` before starting the app and before running operator commands. Use one host per tenant with a stable lowercase code, dedicated HTTPS hostname and a trusted deployment configuration. The Aspire AppHost passes the setting to both processes. Omit it for application mode.
+
+Identities are global. A tenant starts with no assignments. Provision the first administrator and explicitly enroll each confirmed account using the same command with role `member`. Tenant administrators can manage only enrolled accounts in their own scope. Another tenant needs its own assignment. Keep tenant codes stable and do not reuse retired codes. Do not expose an unscoped host against a tenant directory unless you intend every confirmed account to have application access.
+
+Tenancy here scopes authorization and audit records. For tenant-specific business data, enforce isolation at the data layer as well. The sample service catalog is identical across scopes.

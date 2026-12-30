@@ -1,5 +1,5 @@
 @using Domain
-@inject IHttpClientFactory Clients
+@inject CatalogClient Client
 @implements IDisposable
 
 <h2>Service catalog</h2>
@@ -21,6 +21,8 @@ else
 }
 
 @code {
+    [CascadingParameter] private Task<AuthenticationState> Authentication { get; set; } = default!;
+
     private readonly CancellationTokenSource _lifetime = new();
     private bool _failed;
     [PersistentState] public ServiceOffering[]? Services { get; set; }
@@ -29,10 +31,10 @@ else
     {
         try
         {
-            using HttpClient client = Clients.CreateClient("catalog");
-            Services ??= await client.GetFromJsonAsync<ServiceOffering[]>("api/services", _lifetime.Token) ?? [];
+            AuthenticationState state = await Authentication;
+            Services ??= await Client.ListAsync(state.User, _lifetime.Token);
         }
-        catch (Exception error) when (error is HttpRequestException or OperationCanceledException or System.Text.Json.JsonException)
+        catch (Exception error) when (error is UnauthorizedAccessException or HttpRequestException or OperationCanceledException or System.Text.Json.JsonException)
         {
             _failed = true;
         }

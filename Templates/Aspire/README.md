@@ -14,9 +14,19 @@ Open the dashboard link printed by Aspire. Keep the dashboard token private. Ope
 | --- | --- |
 | AppHost | Local orchestration, dashboard, API readiness and service references |
 | UI | Blazor Server, Craft.CSS, Identity and account storage |
-| Api | Public read-only GET /api/services and /health/live |
+| Api | Authorized GET /api/services and public /health/live |
 | Domain | ServiceOffering and IServiceCatalog with no hosting dependencies |
 | Infrastructure | Sample in-memory catalog implementation. Replace it here to persist business data. |
 | ServiceDefaults | Discovery, health checks, OTLP metrics and traces for both web processes |
 
-The protected workspace reads **public sample data** via the named catalog client. The API receives no browser cookies. To run independently, start Api and set `Services__api__http__0=http://localhost:5245` for UI. Configure trusted internal networking and TLS for deployment. Add audience-validated access tokens and endpoint policies before introducing private resources. Never assume a protected page protects its backend. Publish Api and UI separately. AppHost is for development orchestration.
+## API trust boundary
+
+The Blazor server checks the current account and catalog permission before issuing a one-minute, RS256-signed access token. It sends the token only to the named catalog client. The API checks the public key, issuer, audience, token type, expiry, permission and scope. A token can remain usable for up to 65 seconds including clock tolerance. No browser cookie or signing key is forwarded. The example uses one trusted issuer and one resource server. Use a dedicated authorization server and key rotation for a broader service ecosystem.
+
+AppHost creates an ephemeral key pair for local development. Restarting it replaces the keys. Keep the dashboard and process environment private. See [UI administration](UI/README.md#administration) for operator commands and optional tenant configuration.
+
+## Independent hosting
+
+Publish Api and UI separately. Use a secure secret store to supply a base64-encoded PKCS#8 RSA private key to UI via `Catalog__SigningKey` and the matching base64-encoded DER SubjectPublicKeyInfo to Api via `Catalog__PublicKey`. Use a distinct key pair per deployment and at least 2048 bits. Configure both hosts with the same optional Tenant value. Keep private keys out of the API, source control and logs.
+
+Set `Services__api__https__0` on the production UI to the trusted HTTPS API origin. Expose the API only behind HTTPS and restrict ingress to trusted services. Development uses loopback HTTP with `Services__api__http__0=http://localhost:5245` when running independently. Check /health/live and verify /api/services returns 401 without credentials, then sign in and verify Workspace loads the catalog.

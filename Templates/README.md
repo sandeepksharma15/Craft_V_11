@@ -68,8 +68,19 @@ dotnet run --project AppHost
 Use the private dashboard link in the console and open the UI over HTTPS. The API and UI run as local processes. No Docker setup is required. Register a test account and open the latest HTML message in `UI/App_Data/mail` (standalone uses `App_Data/mail`). Confirm your address, sign in and open Workspace. Try passkeys or two-factor authentication from Profile. Store recovery codes securely.
 
 - AppHost starts the API, waits for its liveness check and supplies its address to the UI. ServiceDefaults configures discovery and optional OTLP metrics and traces.
-- Domain owns the shared service record and interface. Infrastructure supplies sample data. The public API exposes only that catalog. Identity and its SQLite database stay with the UI. Add API-specific authorization before serving private data.
+- Domain owns the shared service record and interface. Infrastructure supplies sample data. The API requires a short-lived signed token scoped to the catalog and deployment. Identity and SQLite stay with the UI. AppHost supplies temporary development keys.
 - For deployment read the generated [account guide](https://github.com/sandeepksharma15/Craft_V_11/blob/master/Templates/Accounts/README.md). Configure trusted hosts, TLS, SMTP, persistent storage, migrations and Data Protection. Never publish development mailbox contents.
+
+### Grant administration access
+
+Open Workspace after confirming your account. Copy its ID, verify the account and run one of the following in the UI directory with the same database and environment.
+
+```sh
+dotnet run -- --provision ACCOUNT_ID administrator
+dotnet run -- --provision ANOTHER_ACCOUNT_ID auditor
+```
+
+Reload and open Administration. See the generated UI README for role assignment, suspension, auditing and optional tenant configuration. The default application scope gives confirmed accounts member access. A configured tenant requires explicit enrollment.
 
 ## Layout customization and scope
 
@@ -88,7 +99,7 @@ python3 Templates/pack.py artifacts/packages 11.0.0-preview.1 artifacts/starters
 python3 Templates/verify.py artifacts/starters 11.0.0-preview.1
 ```
 
-Packing the account pages uses the .NET 11.0.101 Blazor Individual Accounts scaffold. Review changes to its markup and security flows on SDK upgrades. Use a fresh output folder and a unique version for changed packages. The verifier uses an isolated template installation, compares each Visual Studio manifest and file against CLI output, then publishes and starts the generated projects on loopback. Use `python3 Templates/verify_layouts.py` to test the independent SDK layouts. It does not automate the Windows IDE. To exercise the live gallery and all three running apps, use Python Playwright and Chromium:
+Packing the account pages uses the .NET 11.0.101 Blazor Individual Accounts scaffold. Review changes to its markup and security flows on SDK upgrades. The verification script needs OpenSSL for temporary test keys. Use a fresh output folder and a unique version for changed packages. The verifier uses an isolated template installation, compares each Visual Studio manifest and file against CLI output, then publishes and starts the generated projects on loopback. Use `python3 Templates/verify_layouts.py` to test the independent SDK layouts. It does not automate the Windows IDE. To exercise the live gallery and all three running apps, use Python Playwright and Chromium:
 
 ```sh
 python3 .github/scripts/verify-craft-starters.py http://localhost:5270 --apps http://localhost:5241 http://localhost:5242 http://localhost:5243 --axe /path/to/axe.min.js

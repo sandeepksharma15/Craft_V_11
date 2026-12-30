@@ -2,17 +2,33 @@ using System.Threading.RateLimiting;
 using Craft.Blazor.CSS;
 using Craft.Data;
 using Craft.Emails;
-using CraftDesk;
-using CraftDesk.Components;
+using CraftDesk.Administration;
 using CraftDesk.Components.Account;
+using CraftDesk.Components;
 using CraftDesk.Data;
+using CraftDesk;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Components.Authorization;
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 
 WebApplicationBuilder builder = WebApplication.CreateBuilder(args);
 IServiceCollection services = builder.Services;
+var access = new AccessPolicy(builder.Configuration["Tenant"]);
+services.AddSingleton(access);
+services.AddScoped<AccessDirectory>();
+services.AddSingleton<IAuthorizationHandler, CapabilityHandler>();
+services.AddAuthorization(options =>
+{
+    foreach (var permission in access.Catalog.Definitions)
+        options.AddPolicy(permission.Code, policy => policy.RequireAuthenticatedUser()
+            .AddRequirements(new Capability(permission.Code)));
+});
+if (builder.Configuration["Tenant"] is not null)
+    services.PostConfigure<DataProtectionOptions>(options => options.ApplicationDiscriminator += "/" + access.Scope);
+
 @@HOSTING@@
 services.AddHttpsRedirection(options => options.HttpsPort = builder.Configuration.GetValue("HttpsPort", 443));
 services.AddRazorComponents().AddInteractiveServerComponents();
@@ -85,6 +101,17 @@ if (app.Environment.IsDevelopment() || migrate)
         return;
 }
 
+if (args.Contains("--provision"))
+{
+    if (args is not ["--provision", string accountId, string role])
+        throw new InvalidOperationException("Use --provision <confirmed-account-id> <role>.");
+
+    await using AsyncServiceScope scope = app.Services.CreateAsyncScope();
+    AccessDirectory directory = scope.ServiceProvider.GetRequiredService<AccessDirectory>();
+    await directory.ProvisionAsync(accountId, role, app.Lifetime.ApplicationStopping);
+    return;
+}
+
 if (!app.Environment.IsDevelopment())
 {
     app.UseExceptionHandler("/Error", createScopeForErrors: true);
@@ -94,6 +121,9 @@ if (!app.Environment.IsDevelopment())
 
 app.Use(async (context, next) =>
 {
+    if (context.Request.Path.StartsWithSegments("/administration"))
+        context.Response.Headers.CacheControl = "no-store";
+
     context.Response.Headers["Referrer-Policy"] = "strict-origin";
     await next();
 });

@@ -21,7 +21,7 @@ def require(condition, message):
         raise RuntimeError(message)
 
 
-def exercise(port, root, aspire):
+def exercise(port, root, aspire, app, settings):
     origin = f"http://127.0.0.1:{port}"
     browser = build_opener(HTTPCookieProcessor(CookieJar()))
 
@@ -38,7 +38,7 @@ def exercise(port, root, aspire):
         form.update(fields)
         return visit(path, urlencode(form).encode())
 
-    for path in ("/workspace", "/Account/Manage", "/Account/Manage/Sessions"):
+    for path in ("/administration", "/workspace", "/Account/Manage", "/Account/Manage/Sessions"):
         headers, _ = get(port, path, 302)
         require("/Account/Login" in headers["Location"], f"Unprotected route {path}")
     get(port, "/_content/Craft.CSS/craft.css", 200)
@@ -59,6 +59,46 @@ def exercise(port, root, aspire):
     require("Log out" in post("/Account/Login", "login", **credentials), "Login failed")
     workspace = visit("/workspace")
     require("Sessions" in workspace and ("Equipment" in workspace) == aspire, "Wrong workspace or API wiring")
+    require("Administration" not in workspace and "Access denied" in visit("/administration"),
+            "Member was allowed to administer")
+    operator = re.search(r"Account ID <code>([^<]+)", workspace)[1]
+    subprocess.run(["dotnet", app.name, "--provision", operator, "administrator"],
+                   env=settings, cwd=root, check=True, timeout=30)
+    require("Administration" in visit("/") and "Access history" in visit("/administration"),
+            "Provisioning did not take effect")
+
+    owner = browser
+    browser = build_opener(HTTPCookieProcessor(CookieJar()))
+    second = {**credentials, "Input.Email": "reviewer@example.com"}
+    post("/Account/Register", "register", **second, **{"Input.ConfirmPassword": password})
+    invitation, = set((root / "App_Data/mail").glob("*.html")) - {message}
+    link = html.unescape(re.search(r'href="([^"]+)"', invitation.read_text())[1])
+    visit(link.removeprefix(origin))
+    post("/Account/Login", "login", **second)
+    target = re.search(r"Account ID <code>([^<]+)", visit("/workspace"))[1]
+    reviewer = browser
+    browser = owner
+    admin = "/administration"
+    matches = post(admin, "search", Search=second["Input.Email"])
+    require(second["Input.Email"] in matches and email not in matches, "Account search failed")
+    handler = "assign-" + target
+    require("No changes saved" in post(admin, handler, Role="administrator", Revision=0),
+            "Privileged role was delegable")
+    page = post(admin, handler, Role="auditor", Revision=0)
+    require("Access updated" in page and "auditor" in page, "Assignment failed")
+    require("No changes saved" in post(admin, handler, Role="suspended", Revision=0),
+            "Stale form overwrote the assignment")
+    revision = re.search(r'name="Revision" value="(\d+)"', page)[1]
+    browser = reviewer
+    audit = visit(admin)
+    require("Access history" in audit and "Update access" not in audit and email not in audit,
+            "Incorrect auditor permissions")
+    browser = owner
+    require("Access updated" in post(admin, handler, Role="suspended", Revision=revision), "Suspension failed")
+    browser = reviewer
+    require("Access denied" in visit(admin) and "access is unavailable" in visit("/workspace"),
+            "Suspended account retained access")
+    browser = owner
     require("Add a new passkey" in visit("/Account/Manage/Passkeys"), "Passkeys missing")
     try:
         visit("/Account/Manage/Sessions", b"_handler=sessions")
@@ -84,6 +124,24 @@ def exercise(port, root, aspire):
     post("/Account/Logout", None, returnUrl="")
     require("Log in" in visit("/workspace") and "Sessions" not in visit("/workspace"), "Logout failed")
 
+    tenant = dict(settings, Tenant="east")
+    with running(app, tenant) as other:
+        origin = f"http://127.0.0.1:{other}"
+        browser = build_opener(HTTPCookieProcessor(CookieJar()))
+        post("/Account/Login", "login", **second)
+        require("access is unavailable" in visit("/workspace"), "Unassigned tenant allowed access")
+        subprocess.run(["dotnet", app.name, "--provision", target, "auditor"],
+                       env=tenant, cwd=root, check=True, timeout=30)
+        history = visit("/administration")
+        require("tenant:east" in history and operator not in history and "Access history" in history,
+                "Cross-scope audit data")
+        if aspire:
+            require("catalog is unavailable" in visit("/workspace"), "API accepted a different tenant")
+
+    browser = reviewer
+    origin = f"http://127.0.0.1:{port}"
+    require("access is unavailable" in visit("/workspace"), "Tenant role escaped its scope")
+
 
 def verify_accounts(home, dotnet, env, aspire):
     name = "Trail.Suite" if aspire else "Trail.Accounts"
@@ -101,9 +159,15 @@ def verify_accounts(home, dotnet, env, aspire):
         if aspire:
             api = home / "publish" / "api"
             dotnet("publish", str(project / "Api"), "-c", "Release", "-o", str(api))
-            port = hosts.enter_context(running(api / "Api.dll", settings))
+            private = subprocess.check_output(["openssl", "genpkey", "-algorithm", "RSA",
+                                               "-pkeyopt", "rsa_keygen_bits:2048"], stderr=subprocess.DEVNULL)
+            public = subprocess.check_output(["openssl", "pkey", "-pubout", "-outform", "DER"], input=private)
+            api_env = dict(settings, Catalog__PublicKey=base64.b64encode(public).decode())
+            settings["Catalog__SigningKey"] = b"".join(private.splitlines()[1:-1]).decode()
+            port = hosts.enter_context(running(api / "Api.dll", api_env))
+            get(port, "/api/services", 401)
             settings["Services__api__http__0"] = f"http://127.0.0.1:{port}"
-        exercise(hosts.enter_context(running(app, settings)), root, aspire)
+        exercise(hosts.enter_context(running(app, settings)), root, aspire, app, settings)
 
     production = dict(settings, ASPNETCORE_ENVIRONMENT="Production", DOTNET_ENVIRONMENT="Production")
     production["ConnectionStrings__Accounts"] = f"Data Source={root / 'production.db'}"

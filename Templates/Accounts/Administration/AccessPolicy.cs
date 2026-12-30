@@ -1,0 +1,57 @@
+using Craft.Permissions;
+using Microsoft.AspNetCore.Authorization;
+
+namespace CraftDesk.Administration;
+
+public sealed class AccessPolicy
+{
+    public const string ReadCatalog = "catalog.read";
+    public const string ReadAudit = "audit.read";
+    public const string ReadAccounts = "accounts.read";
+    public const string Assign = PermissionCatalog.AssignRoles;
+
+    public string Scope { get; }
+    public string DefaultRole { get; }
+    public PermissionCatalog Catalog { get; }
+
+    public AccessPolicy(string? tenant)
+    {
+        if (tenant is not null && !PermissionCatalog.IsCode(tenant))
+            throw new InvalidOperationException("Tenant must be a stable lowercase code.");
+
+        Scope = tenant is null ? "application" : $"tenant:{tenant}";
+        DefaultRole = tenant is null ? "member" : "unassigned";
+        PermissionScope scope = tenant is null ? PermissionScope.Application : PermissionScope.Tenant;
+        Catalog = new PermissionCatalog(
+            [new(ReadCatalog, "Read catalog"), new(ReadAudit, "View access history"), new(ReadAccounts, "View accounts")],
+            [
+                new("administrator", "Administrator", scope, [ReadCatalog, ReadAudit, ReadAccounts, Assign]),
+                new("auditor", "Auditor", scope, [ReadCatalog, ReadAudit], Delegable: true),
+                new("member", "Member", scope, [ReadCatalog], Delegable: true),
+                new("suspended", "Suspended", scope, [], Delegable: true)
+            ]);
+    }
+
+    public bool Allows(string? role, string permission)
+        => Catalog.Roles.Any(item => item.Code == role && item.Permissions.Contains(permission));
+
+    public bool Delegable(string role)
+        => Catalog.Roles.Any(item => item.Code == role && item.Delegable);
+}
+
+internal sealed record Capability(string Code) : IAuthorizationRequirement;
+
+internal sealed class CapabilityHandler(IServiceScopeFactory scopes) : AuthorizationHandler<Capability>
+{
+    protected override async Task HandleRequirementAsync(AuthorizationHandlerContext context, Capability requirement)
+    {
+        if (context.User.Identity?.IsAuthenticated != true)
+            return;
+
+        // AuthorizeView can run concurrently in a long-lived interactive circuit.
+        await using AsyncServiceScope scope = scopes.CreateAsyncScope();
+        AccessDirectory directory = scope.ServiceProvider.GetRequiredService<AccessDirectory>();
+        if (await directory.CanAsync(context.User, requirement.Code, CancellationToken.None))
+            context.Succeed(requirement);
+    }
+}

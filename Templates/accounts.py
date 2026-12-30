@@ -6,7 +6,7 @@ import shutil
 import subprocess
 
 HERE = Path(__file__).parent
-EXTRA_PACKAGES = ("Craft.Data", "Craft.Emails", "Craft.Identity", "Craft.IdentityEF")
+EXTRA_PACKAGES = ("Craft.Data", "Craft.Emails", "Craft.Identity", "Craft.IdentityEF", "Craft.Permissions")
 
 
 def replace(path, before, after):
@@ -79,15 +79,12 @@ def stage_accounts(folder, source, feed, version, packages, aspire):
             "UI.styles.css" if aspire else "CraftStarter.styles.css")
     tokens = {"VERSION": version, "CATALOG": "", "PROJECTS": "", "HOSTING": "services.AddHealthChecks();"}
     if aspire:
-        tokens.update(CATALOG="<Catalog />",
-                      PROJECTS='    <ProjectReference Include="../Domain/Domain.csproj" />\n'
+        tokens.update(CATALOG="        <Catalog />",
+                      PROJECTS='    <PackageReference Include="Microsoft.IdentityModel.JsonWebTokens" Version="8.23.0" />\n'
+                               '    <ProjectReference Include="../Domain/Domain.csproj" />\n'
                                '    <ProjectReference Include="../ServiceDefaults/ServiceDefaults.csproj" />\n',
                       HOSTING='''builder.AddServiceDefaults();
-services.AddHttpClient("catalog", client =>
-{
-    client.BaseAddress = new Uri("http://api");
-    client.Timeout = TimeSpan.FromSeconds(5);
-});''')
+CatalogClient.Register(builder);''')
     for root, destination in [(HERE / "Accounts", ui), (HERE / "Aspire", folder)]:
         if not aspire and root.name == "Aspire":
             continue

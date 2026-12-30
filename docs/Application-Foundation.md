@@ -38,12 +38,18 @@ For additional features, start with a folder per use case under Features, contai
 - Interactive Server scopes can last much longer than a request. Never keep an EF context in the layout or use HttpContext as durable circuit identity. Use a context per operation, tenant-aware authorization, bounded queries and concurrency checks. Run reviewed migrations separately from web startup.
 - Plan for WebSockets, circuit affinity, protected shared data protection keys and reconnect behaviour before scaling out. An in-memory demo, a health endpoint and validated options do not establish production readiness. Test backup, recovery, logging redaction, access control and load with the real dependencies.
 
-## Verification and Milestone 16
+## Verification and Identity
 
 [Template verification](../Templates/verify.py) generates and publishes all variants, checks the Visual Studio file manifests and exercises startup contracts. [The layout guide](../Samples/Craft.CSS.Showcase/LayoutGuide.razor) teaches the independent SDK-first path. The [Identity and Aspire starters](../Templates/README.md#identity-and-aspire) add the opt-in account workflows.
 
 The authenticated UI uses the .NET 11 Individual Accounts scaffold, a Craft.IdentityEF context and Craft.Emails for production delivery. Static server rendering lets Identity issue and revoke cookies on normal HTTP responses. The workspace uses Interactive Server. Its authorization attribute protects the route. Account operations run on the server with authorization and antiforgery validation. Security stamps are checked every minute for both cookies and connected circuits.
 
-The [Aspire solution](../Templates/Aspire/README.md) keeps the composition root separate from the UI and API. The catalog is deliberately public and read-only. It demonstrates discovery without forwarding user cookies across services. Only the UI references Identity. Keep hosting dependencies out of Domain, implement domain interfaces in Infrastructure, and add explicit API authorization when introducing private data.
+## Milestone 17 · Administration and API authorization
 
-[Account checks](../Templates/verify_accounts.py) exercise both published apps in isolation, including the UI-to-API call, protected routes, confirmation, sign-in, antiforgery, session revocation, authenticator enrollment, recovery, sign-out and missing SMTP configuration. For browser acceptance, enroll and use a passkey over HTTPS, reset a password from the development pickup directory and verify revocation from a second browser after the validation interval.
+Both starters use [Craft.Permissions](../Source/Security/Craft.Permissions/README.md) to define scoped capabilities. The starter uses a small [assignment directory](../Templates/Accounts/Administration/AccessDirectory.cs) on the existing Individual Accounts schema. Craft.Permissions.IdentityEF expects CraftSecurityDbContext and a separate provisioning model. Applications using that stack should keep its evaluator and authorization store authoritative.
+
+Administration uses static rendering, server-side authorization policies and antiforgery-protected forms. Writes recheck the actor inside a SQLite transaction, compare the expected revision and append a single record defining the new state and its audit history. A deployment-only command provisions privileged roles. The [operator guide](../Templates/Accounts/README.md#administration) covers account enrollment, suspension and optional host-per-tenant operation.
+
+The [Aspire solution](../Templates/Aspire/README.md) separates UI and API trust. The UI issues short-lived, audience-specific access tokens after a fresh permission check. The API validates these independently. The sample catalog is shared reference data. Tenant-specific data still needs server-enforced row or database isolation.
+
+[Account checks](../Templates/verify_accounts.py) publish both starters, exercise registration, confirmation, login, antiforgery, session revocation, authenticator enrollment, recovery and logout, and check deployment configuration. They verify delegated access, stale writes, suspension, cross-scope isolation and authenticated API calls. For browser acceptance, test a passkey over HTTPS, reset a password via the development pickup directory and verify revocation from a second browser.

@@ -15,3 +15,11 @@
     .desk .row:has(> .col-lg-3) { display: grid; grid-template-columns: 12rem minmax(0, 1fr); gap: 2rem; }
     .desk .nav { align-items: start; flex-direction: column; }
 }
+.desk .assignment, .desk .access-history li { border-block-start: 1px solid currentColor; padding-block: 1rem; }
+.desk .assignment h3 { margin-block-start: 0; }
+.desk .access-history { padding-inline-start: 1.5rem; }
+.desk .assignment form { max-inline-size: none; align-items: end; }
+@container (min-width: 36rem) {
+    .desk .assignment form { grid-template-columns: 1fr auto; }
+    .desk .assignment label { grid-column: 1 / -1; }
+}

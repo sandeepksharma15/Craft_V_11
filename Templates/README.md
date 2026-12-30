@@ -48,6 +48,10 @@ dotnet new craft-aspire -n TrailSuite
 
 For the first example, run `dotnet run --project TrailDesk`. Open the localhost address in the output. Use `dotnet new list craft-` to check installation. Run `dotnet new uninstall Craft.Templates` before installing another build. Removing templates does not affect existing apps.
 
+## Customize the workspace
+
+All starters reference [Craft.Blazor.Application](../Source/UI/Craft.Blazor.Application/README.md) from their bundled feed. Open /shell in the anonymous starters or /workspace after signing in. WorkOrders.cs shows module registration and typed grid sorting. OrderBook.razor shows validation, permission-aware actions and confirmed deletion. Set Workspace:Language to ar to try right-to-left navigation. Translate individual business pages in the host.
+
 ## Identity and Aspire
 
 The two authenticated templates ship in the CLI package. Generate first, then open TrailAccounts.csproj or TrailSuite.slnx in Visual Studio. Choose **AppHost** as the startup project for the solution. The three classic Visual Studio ZIPs continue to provide the anonymous layouts.

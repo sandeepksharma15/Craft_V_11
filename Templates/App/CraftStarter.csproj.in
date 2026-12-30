@@ -9,6 +9,7 @@
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="Craft.Blazor.CSS" Version="[@@VERSION@@]" />
+    <PackageReference Include="Craft.Blazor.Application" Version="[@@VERSION@@]" />
     <PackageReference Include="Craft.Configuration" Version="[@@VERSION@@]" />
     <PackageReference Include="Craft.AspNetCore" Version="[@@VERSION@@]" />
   </ItemGroup>

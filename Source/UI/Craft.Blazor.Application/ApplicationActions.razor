@@ -1,0 +1,33 @@
+@if (Actions.Any(action => Context.Data.Can(action.Permission)))
+{
+    <CraftToolbar Label="@Text[Label]">
+        @foreach (ApplicationAction action in Actions.Where(action => Context.Data.Can(action.Permission)))
+        {
+            <CraftButton Disabled="@(_busy || action.Disabled)" OnClick="() => InvokeAsync(action)">@Text[action.Label]</CraftButton>
+        }
+    </CraftToolbar>
+}
+
+@code {
+    [CascadingParameter] public WorkspaceContext Context { get; set; } = default!;
+    [Parameter, EditorRequired] public string Label { get; set; } = "";
+    [Parameter, EditorRequired] public IReadOnlyList<ApplicationAction> Actions { get; set; } = [];
+
+    private bool _busy;
+
+    private async Task InvokeAsync(ApplicationAction action)
+    {
+        if (_busy || action.Disabled || !Context.Data.Can(action.Permission))
+            return;
+
+        _busy = true;
+        try
+        {
+            await action.Execute.InvokeAsync();
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+}

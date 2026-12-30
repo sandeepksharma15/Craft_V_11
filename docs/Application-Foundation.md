@@ -56,16 +56,27 @@ The [Aspire solution](../Templates/Aspire/README.md) separates UI and API trust.
 
 ## Milestone 18 · Enterprise shell
 
-Run the showcase and open [the shell](../Samples/Craft.CSS.Showcase/Shell/WorkspaceShell.razor) at `/shell`. The same source is packaged into all five starters. Dashboard, Portal and Focus add a preview alongside their original layouts. Identity and Aspire use the shell as `/workspace`. Static Identity and administration routes retain their HTTP form and antiforgery behavior.
+Run the showcase and open [the shell](../Source/UI/Craft.Blazor.Application/WorkspaceShell.razor) at `/shell`. All five starters consume the same application package. Dashboard, Portal and Focus add a preview alongside their original layouts. Identity and Aspire use the shell as `/workspace`. Static Identity and administration routes retain their HTTP form and antiforgery behavior.
 
 | Concern | Extension point |
 | --- | --- |
-| Navigation and search | [WorkspaceMenu](../Samples/Craft.CSS.Showcase/Shell/WorkspaceMenu.cs) filters destinations first. Configuration can then title, group and order them. The sidebar and palette use the same results. |
-| Responsive layout | [Workspace CSS](../Samples/Craft.CSS.Showcase/wwwroot/workspace.css) uses a named container. At widths below 52rem, the menu starts closed and the grid adapts to the available space. |
-| Business screens | [OrderBook](../Samples/Craft.CSS.Showcase/Shell/OrderBook.razor) combines an EditForm and CraftGrid. [WorkspaceSettingsForm](../Samples/Craft.CSS.Showcase/Shell/WorkspaceSettingsForm.razor) is a reusable editor with an explicit save callback. |
+| Navigation and search | [WorkspaceMenu](../Source/UI/Craft.Blazor.Application/WorkspaceMenu.cs) filters destinations first. Configuration can then title, group and order them. The sidebar and palette use the same results. |
+| Responsive layout | [Workspace CSS](../Source/UI/Craft.Blazor.Application/wwwroot/workspace.css) uses a named container. At widths below 52rem, the menu starts closed and the grid adapts to the available space. |
+| Business screens | [OrderBook](../Samples/Craft.CSS.Showcase/Shell/OrderBook.razor) uses CrudPage and a GridProvider. [WorkspaceSettingsForm](../Source/UI/Craft.Blazor.Application/WorkspaceSettingsForm.razor) is a reusable editor with an explicit save callback. |
 | Data and authorization | [WorkspaceStore](../Templates/Accounts/Data/WorkspaceStore.cs) uses fresh service scopes for reads and writes. It resolves the account from server authentication and the scope from trusted deployment settings. |
 | Persistence | [WorkspaceTables](../Templates/Accounts/Data/Migrations/WorkspaceTables.cs) adds personal orders, inbox and preferences plus shared settings. Order changes and inbox entries commit together. The preview uses [DemoWorkspace](../Samples/Craft.CSS.Showcase/Shell/DemoWorkspace.cs). |
 
 To add a module, declare its capability and assign it to the appropriate roles. Check that capability on server reads and writes. Add a destination, a view and optional palette keywords. Verify the direct URL and command list with a user lacking permission. Preserve account and scope predicates on queries and optimistic concurrency on edits.
 
 [Browser checks](../Templates/verify_shell.py) exercise packaged apps through login, navigation, creation, editing, completion, inbox, persisted appearance, configuration and mobile layout. [Host checks](../Templates/verify_accounts.py) also verify the second account sees shared settings without private records and that a second tenant has independent settings.
+
+## Milestone 19 · Modular applications
+
+[Craft.Blazor.Application](../Source/UI/Craft.Blazor.Application/README.md) owns the interactive layout and common workspace components. The [sample module](../Samples/Craft.CSS.Showcase/Shell/WorkOrders.cs) registers the page, maps search and sort fields, and supplies overview data. The starter host owns persistence, identity and authorization.
+
+1. Register a store with AddCraftApplication and add modules in the callback. The application builds its menu once. Each snapshot determines which pages and actions the current account can see.
+2. Implement IWorkspaceStore and return the authorized snapshot. Add scoped INotificationSource services for independent feeds. Use monotonically increasing identifiers and idempotent acknowledgements.
+3. Inherit CrudPageBase for draft lifecycle. Supply CrudPage with fields, columns, a stable key and an asynchronous provider. Recheck authorization before reading or changing data. Use revision predicates when updating and deleting.
+4. Configure Workspace:Language and Workspace:Translations for shell labels. Try the Arabic button in the preview. Localize module fields separately. ApplicationBoundary isolates failed pages and offers retry without exposing exception details.
+
+The palette searches the newest 25 orders by number, subject or team. Use the grid for all orders. The authenticated query applies ownership and scope before filtering, counting, sorting and paging in SQLite. SQLite's built-in lower function only folds ASCII by default. Choose an appropriate collation or full-text index for multilingual search.

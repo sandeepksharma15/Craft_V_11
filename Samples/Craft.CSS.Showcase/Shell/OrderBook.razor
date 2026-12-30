@@ -1,42 +1,28 @@
 @namespace CraftWorkspace
+@using Craft.Blazor.Application
+@inherits CrudPageBase<WorkOrder, OrderDraft>
+@inject IWorkspaceStore Store
 
-<CraftStack>
-    @if (Data.Settings.Intake)
-    {
-        <CraftCluster>
-            <CraftButton OnClick="() => Edit(null)">New work order</CraftButton>
-        </CraftCluster>
-    }
-    else
-    {
-        <p>New work orders are paused. Existing work can still be updated.</p>
-    }
-    @if (_draft is not null)
-    {
-        <CraftPanel>
-            <h2>@(_original is null ? "New work order" : $"Edit #{_original.Number}")</h2>
-            <EditForm Model="_draft" OnValidSubmit="SubmitAsync" @key="_draft">
-                <DataAnnotationsValidator />
-                <CraftStack>
-                    <CraftTextInput Label="Subject" Required @bind-Value="_draft.Subject" />
-                    <label>Team
-                        <select class="craft-input" @bind="_draft.Team">
-                            @foreach (string team in OrderDraft.Teams)
-                            {
-                                <option>@team</option>
-                            }
-                        </select>
-                    </label>
-                    <CraftCluster>
-                        <button class="craft-button" type="submit">Save work order</button>
-                        <CraftButton Secondary OnClick="() => _draft = null">Cancel</CraftButton>
-                    </CraftCluster>
-                </CraftStack>
-            </EditForm>
-        </CraftPanel>
-    }
-    <CraftGrid TEntity="WorkOrder" Title="My work orders" Items="Data.Orders" ItemKey="order => order.Number"
-               InitialPageSize="10" AllowRefresh="false" NoRecordsMessage="No work orders match this view.">
+@if (!Context.Data.Settings.Intake)
+{
+    <p>New work orders are paused. Existing work can still be updated.</p>
+}
+<CrudPage TEntity="WorkOrder" TDraft="OrderDraft" Title="My work orders" Provider="Orders.ReadAsync"
+          ItemKey="order => order.Number" Draft="Draft" Actions="Actions" Save="SaveAsync" Cancel="Cancel"
+          Delete="Delete" DeletePrompt="Delete this work order?" SaveLabel="Save work order"
+          EditorTitle='@(Original is null ? "New work order" : $"Edit #{Original.Number}")'>
+    <Fields Context="model">
+        <CraftTextInput Label="Subject" Required @bind-Value="model.Subject" />
+        <label>Team
+            <select class="craft-input" @bind="model.Team">
+                @foreach (string team in OrderDraft.Teams)
+                {
+                    <option>@team</option>
+                }
+            </select>
+        </label>
+    </Fields>
+    <Columns>
         <CraftGridColumn PropertyExpression="order => order.Number" Title="Number" Sortable />
         <CraftGridColumn PropertyExpression="order => order.Subject" Title="Subject" Searchable Sortable CardFieldType="CardFieldType.Title">
             <Template>
@@ -55,33 +41,33 @@
                 </CraftCluster>
             </Template>
         </CraftGridColumn>
-    </CraftGrid>
-</CraftStack>
+    </Columns>
+</CrudPage>
 
 @code {
-    [Parameter, EditorRequired] public WorkspaceSnapshot Data { get; set; } = default!;
-    [Parameter] public WorkOrder? Selected { get; set; }
-    [Parameter, EditorRequired] public EventCallback<WorkspaceChange> Save { get; set; }
+    private IOrderStore Orders => (IOrderStore)Store;
 
-    private OrderDraft? _draft;
-    private WorkOrder? _original;
+    private ApplicationAction[] Actions => Context.Data.Settings.Intake
+        ? [new("New work order", EventCallback.Factory.Create(this, () => Edit(null)), "workspace.use")]
+        : [];
 
-    protected override void OnInitialized()
+    private EventCallback<OrderDraft> Delete => Original is WorkOrder order
+        ? EventCallback.Factory.Create<OrderDraft>(this, () => Context.Save.InvokeAsync(new DeleteOrder(order.Number, order.Revision)))
+        : default;
+
+    protected override async Task OnInitializedAsync()
     {
-        if (Selected is not null)
-            Edit(Selected);
+        if (Context.Selected is long id && await Orders.FindAsync(id, Lifetime) is WorkOrder order)
+            Edit(order);
     }
 
-    private void Edit(WorkOrder? order)
-    {
-        _original = order;
-        _draft = order is null ? new OrderDraft() : new OrderDraft { Subject = order.Subject, Team = order.Team };
-    }
+    protected override OrderDraft CreateDraft(WorkOrder? item)
+        => item is null ? new OrderDraft() : new OrderDraft { Subject = item.Subject, Team = item.Team };
 
-    private Task SubmitAsync()
-        => Save.InvokeAsync(new SaveOrder(new WorkOrder(_original?.Number ?? 0, _draft!.Subject!.Trim(),
-            _draft.Team, _original?.Completed ?? false, _original?.Revision ?? 0)));
+    protected override WorkspaceChange CreateSave(WorkOrder? original, OrderDraft draft)
+        => new SaveOrder(new WorkOrder(original?.Number ?? 0, draft.Subject!.Trim(),
+            draft.Team, original?.Completed ?? false, original?.Revision ?? 0));
 
     private Task ToggleAsync(WorkOrder order)
-        => Save.InvokeAsync(new SaveOrder(order with { Completed = !order.Completed }));
+        => Context.Save.InvokeAsync(new SaveOrder(order with { Completed = !order.Completed }));
 }

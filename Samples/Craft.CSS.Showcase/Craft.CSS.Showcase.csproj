@@ -8,6 +8,7 @@
   <ItemGroup>
     <EmbeddedResource Include="Layouts/*.razor" LogicalName="Layouts.%(Filename)%(Extension)" />
     <ProjectReference Include="../../Source/UI/Craft.Blazor.CSS/Craft.Blazor.CSS.csproj" />
+    <ProjectReference Include="../../Source/UI/Craft.Blazor.Application/Craft.Blazor.Application.csproj" />
     <ProjectReference Include="../../Source/UI/Craft.Blazor.CSS.Export/Craft.Blazor.CSS.Export.csproj" />
   </ItemGroup>
 </Project>

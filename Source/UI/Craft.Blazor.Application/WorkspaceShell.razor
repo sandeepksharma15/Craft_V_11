@@ -1,0 +1,160 @@
+@namespace Craft.Blazor.Application
+@inject WorkspaceSession Store
+@inject WorkspaceMenu Menu
+@inject NavigationManager Location
+@implements IDisposable
+
+@if (_data is null)
+{
+    <main>
+        <h1>@Text["Workspace"]</h1>
+        @if (_loaded)
+        {
+            <p role="alert">@(_error ?? Text["Workspace access is unavailable. Contact your administrator."])</p>
+            <CraftButton OnClick="RefreshAsync">@Text["Retry"]</CraftButton>
+            @Account
+        }
+        else
+        {
+            <p role="status">@Text["Loading workspace…"]</p>
+        }
+    </main>
+}
+else
+{
+    <PageTitle>@Title · @_data.Settings.Name</PageTitle>
+    <CraftScope lang="@Text.Culture.Name" dir="@Text.Direction" Class="workbench" Theme="@(_data.Appearance.Dark ? CraftTheme.Dark : CraftTheme.Light)"
+                Density="@(_data.Appearance.Compact ? CraftDensity.Compact : CraftDensity.Normal)"
+                data-ready="@(RendererInfo.IsInteractive ? "true" : "false")">
+        <CraftShortcutScope Global>
+            <header class="wb-bar">
+                <a class="craft-skip" href="@(Location.Uri.Split('#')[0] + "#wb-main")">@Text["Skip to content"]</a>
+                <button type="button" class="wb-wide" aria-expanded="@(!_collapsed ? "true" : "false")"
+                        aria-controls="wb-nav" @onclick="() => _collapsed = !_collapsed">☰ @Text["Menu"]</button>
+                <button type="button" class="wb-small" aria-expanded="@(_mobileOpen ? "true" : "false")"
+                        aria-controls="wb-nav" @onclick="() => _mobileOpen = !_mobileOpen">☰ @Text["Menu"]</button>
+                <strong>@_data.Settings.Name</strong>
+                <CraftCommandPalette Commands="_commands" Label='@Text["Search and commands"]' Shortcut="Control+k Meta+k"
+                                     SearchLabel='@Text["Find a page, record or action"]' />
+                <button type="button" @onclick='() => Open("inbox")'>@Text["Inbox"] (@Unread)</button>
+                @if (Demo)
+                {
+                    <button type="button" @onclick="ToggleLanguage">@(Text.Direction == "rtl" ? "English" : "العربية")</button>
+                }
+                @HeaderActions
+            </header>
+            <div class="wb-body">
+                <nav aria-label='@Text["Workspace"]' id="wb-nav" data-wide="@(!_collapsed ? "open" : "closed")"
+                     data-small="@(_mobileOpen ? "open" : "closed")">
+                    @foreach (var group in _menu.GroupBy(item => item.Group))
+                    {
+                        <details open>
+                            <summary>@group.Key</summary>
+                            @foreach (Destination item in group)
+                            {
+                                <button type="button" aria-current="@(item.Section == _section ? "page" : null)"
+                                        @onclick="() => Open(item.Section)">@item.Title</button>
+                            }
+                        </details>
+                    }
+                    <small>@Text["Ctrl / ⌘ + K to search"]</small>
+                </nav>
+                <main id="wb-main" tabindex="-1">
+                    <nav class="wb-path" aria-label='@Text["Breadcrumb"]'>
+                        <button type="button" @onclick='() => Open("overview")'>@Text["Workspace"]</button>
+                        @if (Current is not null)
+                        {
+                            <span>@Current.Group</span>
+                        }
+                        <span aria-current="page">@Title</span>
+                    </nav>
+                    <CraftPage Title="@Title">
+                        <Actions>
+                            <CraftButton Secondary OnClick="RefreshAsync" Disabled="_busy">@Text["Refresh"]</CraftButton>
+                        </Actions>
+                        <ChildContent>
+                            <span role="status">@_notice</span>
+                            @if (_error is not null)
+                            {
+                                <p role="alert">@_error</p>
+                            }
+                            @if (!string.IsNullOrWhiteSpace(_data.Settings.Announcement))
+                            {
+                                <aside class="wb-banner">@_data.Settings.Announcement</aside>
+                            }
+                            @switch (Current?.Section)
+                            {
+                                case "overview":
+                                    <CraftDashboard>
+                                        @foreach (WorkspaceMetric metric in _data.Metrics)
+                                        {
+                                            <CraftMetric Label="@Text[metric.Label]" Value="@metric.Value.ToString(Text.Culture)" />
+                                        }
+                                        <CraftMetric Label='@Text["Unread notifications"]' Value="@Unread.ToString()" />
+                                    </CraftDashboard>
+                                    <CraftPanel>
+                                        <h2>@Text["Recent work"]</h2>
+                                        @foreach (WorkspaceLink link in VisibleLinks.Take(4))
+                                        {
+                                            <button type="button" class="wb-row" @onclick='() => Open(link.Section, link.Id)'>
+                                                <strong>@link.Label</strong>
+                                                <span>@link.Detail</span>
+                                            </button>
+                                        }
+                                        @foreach (Destination page in _menu.Where(item => item.Component is not null))
+                                        {
+                                            <CraftButton OnClick="() => Open(page.Section)">@Text["View"] @(page.Title.ToLower(Text.Culture))</CraftButton>
+                                        }
+                                    </CraftPanel>
+                                    @Overview
+                                    @Account
+                                    break;
+                                case "inbox":
+                                    <CraftCluster>
+                                        <CraftButton Disabled="@(Unread == 0 || _busy)" OnClick="ReadAsync">@Text["Mark all as read"]</CraftButton>
+                                    </CraftCluster>
+                                    @if (_data.Inbox.Length == 0)
+                                    {
+                                        <p>@Text["No notifications yet."]</p>
+                                    }
+                                    @foreach (InboxItem item in _data.Inbox)
+                                    {
+                                        <CraftPanel><strong>@(item.Seen ? Text["Read"] : Text["New"])</strong> · @item.Message</CraftPanel>
+                                    }
+                                    break;
+                                case "preferences":
+                                    <CraftPanel>
+                                        <CraftStack>
+                                            <CraftSwitch Label='@Text["Dark theme"]' Value="_data.Appearance.Dark" ValueChanged="SetDarkAsync" />
+                                            <CraftSwitch Label='@Text["Compact layout"]' Value="_data.Appearance.Compact" ValueChanged="SetCompactAsync" />
+                                            <p>@(Demo ? Text["These choices last for this preview."] : Text["Changes are saved to your account."])</p>
+                                        </CraftStack>
+                                    </CraftPanel>
+                                    break;
+                                case "settings":
+                                    <CraftPanel>
+                                        <WorkspaceSettingsForm IntakeLabel="@IntakeLabel" @key="_data.Settings.Revision" Settings="_data.Settings" Save="SaveAsync" />
+                                    </CraftPanel>
+                                    break;
+                                default:
+                                    @if (Current?.Component is Type component)
+                                    {
+                                        <ApplicationBoundary @key="(_data, _selected, component)">
+                                            <CascadingValue Value="@(new WorkspaceContext(_data, _selected, EventCallback.Factory.Create<WorkspaceChange>(this, SaveAsync)))" IsFixed>
+                                                <DynamicComponent Type="component" />
+                                            </CascadingValue>
+                                        </ApplicationBoundary>
+                                    }
+                                    else
+                                    {
+                                        <p role="alert">@Text["This page is unavailable."]</p>
+                                    }
+                                    break;
+                            }
+                        </ChildContent>
+                    </CraftPage>
+                </main>
+            </div>
+        </CraftShortcutScope>
+    </CraftScope>
+}

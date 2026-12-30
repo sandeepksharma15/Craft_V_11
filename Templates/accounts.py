@@ -27,7 +27,7 @@ def scaffold(path):
     replace(components / "App.razor", '<link rel="stylesheet" href="@Assets["app.css"]" />',
             '<link rel="stylesheet" href="_content/Craft.CSS/craft.css" />\n'
             '    <link rel="stylesheet" href="@Assets["app.css"]" />\n'
-            '    <link rel="stylesheet" href="@Assets["accounts.css"]" />\n    <link rel="stylesheet" href="@Assets["workspace.css"]" />')
+            '    <link rel="stylesheet" href="@Assets["accounts.css"]" />\n    <link rel="stylesheet" href="_content/Craft.Blazor.Application/workspace.css" />')
     with (components / "_Imports.razor").open("a", encoding="utf-8") as imports:
         imports.write("\n@using Craft.Blazor.CSS\n")
     replace(account / "IdentityRevalidatingAuthenticationStateProvider.cs", "FromMinutes(30)", "FromMinutes(1)")

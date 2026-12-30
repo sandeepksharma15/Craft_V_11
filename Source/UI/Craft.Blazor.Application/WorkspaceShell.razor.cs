@@ -3,7 +3,7 @@ using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
 
-namespace CraftWorkspace;
+namespace Craft.Blazor.Application;
 
 public partial class WorkspaceShell
 {
@@ -29,14 +29,15 @@ public partial class WorkspaceShell
     [Inject] private IConfiguration Configuration { get; set; } = default!;
     [Inject] private ILogger<WorkspaceShell> Logger { get; set; } = default!;
     [Parameter] public bool Demo { get; set; }
+    [Parameter] public string? IntakeLabel { get; set; }
     [Parameter] public string? Section { get; set; }
     [Parameter] public long? Order { get; set; }
     [Parameter] public RenderFragment? Account { get; set; }
     [Parameter] public RenderFragment? Overview { get; set; }
     [Parameter] public RenderFragment? HeaderActions { get; set; }
 
-    private Destination? Current => _menu.FirstOrDefault(item => item.Section == _section && item.Section != "administration");
-    private string Title => Current?.Title ?? "Unavailable";
+    private Destination? Current => _menu.FirstOrDefault(item => item.Section == _section && item.Href is null);
+    private string Title => Current?.Title ?? Text["Unavailable"];
     private int Unread => _data!.Inbox.Count(item => !item.Seen);
 
     #endregion
@@ -56,9 +57,9 @@ public partial class WorkspaceShell
     private void Open(string section, long? order = null)
     {
         _mobileOpen = false;
-        if (section == "administration")
+        if (_menu.FirstOrDefault(item => item.Section == section)?.Href is string href)
         {
-            Location.NavigateTo("administration", forceLoad: true);
+            Location.NavigateTo(href, forceLoad: true);
             return;
         }
 
@@ -80,19 +81,28 @@ public partial class WorkspaceShell
 
     private void BuildCommands(WorkspaceSnapshot data)
     {
-        _menu = WorkspaceMenu.Visible(data, Configuration);
+        _menu = Menu.Visible(data, Configuration, Text);
         List<CraftCommand> commands = [];
         foreach (Destination destination in _menu)
             commands.Add(new(destination.Title, EventCallback.Factory.Create(this,
                 () => Open(destination.Section)), destination.Keywords));
 
-        commands.Add(new("Toggle dark theme", EventCallback.Factory.Create(this,
+        commands.Add(new(Text["Toggle dark theme"], EventCallback.Factory.Create(this,
             () => SetDarkAsync(!data.Appearance.Dark)), "appearance light"));
-        foreach (WorkOrder order in data.Orders)
-            commands.Add(new($"#{order.Number} · {order.Subject}", EventCallback.Factory.Create(this,
-                () => Open("orders", order.Number)), order.Team));
+        foreach (WorkspaceLink link in VisibleLinks)
+            commands.Add(new(link.Label, EventCallback.Factory.Create(this,
+                () => Open(link.Section, link.Id)), link.Detail));
 
         _commands = commands.ToArray();
+    }
+
+    private IEnumerable<WorkspaceLink> VisibleLinks
+        => _data!.Links.Where(link => _menu.Any(page => page.Section == link.Section && page.Component is not null));
+
+    private void ToggleLanguage()
+    {
+        Text.UseCulture(Text.Direction == "rtl" ? "en" : "ar");
+        BuildCommands(_data!);
     }
 
     private Task SetDarkAsync(bool value)
@@ -119,13 +129,14 @@ public partial class WorkspaceShell
         {
             if (change is not null)
             {
-                if (await Store.ApplyAsync(change, _lifetime.Token))
+                if (change is MarkRead ? await Store.MarkReadAsync(_data!, _lifetime.Token)
+                    : await Store.ApplyAsync(change, _lifetime.Token))
                 {
-                    _notice = change is MarkRead ? "Notifications read." : "Changes saved.";
+                    _notice = change is MarkRead ? Text["Notifications read."] : Text["Changes saved."];
                     _selected = null;
                 }
                 else
-                    _error = "Changes were not saved. Check your access and the latest values.";
+                    _error = Text["Changes were not saved. Check your access and the latest values."];
             }
 
             _data = await Store.LoadAsync(_lifetime.Token);
@@ -139,7 +150,7 @@ public partial class WorkspaceShell
         {
             Logger.LogError("Workspace operation failed ({Type})", exception.GetType().Name);
             _data = null;
-            _error = "The workspace could not be loaded. Reload the page to retry.";
+            _error = Text["The workspace could not be loaded."];
         }
         finally
         {

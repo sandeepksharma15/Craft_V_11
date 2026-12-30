@@ -8,13 +8,7 @@
         <NavLink href="shell">Enterprise shell</NavLink>
     </Navigation>
     <ChildContent>
-        <ErrorBoundary>
-            <ChildContent>@Body</ChildContent>
-            <ErrorContent>
-                <p role="alert">This page could not be displayed.</p>
-                <a href="./" data-enhance-nav="false">Reload the application</a>
-            </ErrorContent>
-        </ErrorBoundary>
+        <Craft.Blazor.Application.ApplicationBoundary>@Body</Craft.Blazor.Application.ApplicationBoundary>
         <CraftNotificationHost />
     </ChildContent>
 </StarterFrame>

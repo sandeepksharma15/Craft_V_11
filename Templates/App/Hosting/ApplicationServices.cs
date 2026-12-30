@@ -1,3 +1,4 @@
+using Craft.Blazor.Application;
 using Craft.Blazor.CSS;
 using Craft.Configuration;
 using Microsoft.AspNetCore.HttpsPolicy;
@@ -19,6 +20,6 @@ internal static class ApplicationServices
         services.AddRazorComponents().AddInteractiveServerComponents();
         services.AddScoped<CraftNotificationService>();
         services.AddScoped<RequestBoard>();
-        services.AddScoped<CraftWorkspace.IWorkspaceStore, CraftWorkspace.DemoWorkspace>();
+        services.AddCraftApplication<CraftWorkspace.DemoWorkspace>(app => app.AddModule<CraftWorkspace.WorkModule>());
     }
 }

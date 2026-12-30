@@ -1,0 +1,36 @@
+@attribute [CascadingTypeParameter(nameof(TEntity))]
+@typeparam TEntity where TEntity : class
+@typeparam TDraft where TDraft : class
+
+<CraftStack>
+    <ApplicationActions Label="@Title" Actions="Actions" />
+    @if (Draft is not null)
+    {
+        <CraftPanel>
+            <CraftCrudEditor @key="Draft" TModel="TDraft" Model="Draft" Title="@EditorTitle"
+                             SaveLabel="@SaveLabel" OnSave="Save" OnCancel="Cancel" Fields="Fields"
+                             OnDelete="Delete" DeletePrompt="@DeletePrompt" />
+        </CraftPanel>
+    }
+    <CraftGrid TEntity="TEntity" Title="@Title" ItemsProvider="Provider" ItemKey="ItemKey"
+               InitialPageSize="10" NoRecordsMessage="@EmptyMessage">
+        @Columns
+    </CraftGrid>
+</CraftStack>
+
+@code {
+    [Parameter, EditorRequired] public string Title { get; set; } = "";
+    [Parameter, EditorRequired] public string EditorTitle { get; set; } = "";
+    [Parameter, EditorRequired] public GridProvider<TEntity> Provider { get; set; } = default!;
+    [Parameter, EditorRequired] public Func<TEntity, object> ItemKey { get; set; } = default!;
+    [Parameter, EditorRequired] public RenderFragment Columns { get; set; } = default!;
+    [Parameter, EditorRequired] public RenderFragment<TDraft> Fields { get; set; } = default!;
+    [Parameter, EditorRequired] public EventCallback<TDraft> Save { get; set; }
+    [Parameter, EditorRequired] public EventCallback Cancel { get; set; }
+    [Parameter] public EventCallback<TDraft> Delete { get; set; }
+    [Parameter] public string DeletePrompt { get; set; } = "Delete this record?";
+    [Parameter] public string SaveLabel { get; set; } = "Save";
+    [Parameter] public string EmptyMessage { get; set; } = "No matching records.";
+    [Parameter] public TDraft? Draft { get; set; }
+    [Parameter] public IReadOnlyList<ApplicationAction> Actions { get; set; } = [];
+}

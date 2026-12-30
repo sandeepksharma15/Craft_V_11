@@ -170,3 +170,17 @@ The [Trail planning sample](../../../Samples/Craft.CSS.Showcase/PlanningDemo.raz
 - Use `CraftTimeline` to display events in chronological order. Set `SelectedDate` to highlight matching entries and handle `OnSelect` to open them for editing.
 - Give `CraftKanban<TItem>` stable item and column keys. Handle `OnMove` to update the item's column in your data. The card selector supports keyboard and touch. It shares column limits and `CanMove` rules with drag and drop. For custom layouts, wrap `CraftDragItem` and `CraftDropZone` in the same `CraftDragScope<TItem>` and provide an equivalent keyboard action.
 - Bind `CraftSplitPanel` with `@bind-Size` for the first pane's percentage. Set `Min` and `Max` to constrain resizing. Drag the separator or focus it and use Left and Right, with Shift for larger steps. Home and End jump to the limits. The panes stack in narrow containers.
+
+## Resource scheduling
+
+The [crew scheduler](../../../Samples/Craft.CSS.Showcase/SchedulerDemo.razor) at `/scheduler` demonstrates timed appointments and a project Gantt chart.
+
+```razor
+<CraftScheduler Resources="_crews" @bind-Items="_bookings" InitialView="SchedulerView.Week" />
+<CraftGantt Items="_tasks" Dependencies="_dependencies" />
+```
+
+- Supply a nonempty list of `CraftResource` records with unique IDs, a time zone, one same-day opening interval, working weekdays and local holiday dates. Switching resources displays that crew's local clock. Week view begins on Monday. Select a day heading to open day view.
+- Bind an `IReadOnlyList<CraftAppointment>` with stable, globally unique IDs. Each start is inclusive and each end is exclusive, so consecutive bookings can share a boundary. Store the offsets and the resource's time zone. The slot buttons mark occupancy at the displayed instant. Drag a title to move an appointment or drag End to a same-day finish slot. Select the title to edit dates and times with minute precision using a keyboard or touch.
+- `CraftAvailability.Book` expands up to 52 daily or weekly occurrences at the same local time. A holiday, closed day, overlap, ambiguous or nonexistent local endpoint rejects the request as a whole. Series members share a series ID. Edits and drags apply to one occurrence. The sample keeps data in memory. Recheck availability and authorization within a transaction before committing changes to shared storage.
+- `CraftGantt` uses inclusive `CraftScheduleItem` dates and finish-to-start `TaskDependency(Before, After)` ID pairs. Missing tasks and cycles are rejected. Timing violations appear alongside the affected tasks. The chart leaves project dates under application control.

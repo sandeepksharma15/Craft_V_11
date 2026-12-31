@@ -73,6 +73,19 @@ def install(kit, version, home, env):
         invoke("Inventory", "--inventory", "--dry-run")
         assert not inventory.exists()
         invoke("Inventory", "--inventory")
+        if (ui / "Administration").exists():
+            # Simulate the previous file set and ensure an unrelated file is never overwritten.
+            upgrade = inventory / "UpgradeInventoryV2.cs"
+            manifest = inventory / ".craft-files"
+            manifest.write_text("".join(line for line in manifest.read_text().splitlines(True)
+                                        if not line.endswith(" UpgradeInventoryV2.cs\n")))
+            upgrade.write_text("// manual migration")
+            invoke("Inventory", "--inventory", "--regenerate", ok=False)
+            assert upgrade.read_text() == "// manual migration"
+            upgrade.unlink()
+            invoke("Inventory", "--inventory", "--regenerate", "--dry-run")
+            assert not upgrade.exists()
+
         extension = inventory / "User.cs"
         extension.write_text("// local extension")
         invoke("Inventory", "--inventory", "--regenerate")
@@ -151,7 +164,8 @@ def api(browser, origin, method, path="", body=None, expected=200, csrf=True, mo
     except HTTPError as error:
         response = error
     with response:
-        assert response.status == expected, f"{method} {path}: expected {expected}, got {response.status}"
+        assert response.status in (expected if isinstance(expected, tuple) else (expected,)), f"{method} {path}: expected {expected}, got {response.status}"
+        expected = response.status
         if expected in (400, 404, 409):
             assert response.headers.get_content_type() == "application/problem+json"
             problem = json.load(response)
@@ -217,3 +231,53 @@ def exercise_inventory(browser, origin):
     assert conflict["code"] == "module.conflict" and conflict["detail"]
     restored = change("StockTransaction", row=archived, action="restore")
     assert restored["deleted"] is None and restored["revision"] == 3
+    other = change("Warehouse", {"Name": "Remote"})
+    change("StockTransaction", dict(receipt, Warehouse=other["id"]), incoming, expected=400)
+    read = lambda path: api(browser, origin, "GET", path, module="inventory")
+    api(browser, origin, "GET", "?table=Product&size=101", expected=400, module="inventory")
+    api(browser, origin, "GET", "?table=Product&sort=Invalid", expected=400, module="inventory")
+    page = read("?table=Warehouse&size=1&descending=true")
+    assert page["more"] and page["items"][0]["id"] == other["id"]
+    assert read("?table=Warehouse&size=1&page=2&descending=true")["items"][0]["id"] == warehouse["id"]
+    assert read("/lookup?table=Supplier&search=NORTH")["items"] == [dict(id=north["id"], label="North")]
+    assert read("?table=Product&search=south")["items"][0]["id"] == product["id"]
+    assert read("?table=Product&link=Category&parent=" + category["id"])["items"][0]["id"] == product["id"]
+    assert read("/balances?table=StockTransaction")["items"][0]["total"] == 2
+    return warehouse, other, receipt, incoming
+
+
+def exercise_sharing(owner, member, origin, actor, recipient, fixture):
+    from concurrent.futures import ThreadPoolExecutor
+
+    warehouse, other, receipt, incoming = fixture
+    access = "?table=Warehouse&owner=" + actor
+
+    def grant(permission):
+        api(owner, origin, "POST", "/grants", dict(warehouse=warehouse["id"], member=recipient,
+            permission=permission), 204, module="inventory")
+
+    def post(reference, depot, expected):
+        data = dict(table="StockTransaction", action="save", owner=actor,
+                    values=dict(receipt, Warehouse=depot["id"], Reference=reference, Quantity="-2"),
+                    id="00000000-0000-0000-0000-000000000000", revision=0)
+        return api(member, origin, "POST", body=data, expected=expected, module="inventory")
+
+    api(member, origin, "GET", access, expected=403, module="inventory")
+    grant("read")
+    visible = api(member, origin, "GET", access, module="inventory")["items"]
+    assert [row["id"] for row in visible] == [warehouse["id"]]
+    post("READ", warehouse, 403)
+    grant("adjust")
+    post("NO", other, 403)
+    data = dict(table="StockTransaction", action="archive", owner=actor, id=incoming["id"], revision=1)
+    api(member, origin, "POST", body=data, expected=403, module="inventory")
+    # Both issues fit individually. Only one may commit against the available two units.
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        outcomes = list(pool.map(lambda ref: post(ref, warehouse, (200, 400)), ["TAKE1", "TAKE2"]))
+    assert sorted(outcome.get("code", "saved") for outcome in outcomes) == ["module.balance", "saved"]
+    assert next(row for row in outcomes if "updatedBy" in row)["updatedBy"] == recipient
+    assert api(member, origin, "GET", "/balances?table=StockTransaction&owner=" + actor,
+               module="inventory")["items"][0]["total"] == 0
+    grant("revoke")
+    api(member, origin, "GET", access, expected=403, module="inventory")
+    post("REVOKED", warehouse, 403)

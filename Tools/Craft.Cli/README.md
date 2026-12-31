@@ -116,7 +116,7 @@ Copy Tools/Inventory.json from the kit, edit it, then run `craft generate module
 
 Anonymous starters use circuit memory. Identity and Aspire store account-scoped JSON documents and a separate link table with composite foreign keys to both endpoints. Changes, link replacements and revision checks share one SQLite transaction. Created, CreatedBy, Updated, UpdatedBy and Deleted are server-managed. Audit fields capture the latest state. For regulated workflows add an immutable journal.
 
-The authenticated inventory endpoint uses the same cookie and token flow as Product. GET /api/modules/inventory/ returns the account's records including archived rows. POST to that path with the RequestVerificationToken header from GET /api/modules/inventory/token. A create request can use this body.
+The authenticated inventory endpoint uses the same cookie and token flow as Product. POST to /api/modules/inventory/ with the RequestVerificationToken header from GET /api/modules/inventory/token. A create request can use this body.
 
 ```json
 {"action":"save","table":"Category","id":"00000000-0000-0000-0000-000000000000","revision":0,"values":{"Name":"Parts"}}
@@ -124,7 +124,7 @@ The authenticated inventory endpoint uses the same cookie and token flow as Prod
 
 For updates send the current id and revision and the full values dictionary. Values are strings keyed by exact field name. Use canonical lowercase GUIDs for links, comma-separated for Many. For archive or restore use that action with the current table, id and revision and omit values. Success returns the saved row. A validation failure returns 400 and a stale or unavailable target returns 409.
 
-This is a small-workspace reference implementation. The related module reads the entire account snapshot for lists and validation. Benchmark before deployment with large datasets. Use paged queries and indexed database aggregates for high-volume workloads. The annotated C# generator remains separate and uses its existing scalar CRUD contract.
+The annotated C# generator remains separate and uses its existing scalar CRUD contract.
 
 ### Template customization and regeneration
 
@@ -148,3 +148,32 @@ Inventory prompts before leaving modified forms. Cancel intentionally discards t
 The craft-schema-v1 header stores the normalized model in .craft-files. The CLI can read an unmodified Milestone 22 Rules.cs initializer on the first regeneration. If the model cannot be verified, generate into an empty starter and compare the sources. Never remove the manifest or edit the embedded schema to bypass a failed check. Custom templates are trusted code and must implement the schema they receive.
 
 For example, a duplicate SKU returns HTTP 400 with code module.duplicate and an errors.Sku array. HTTP 409 returns module.conflict with detail. Craft.HttpServices exposes the code through Response.Problem.Extensions and validation fields through Outcome.Errors. Use the original status for control flow.
+
+### Inventory at scale
+
+In Records → Inventory, filter or sort a collection, then choose Apply filters. The list fetches 20 records at a time. Browse under a related record to filter by its parent. Lookups have independent search and paging and keep selected values visible. The anonymous starters include an optional 45-category example. Their data stays in the current circuit.
+
+Identity and Aspire start with private inventory. In Warehouse access, find your account ID. As a warehouse owner, expand Share on one warehouse, enter the recipient's account ID and choose Read or Adjust. Read shares the product catalogue (SKU and name), this warehouse and its movement history, including audit metadata. Adjust additionally permits new receipts and issues. Share the owner ID with the recipient so they can enter it under Warehouse access. Only the owner can edit, archive, restore or delegate access. Revoke removes the grant on the next operation. Archiving a warehouse also removes its grants. Application and tenant permissions still apply.
+
+For stale edits, compare the current revision with the draft. Load current values discards draft changes. Review my changes on latest reapplies the fields you changed, including any overlapping changes. Review and save explicitly. A concurrent write can cause a new conflict.
+
+**Upgrade from Milestone 23.** Back up SQLite, stop writers and regenerate the related module with the matching CLI. Review the new UpgradeInventoryV2.cs migration, build and run the UI host with `--migrate` before starting the new version. For Aspire, migrate the UI project. Development startup migrates automatically. Use a restored copy to rehearse first. The migration stamps existing documents, including archived records, with version 2. It adds generated columns, indexes and warehouse grants. The previous Create migration stays intact. Older writers cannot write version 2 documents. Restore the backup for an application rollback. The downgrade migration removes grants. A business schema rename still requires a separate data migration.
+
+**API change.** The former unbounded GET now requires a table and returns items, more and labels. Update clients to use `GET /api/modules/inventory/?table=Product&page=1&size=20` and request subsequent pages while more is true. The [CLI guide](https://github.com/sandeepksharma15/Craft_V_11/tree/master/Tools/Craft.Cli) describes the remaining endpoints.
+
+#### Authenticated module API
+
+All paths below are relative to /api/modules/inventory. POST uses the existing cookie and antiforgery header. Include the optional owner account ID in a query or change body only when accessing shared inventory. A grant never bypasses the current account's role or deployment scope.
+
+| Request | Behavior |
+| --- | --- |
+| GET /?table=Product&search=bolt&sort=Name&descending=true | Case-insensitive search across values and linked labels. Sort by a scalar field with an ID tie-breaker. Use archived=true for archived rows. |
+| GET /?table=Product&link=Category&parent={id} | Products related to a category. Use id={id} for a single record. |
+| GET /lookup?table=Supplier&search=north&page=1 | Up to 20 active ID and label choices plus more. |
+| GET /balances?table=StockTransaction&page=1&size=10 | Current totals grouped by product and warehouse with a label dictionary. |
+| POST /grants | JSON fields warehouse (GUID), member (account ID) and permission (read, adjust or revoke). Owner only. Success returns 204. |
+| POST / | Save, archive or restore. Supply the expected revision. A conflict returns 409. |
+
+Pages start at 1 and accept sizes 1–100. Queries use SQLite in the authenticated host. Offset pages can shift as data changes. The stock transaction obtains a write lock before validating both affected groups and committing the record and links. A balance check covers the current aggregate, without historical reordering. Stock indexes target the standard product and warehouse keys. Arbitrary substring searches, custom ledgers, deep offsets and uniqueness checks can still scan matching data. Review custom schema and template changes against the warehouse sharing policy.
+
+Run the [large dataset benchmark](../../Templates/benchmark_inventory.py) through the repository's kit verifier with `CRAFT_INVENTORY_BENCHMARK=50000 python3 Templates/verify.py /path/to/kit 11.0.0-preview.24`. Match the version to the kit. The verifier creates an isolated Identity database and requests real authenticated pages, lookup results and balances. Each measurement reports the median of five requests after a warm-up. It excludes seeding and has no hardware-dependent latency threshold.

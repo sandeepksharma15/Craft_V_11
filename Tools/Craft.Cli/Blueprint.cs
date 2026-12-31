@@ -72,6 +72,8 @@ internal static class Blueprint
     internal static Dictionary<string, string> Generate(string name, bool accounts, Collection[] tables)
     {
         var tokens = Generator.Common(name, accounts);
+        tokens["Examples"] = accounts ? "" : Generator.Template("Examples");
+        tokens["ExampleAction"] = accounts ? "" : Generator.Template("ExampleAction");
         tokens["Keywords"] = string.Join(" ", tables.Select(table => table.Name));
         tokens["Schema"] = JsonSerializer.Serialize(JsonSerializer.Serialize(tables));
         string Render(string file) => Generator.Render(file, tokens);
@@ -85,6 +87,7 @@ internal static class Blueprint
         if (accounts)
         {
             files.Add(name + "Api.cs", Render("RelatedApi"));
+            files.Add("Upgrade" + name + "V2.cs", Render("RelatedUpgrade"));
             files.Add("Create" + name + ".cs", Render("RelatedMigration"));
         }
 

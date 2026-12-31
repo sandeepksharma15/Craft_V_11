@@ -10,11 +10,43 @@ internal sealed record Column(string Name, string? Target, bool Many, bool Requi
 }
 
 internal sealed record Collection(string Name, Column[] Fields, string? Balance);
-internal sealed record Change(string Action, string Table, Guid Id, long Revision, Dictionary<string, string>? Values);
+internal sealed record Change(string Action, string Table, Guid Id, long Revision, Dictionary<string, string>? Values, string? Owner = null);
+internal sealed record Grant(Guid Warehouse, string Member, string Permission);
+internal sealed record Balance(string Location, long Total);
+internal sealed record ResultPage(Entry[] Items, bool More, Dictionary<string, string> Labels, bool CanPost = false);
+internal sealed record StockPage(Balance[] Items, bool More, Dictionary<string, string> Labels);
+internal sealed record Browse(string Table, int Page = 1, int Size = 20, string Search = "", string? Sort = null,
+    bool Descending = false, bool Archived = false, string? Link = null, Guid? Parent = null,
+    Guid? Id = null, string? Owner = null, string? Selected = null, bool Posting = false)
+{
+    internal int Offset => (Page - 1) * Size;
+
+    internal Collection Check()
+    {
+        Collection table = Rules.Table(Table);
+        if (Page is < 1 or > 1000000 || Size is < 1 or > 100 || Search is null || Search.Length > 200
+            || Sort is not null && !table.Fields.Any(column => column.Name == Sort && column.Target is null)
+            || (Link is null) != (Parent is null)
+            || Link is not null && !table.Fields.Any(column => column.Name == Link && column.Target is not null)
+            || Selected is not null && (Selected.Length > 3699 || Selected.Split(',').Any(id => !Guid.TryParseExact(id, "D", out _))))
+            throw new RuleError("Invalid page, filter or sort.", code: "query");
+
+        return table;
+    }
+}
+
+internal interface IChecks
+{
+    bool Referenced(string id);
+    bool ValidTargets(string table, string[] ids);
+    bool Duplicate(string table, string field, string value, string except);
+    bool Negative(Collection table, Entry? previous, Entry next);
+}
 
 internal sealed record Entry(Guid Id, string Table, long Revision, Dictionary<string, string> Values,
     DateTimeOffset Created, string CreatedBy, DateTimeOffset Updated, string UpdatedBy, DateTimeOffset? Deleted)
 {
+    public int SchemaVersion => 2;
     public string Value(string name) => Values.GetValueOrDefault(name, "");
     public string Label => Value(Rules.Tables.Single(table => table.Name == Table).Fields[0].Name);
     public string[] Links(string field) => Value(field).Split(',', StringSplitOptions.RemoveEmptyEntries);
@@ -35,20 +67,22 @@ internal static class Rules
         => Tables.Single(table => table.Name == row.Table).Fields.Where(field => field.Target is not null)
             .SelectMany(field => row.Links(field.Name).Select(id => (field.Name, id)));
 
-    internal static IEnumerable<(string Location, long Total)> Balances(Collection table, IEnumerable<Entry> rows)
-    {
-        Column[] keys = table.Fields.Where(field => field.Target is not null && field.Required && !field.Many).ToArray();
-        return rows.Where(row => row.Table == table.Name && row.Deleted is null)
-            .GroupBy(row => string.Join(",", keys.Select(key => row.Value(key.Name))))
-            .Select(group => (group.Key, group.Sum(row => long.Parse(row.Value(table.Balance!), CultureInfo.InvariantCulture))));
-    }
+    internal static Collection Table(string name) => Tables.SingleOrDefault(item => item.Name == name)
+        ?? throw new RuleError("Unknown collection.", code: "query");
 
-    internal static Entry Apply(List<Entry> rows, Change change, string actor)
+    internal static Column[] Keys(Collection table)
+        => table.Fields.Where(field => field.Target is not null && field.Required && !field.Many).ToArray();
+
+    internal static string Location(Collection table, Entry row)
+        => string.Join(",", Keys(table).Select(key => row.Value(key.Name)));
+
+    internal static long Amount(Collection table, Entry row)
+        => long.Parse(row.Value(table.Balance!), CultureInfo.InvariantCulture);
+
+    internal static Entry Apply(IChecks checks, Entry? prior, Change change, string actor)
     {
-        Collection table = Tables.SingleOrDefault(item => item.Name == change.Table)
-            ?? throw new RuleError("Unknown collection.");
-        Entry? prior = rows.SingleOrDefault(row => row.Id == change.Id && row.Table == table.Name);
-        if (change.Id == Guid.Empty ? change.Revision != 0 : prior is null || prior.Revision != change.Revision)
+        Collection table = Table(change.Table);
+        if (change.Id == Guid.Empty ? change.Revision != 0 : prior is null || prior.Table != change.Table || prior.Revision != change.Revision)
             throw new RuleError("Record unavailable or changed. Refresh and try again.", true);
 
         DateTimeOffset now = DateTimeOffset.UtcNow;
@@ -57,7 +91,7 @@ internal static class Rules
         switch (change.Action)
         {
             case "archive" when prior is { Deleted: null }:
-                if (rows.Any(other => other.Deleted is null && Links(other).Any(link => link.Target == row.Id.ToString())))
+                if (checks.Referenced(row.Id.ToString()))
                     throw new RuleError("Archive or reassign the related records first.", code: "referenced");
                 row = row with { Deleted = now };
                 break;
@@ -72,16 +106,15 @@ internal static class Rules
         }
 
         if (row.Deleted is null)
-            Validate(rows, table, row);
+            Validate(checks, table, row);
 
-        IEnumerable<Entry> next = rows.Where(item => item.Id != row.Id).Append(row);
-        if (table.Balance is not null && Balances(table, next).Any(balance => balance.Total < 0))
+        if (table.Balance is not null && checks.Negative(table, prior, row))
             throw new RuleError("This change would make the balance negative.", code: "balance", fieldName: table.Balance);
 
         return row;
     }
 
-    private static void Validate(List<Entry> rows, Collection table, Entry row)
+    private static void Validate(IChecks checks, Collection table, Entry row)
     {
         if (row.Values.Keys.Except(table.Fields.Select(field => field.Name)).Any())
             throw new RuleError("Unknown field.");
@@ -96,7 +129,7 @@ internal static class Rules
             {
                 string[] ids = value.Split(',');
                 if (ids.Length > (field.Many ? 100 : 1) || ids.Distinct().Count() != ids.Length
-                    || ids.Any(id => !rows.Any(item => item.Table == field.Target && item.Deleted is null && item.Id.ToString() == id)))
+                    || ids.Any(id => !Guid.TryParseExact(id, "D", out _)) || !checks.ValidTargets(field.Target, ids))
                     throw new RuleError($"Select valid, distinct records for {field.Name}.", code: "lookup", fieldName: field.Name);
             }
             else if (value != "" && field.Numeric)
@@ -110,8 +143,7 @@ internal static class Rules
             else if (value.Length > field.Length)
                 throw new RuleError($"{field.Name} allows at most {field.Length} characters.", code: "length", fieldName: field.Name);
 
-            if (field.Unique && value != "" && rows.Any(item => item.Id != row.Id && item.Table == row.Table
-                && item.Deleted is null && value.Equals(item.Value(field.Name), StringComparison.OrdinalIgnoreCase)))
+            if (field.Unique && value != "" && checks.Duplicate(row.Table, field.Name, value, row.Id.ToString()))
                 throw new RuleError($"{field.Name} is already in use.", code: "duplicate", fieldName: field.Name);
 
             row.Values[field.Name] = value;

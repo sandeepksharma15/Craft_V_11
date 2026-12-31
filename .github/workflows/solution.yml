@@ -782,10 +782,11 @@ jobs:
       - uses: actions/setup-dotnet@v6
         with:
           dotnet-version: '11.0.101'
-      - name: Install Chromium and axe-core
+      - name: Install browser engines and axe-core
         run: |
           python3 -m pip install playwright==1.62.0
-          python3 -m playwright install --with-deps chromium
+          python3 -m pip install pillow
+          python3 -m playwright install --with-deps chromium firefox webkit
           curl -fsSL --retry 3 https://registry.npmjs.org/axe-core/-/axe-core-4.14.1.tgz -o "$RUNNER_TEMP/axe.tgz"
           echo "e6b0ce02b84d892e2e33e403485e7f3d6c29e2be6df65daf44d89ba564139745  $RUNNER_TEMP/axe.tgz" | sha256sum -c -
           tar -xOf "$RUNNER_TEMP/axe.tgz" package/axe.min.js > "$RUNNER_TEMP/axe.min.js"
@@ -793,6 +794,14 @@ jobs:
         run: |
           dotnet build Samples/Craft.CSS.Showcase -c Release
           bash .github/scripts/verify-showcase.sh "$RUNNER_TEMP/axe.min.js"
+
+      - name: Keep visual evidence
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: craft-rendering
+          path: artifacts/rendering/
+          retention-days: 14
 
   interactive-hosts:
     runs-on: ubuntu-latest

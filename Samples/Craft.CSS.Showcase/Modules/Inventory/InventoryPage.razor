@@ -100,7 +100,7 @@
                     }
                     @if (invalid)
                     {
-                        <span id="@_errorId" class="craft-field-error">@_error</span>
+                        <span id="@_errorId" class="craft-error">@_error</span>
                     }
                     @if (field.Target is not null && !_choices[field.Name].Items.Any())
                     {

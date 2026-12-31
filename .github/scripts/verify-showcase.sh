@@ -19,6 +19,8 @@ for attempt in {1..60}; do
     sleep 1
 done
 
+python3 -u .github/scripts/verify-rendering.py "$origin" --axe "$axe"
+
 for suite in .github/scripts/verify-craft-*.py; do
     echo "Checking $suite"
     if ! python3 -u "$suite" "$origin" --axe "$axe" 2>&1 | tee "$log.suite"; then

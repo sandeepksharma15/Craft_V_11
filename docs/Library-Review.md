@@ -25,6 +25,12 @@ The inventory covers all 45 source projects, four samples, Craft.Cli and 36 test
 
 At the baseline, every local branch tip and all 42 fetched GitHub branch tips were reachable from master. The working tree matched the remote tree. Generated build directories, caches, private settings and local ZIP copies are outside that comparison. The repository contains the kit sources and packaging scripts. The workflow retains its packaged downloads for seven days.
 
+## Milestone 24 follow-up
+
+[Generated relational modules](../Tools/Craft.Cli/README.md#inventory-at-scale) now page reads and lookups. SQLite validates revisions, scoped grants, dependencies and stock totals in one transaction. Warehouse sharing is opt-in. The v2 upgrade includes a data migration and the kit verifier can benchmark large datasets. The historical deployment table below records the original baseline. Deployment-specific load testing, retention, data transformations and custom access policy review still apply.
+
+A development run with 50,000 synthetic stock movements in one warehouse for one product measured 7.3 ms for the first 20 records, 27.2 ms for page 2,500, 9.7 ms for a lookup and 262.2 ms for grouped balances. These are median local API round trips over five requests after warm-up on a shared Linux host. They illustrate the cost of aggregation for a single large group. They do not predict concurrent production performance. Set `CRAFT_INVENTORY_BENCHMARK=50000` when [verifying the kit](../Templates/README.md) to repeat the measurement.
+
 ## Observed problems
 
 ### 1. Regeneration can strand persisted records

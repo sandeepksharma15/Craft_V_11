@@ -7,6 +7,10 @@
 @inject __Entity__Service Records
 
 <CraftStack>
+    @if (_notice is not null)
+    {
+        <p role="status">@_notice</p>
+    }
     @if (_error is not null)
     {
         <p role="alert">@_error</p>
@@ -17,14 +21,40 @@
         <CraftPanel>
             <CraftStack>
                 <h2>@(_editing is null ? "New" : "Edit") @_table.Name</h2>
+                @if (_latest is not null)
+                {
+                    <h3>Current revision @_latest.Revision</h3>
+                    @foreach (Column column in _table.Fields.Where(column => _latest.Value(column.Name) != _original[column.Name]))
+                    {
+                        <p>@column.Name changed to @_latest.Value(column.Name). Your draft contains @_draft[column.Name].</p>
+                    }
+                    <CraftCluster>
+                        <CraftButton Secondary OnClick="() => ResolveAsync(false)">Load current values</CraftButton>
+                        <CraftButton OnClick="() => ResolveAsync(true)">Review my changes on latest</CraftButton>
+                    </CraftCluster>
+                }
                 @foreach (Column field in _table.Fields)
                 {
                     string title = field.Name + (field.Required ? "" : " (optional)");
+                    @if (field.Target is not null)
+                    {
+                        Choices options = _choices[field.Name];
+                        <CraftCluster>
+                            <input type="search" class="craft-input" aria-label="@($"Search {field.Name} choices")"
+                                   maxlength="200" @bind="options.Search" @bind:event="oninput" />
+                            <CraftButton Secondary Disabled="_busy" OnClick="() => FindAsync(field, 1)">Find @field.Name</CraftButton>
+                            @if (options.More || options.Page > 1)
+                            {
+                                <CraftButton Secondary Disabled="@(_busy || options.Page == 1)" OnClick="() => FindAsync(field, options.Page - 1)">Previous @field.Name choices</CraftButton>
+                                <CraftButton Secondary Disabled="@(_busy || !options.More)" OnClick="() => FindAsync(field, options.Page + 1)">Next @field.Name choices</CraftButton>
+                            }
+                        </CraftCluster>
+                    }
                     @if (field.Many)
                     {
                         <fieldset>
                             <legend>@title</legend>
-                            @foreach (Entry choice in Active(field.Target!))
+                            @foreach (Entry choice in _choices[field.Name].Items)
                             {
                                 string id = choice.Id.ToString();
                                 <label><input type="checkbox" checked="@Selected(field).Contains(id)"
@@ -35,9 +65,9 @@
                     else if (field.Target is not null)
                     {
                         <label>@title
-                            <select class="craft-input" required="@field.Required" @bind="_draft[field.Name]">
+                            <select @key="_choices[field.Name].Items" class="craft-input" required="@field.Required" @bind="_draft[field.Name]">
                                 <option value="">Select @field.Target</option>
-                                @foreach (Entry choice in Active(field.Target))
+                                @foreach (Entry choice in _choices[field.Name].Items)
                                 {
                                     <option value="@choice.Id">@choice.Label</option>
                                 }
@@ -59,55 +89,101 @@
                             <span>Use positive amounts for receipts and negative amounts for issues. Zero is invalid.</span>
                         }
                     }
-                    @if (field.Target is not null && !Active(field.Target).Any())
+                    @if (field.Target is not null && !_choices[field.Name].Items.Any())
                     {
-                        <span>No choices available. Add a @field.Target first.</span>
+                        <span>No choices found. Clear the search or add a @field.Target first.</span>
                     }
                 }
                 <CraftCluster>
-                    <CraftButton Disabled="_busy" OnClick="SaveAsync">Save</CraftButton>
-                    <CraftButton Secondary Disabled="_busy" OnClick="Cancel">Cancel</CraftButton>
+                    <CraftButton Disabled="@(_busy || _latest is not null)" OnClick="SaveAsync">Save</CraftButton>
+                    <CraftButton Secondary Disabled="_busy" OnClick="RefreshAfterCancelAsync">Cancel</CraftButton>
                 </CraftCluster>
             </CraftStack>
         </CraftPanel>
     }
     else
     {
+        @if (Records.Sharing)
+        {
+            <details>
+                <summary>@(_owner is null ? "Warehouse access" : "Shared inventory")</summary>
+                <p>Your account ID is @_actor. Enter the granting owner's account ID to open shared inventory.</p>
+                <CraftCluster>
+                    <label>Owner ID <input class="craft-input" @bind="_requestedOwner" /></label>
+                    <CraftButton Secondary Disabled="_busy" OnClick="OpenSharedAsync">Open shared inventory</CraftButton>
+                    <CraftButton Secondary Disabled="_busy" OnClick="OpenPrivateAsync">My inventory</CraftButton>
+                </CraftCluster>
+                @if (_owner is not null)
+                {
+                    <p>Viewing @_owner. Posting requires adjustment permission at the selected warehouse.</p>
+                }
+            </details>
+        }
         <CraftCluster>
-            @foreach (Collection table in Rules.Tables)
+            @foreach (Collection table in Rules.Tables.Where(Available))
             {
-                <CraftButton Secondary="@(table != _table)" Disabled="_busy" OnClick="() => Select(table)">@table.Name</CraftButton>
+                <CraftButton Secondary="@(table != _table)" Disabled="_busy" OnClick="() => SelectAsync(table)">@table.Name</CraftButton>
             }
         </CraftCluster>
-        @foreach (Collection ledger in Rules.Tables.Where(item => item.Balance is not null))
+        @foreach (var pair in _stock)
         {
+            Collection ledger = Rules.Table(pair.Key);
+            StockPage stock = pair.Value;
             <CraftPanel>
-                <h2>On hand by @string.Join(" and ", ledger.Fields.Where(f => f.Required && !f.Many && f.Target is not null).Select(f => f.Name))</h2>
-                @if (!Active(ledger.Name).Any())
+                <h2>On hand by @string.Join(" and ", Rules.Keys(ledger).Select(column => column.Name))</h2>
+                @if (stock.Items.Length == 0)
                 {
-                    <p>No movements recorded.</p>
+                    <p>No movements recorded on this page.</p>
                 }
-                @foreach ((string location, long total) in Rules.Balances(ledger, _rows))
+                @foreach (Balance item in stock.Items)
                 {
-                    <p>@Names(location) · @total</p>
+                    <p>@Names(item.Location, stock.Labels) · @item.Total</p>
+                }
+                @if (stock.More || _stockPage[ledger.Name] > 1)
+                {
+                    <CraftCluster>
+                        <CraftButton Secondary Disabled="@(_busy || _stockPage[ledger.Name] == 1)" OnClick="() => StockAsync(ledger, -1)">Previous balances</CraftButton>
+                        <CraftButton Secondary Disabled="@(_busy || !stock.More)" OnClick="() => StockAsync(ledger, 1)">Next balances</CraftButton>
+                    </CraftCluster>
                 }
             </CraftPanel>
         }
         <CraftCluster>
             <h2>@_table.Name records</h2>
-            @if (CanWrite && !_archived)
+            @if (CanAdd(_table) && !_archived)
             {
-                <CraftButton Disabled="_busy" OnClick="() => Edit(_table)">New @_table.Name</CraftButton>
+                <CraftButton Disabled="_busy" OnClick="() => EditAsync(_table)">New @_table.Name</CraftButton>
             }
-            <CraftButton Secondary Disabled="_busy" OnClick="RefreshAsync">Refresh</CraftButton>
-            <label><input type="checkbox" @bind="_archived" /> Archived only</label>
+__Examples__            <CraftButton Secondary Disabled="_busy" OnClick="RefreshAsync">Refresh</CraftButton>
+            <label><input type="checkbox" disabled="@_busy" @bind="_archived" @bind:after="FilterAsync" /> Archived only</label>
         </CraftCluster>
-        <input type="search" class="craft-input" aria-label="Search records" placeholder="Search records" @bind="_search" @bind:event="oninput" />
-        @if (!Visible.Any())
+        <CraftCluster>
+            <input type="search" class="craft-input" aria-label="Search records" maxlength="200" placeholder="Search records" @bind="_search" @bind:event="oninput" />
+            <label>Sort records
+                <select class="craft-input" @bind="_sort">
+                    @foreach (Column option in _table.Fields.Where(column => column.Target is null))
+                    {
+                        <option value="@option.Name">@option.Name</option>
+                    }
+                </select>
+            </label>
+            <label><input type="checkbox" @bind="_descending" /> Descending</label>
+            <CraftButton Secondary Disabled="_busy" OnClick="FilterAsync">Apply filters</CraftButton>
+            @if (_parent is not null)
+            {
+                <CraftButton Secondary Disabled="_busy" OnClick="() => SelectAsync(_table)">Clear @_link filter</CraftButton>
+            }
+        </CraftCluster>
+        <CraftCluster>
+            <CraftButton Secondary Disabled="@(_busy || _page == 1)" OnClick="() => MoveAsync(-1)">Previous records</CraftButton>
+            <span role="status">Page @_page · @_result.Items.Length records</span>
+            <CraftButton Secondary Disabled="@(_busy || !_result.More)" OnClick="() => MoveAsync(1)">Next records</CraftButton>
+        </CraftCluster>
+        @if (_result.Items.Length == 0)
         {
             <p>No matching records.</p>
         }
-        @foreach (Entry row in Visible)
+        @foreach (Entry row in _result.Items)
         {
             <CraftPanel @key="row.Id">
                 <CraftStack>
@@ -127,34 +203,44 @@
                     </details>
                     @if (row.Deleted is null)
                     {
-                        @foreach (Collection child in Rules.Tables)
+                        @foreach (Collection child in Rules.Tables.Where(Available))
                         {
                             @foreach (Column link in child.Fields.Where(field => field.Target == row.Table))
                             {
                                 <details>
                                     <summary>Related @child.Name · @link.Name</summary>
-                                    @foreach (Entry item in Active(child.Name).Where(item => item.Links(link.Name).Contains(row.Id.ToString())))
+                                    <CraftButton Secondary Disabled="_busy" OnClick="() => SelectAsync(child, link, row)">Browse @child.Name</CraftButton>
+                                    @if (CanAdd(child))
                                     {
-                                        <p>@item.Label</p>
-                                        @if (CanWrite)
-                                        {
-                                            <CraftButton Secondary Disabled="_busy" OnClick="() => Edit(child, item)">Edit @item.Label</CraftButton>
-                                        }
-                                    }
-                                    @if (CanWrite)
-                                    {
-                                        <CraftButton Secondary Disabled="_busy" OnClick="() => Edit(child, null, link, row)">Add @child.Name</CraftButton>
+                                        <CraftButton Secondary Disabled="_busy" OnClick="() => EditAsync(child, null, link, row)">Add @child.Name</CraftButton>
                                     }
                                 </details>
                             }
                         }
+                    }
+                    @if (Records.Sharing && CanWrite && row.Table == "Warehouse" && row.Deleted is null)
+                    {
+                        <details>
+                            <summary>Share @row.Label</summary>
+                            <p>Access includes the product catalogue and movements at this warehouse. Adjust allows posting new movements.</p>
+                            @{ AccessForm form = AccessFor(row.Id); }
+                            <label>Member account ID <input class="craft-input" @bind="form.Member" /></label>
+                            <label>Permission
+                                <select class="craft-input" @bind="form.Permission">
+                                    <option value="read">Read</option>
+                                    <option value="adjust">Adjust</option>
+                                    <option value="revoke">Revoke</option>
+                                </select>
+                            </label>
+                            <CraftButton Disabled="_busy" OnClick="() => ShareAsync(row)">Update access to @row.Label</CraftButton>
+                        </details>
                     }
                     @if (CanWrite)
                     {
                         <CraftCluster>
                             @if (row.Deleted is null)
                             {
-                                <CraftButton Disabled="_busy" OnClick="() => Edit(_table, row)">Edit @row.Label</CraftButton>
+                                <CraftButton Disabled="_busy" OnClick="() => EditAsync(_table, row)">Edit @row.Label</CraftButton>
                                 <CraftButton Secondary Disabled="_busy" OnClick="() => ArchiveAsync(row)">Archive @row.Label</CraftButton>
                             }
                             else
@@ -172,31 +258,51 @@
 @code {
 __Auth__    [CascadingParameter] public WorkspaceContext Context { get; set; } = default!;
 
+    private sealed class Choices
+    {
+        public string Search { get; set; } = "";
+        public int Page { get; set; } = 1;
+        public bool More { get; set; }
+        public Entry[] Items { get; set; } = [];
+    }
+
+    private readonly Dictionary<string, Choices> _choices = [];
+    private readonly Dictionary<string, StockPage> _stock = [];
+    private readonly Dictionary<string, int> _stockPage = [];
     private Collection _table = Rules.Tables[0];
-    private List<Entry> _rows = [];
+    private ResultPage _result = new([], false, []);
     private Entry? _editing;
+    private Entry? _latest;
     private Dictionary<string, string> _original = [];
     private Dictionary<string, string>? _draft;
     private string? _error;
+    private string? _notice;
+    private string? _actor;
+    private string? _owner;
+    private string? _link;
+    private Guid? _parent;
+    private string _requestedOwner = "";
+    private readonly Dictionary<Guid, AccessForm> _accessForms = [];
     private string _search = "";
+    private string _sort = Rules.Tables[0].Fields[0].Name;
+    private int _page = 1;
+    private bool _descending;
     private bool _archived;
     private bool _busy;
 
     private bool IsDirty => _draft is not null && _draft.Any(pair => _original[pair.Key] != pair.Value);
-    private bool CanWrite => Context.Data.Can("__Key__.write");
-    private IEnumerable<Entry> Visible => _rows.Where(row => row.Table == _table.Name && (row.Deleted != null) == _archived
-        && _table.Fields.Any(column => Display(row, column).Contains(_search, StringComparison.OrdinalIgnoreCase))).OrderBy(row => row.Label);
+    private bool CanWrite => Context.Data.Can("__Key__.write") && _owner is null;
+    private bool CanAdd(Collection table) => CanWrite || _result.CanPost && Context.Data.Can("__Key__.write") && table.Name == "StockTransaction";
+    private bool Available(Collection table) => _owner is null || table.Name is "Product" or "Warehouse" or "StockTransaction";
 
     private __Principal__
 
     protected override Task OnInitializedAsync() => RefreshAsync();
 
-    private IEnumerable<Entry> Active(string table) => _rows.Where(row => row.Table == table && row.Deleted is null).OrderBy(row => row.Label);
+    private static string Names(string ids, Dictionary<string, string> labels)
+        => string.Join(" / ", ids.Split(',', StringSplitOptions.RemoveEmptyEntries).Select(id => labels.GetValueOrDefault(id, "Unavailable")));
 
-    private string Names(string ids) => string.Join(" / ", ids.Split(',', StringSplitOptions.RemoveEmptyEntries)
-        .Select(id => _rows.FirstOrDefault(item => item.Id.ToString() == id)?.Label ?? "Unavailable"));
-
-    private string Display(Entry row, Column field) => field.Target is null ? row.Value(field.Name) : Names(row.Value(field.Name));
+    private string Display(Entry row, Column field) => field.Target is null ? row.Value(field.Name) : Names(row.Value(field.Name), _result.Labels);
 
     private string[] Selected(Column field) => _draft![field.Name].Split(',', StringSplitOptions.RemoveEmptyEntries);
 
@@ -206,49 +312,210 @@ __Auth__    [CascadingParameter] public WorkspaceContext Context { get; set; } =
     private void Select(Collection table)
     {
         _table = table;
-        _archived = false;
         _search = "";
+        _sort = table.Fields[0].Name;
+        _page = 1;
+        _archived = false;
+        _descending = false;
+        _parent = null;
+        _link = null;
+        _result = new([], false, []);
         Cancel();
     }
+
+    private Task SelectAsync(Collection table, Column? link = null, Entry? parent = null)
+    {
+        Select(table);
+        _link = link?.Name;
+        _parent = parent?.Id;
+        return RefreshAsync();
+    }
+
+    private Task OpenSharedAsync()
+    {
+        if (string.IsNullOrWhiteSpace(_requestedOwner))
+        {
+            _error = "Enter the owner's account ID.";
+            return Task.CompletedTask;
+        }
+
+        _owner = _requestedOwner.Trim();
+        _stock.Clear();
+        _stockPage.Clear();
+        return SelectAsync(Rules.Table("StockTransaction"));
+    }
+
+    private Task OpenPrivateAsync()
+    {
+        _owner = null;
+        _stock.Clear();
+        _stockPage.Clear();
+        return SelectAsync(Rules.Tables[0]);
+    }
+
+    private sealed class AccessForm
+    {
+        internal string Member { get; set; } = "";
+        internal string Permission { get; set; } = "read";
+    }
+
+    private AccessForm AccessFor(Guid id)
+    {
+        if (!_accessForms.TryGetValue(id, out AccessForm? form))
+        {
+            form = new();
+            _accessForms.Add(id, form);
+        }
+
+        return form;
+    }
+
+    private Task ShareAsync(Entry row) => RunAsync(async user =>
+    {
+        AccessForm form = AccessFor(row.Id);
+        await Records.GrantAsync(user, new(row.Id, form.Member.Trim(), form.Permission), CancellationToken.None);
+        _notice = $"Updated access to {row.Label}.";
+        _accessForms.Remove(row.Id);
+    });
 
     private void Cancel()
     {
         _error = null;
         _draft = null;
         _original.Clear();
-        _editing = null;
+        _choices.Clear();
+        _latest = _editing = null;
     }
 
-    private void Edit(Collection table, Entry? row = null, Column? link = null, Entry? parent = null)
+    private Task EditAsync(Collection table, Entry? row = null, Column? link = null, Entry? parent = null)
+        => RunAsync(async user =>
+        {
+            if (table != _table)
+                Select(table);
+
+            _editing = row;
+            _draft = table.Fields.ToDictionary(field => field.Name, field => row?.Value(field.Name) ?? "");
+            if (link is not null)
+                _draft[link.Name] = parent!.Id.ToString();
+
+            _original = new(_draft);
+            foreach (Column field in table.Fields.Where(column => column.Target is not null))
+                _choices[field.Name] = new();
+
+            foreach (Column field in table.Fields.Where(column => column.Target is not null))
+                await LoadChoicesAsync(user, field, 1);
+        });
+
+    private Task FindAsync(Column field, int page) => RunAsync(user => LoadChoicesAsync(user, field, page));
+
+    private async Task LoadChoicesAsync(ClaimsPrincipal user, Column field, int page)
     {
-        Select(table);
-        _editing = row;
-        _draft = table.Fields.ToDictionary(field => field.Name, field => row?.Value(field.Name) ?? "");
-        if (link is not null)
-            _draft[link.Name] = parent!.Id.ToString();
-
-        _original = new(_draft);
+        Choices choices = _choices[field.Name];
+        ResultPage result = await Records.ReadAsync(user, new(field.Target!, page, 20, choices.Search, Owner: _owner, Posting: true), CancellationToken.None);
+        string[] ids = Selected(field).Except(result.Items.Select(item => item.Id.ToString())).ToArray();
+        Entry[] pinned = ids.Length == 0 ? [] : (await Records.ReadAsync(user,
+            new(field.Target!, Size: 100, Owner: _owner, Selected: string.Join(",", ids), Posting: true), CancellationToken.None)).Items;
+        choices.Items = [.. pinned, .. result.Items];
+        choices.More = result.More;
+        choices.Page = page;
     }
 
-    private Task RefreshAsync() => RunAsync(null);
-    private Task SaveAsync() => RunAsync(new("save", _table.Name, _editing?.Id ?? Guid.Empty, _editing?.Revision ?? 0, _draft));
-    private Task ArchiveAsync(Entry row) => RunAsync(new("archive", row.Table, row.Id, row.Revision, null));
-    private Task RestoreAsync(Entry row) => RunAsync(new("restore", row.Table, row.Id, row.Revision, null));
+    private Task FilterAsync()
+    {
+        _page = 1;
+        return RefreshAsync();
+    }
 
-    private async Task RunAsync(Change? change)
+    private Task MoveAsync(int delta) => RunAsync(async user =>
+    {
+        int page = _page + delta;
+        _result = await PageAsync(user, page);
+        _page = page;
+    });
+
+    private Task StockAsync(Collection ledger, int delta) => RunAsync(async user =>
+    {
+        int page = _stockPage[ledger.Name] + delta;
+        _stock[ledger.Name] = await Records.StockAsync(user, new(ledger.Name, page, 10, Owner: _owner), CancellationToken.None);
+        _stockPage[ledger.Name] = page;
+    });
+
+__ExampleAction__    private Task RefreshAfterCancelAsync()
+    {
+        Cancel();
+        return RefreshAsync();
+    }
+
+    private Task RefreshAsync() => RunAsync(LoadAsync);
+
+    private Task<ResultPage> PageAsync(ClaimsPrincipal user, int page)
+        => Records.ReadAsync(user, new(_table.Name, page, 20, _search, _sort, _descending, _archived,
+            _link, _parent, Owner: _owner), CancellationToken.None);
+
+    private async Task LoadAsync(ClaimsPrincipal user)
+    {
+        _accessForms.Clear();
+        _actor = user.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+        _result = await PageAsync(user, _page);
+        foreach (Collection ledger in Rules.Tables.Where(item => item.Balance is not null && Available(item)))
+        {
+            int page = _stockPage.GetValueOrDefault(ledger.Name, 1);
+            _stockPage[ledger.Name] = page;
+            _stock[ledger.Name] = await Records.StockAsync(user, new(ledger.Name, page, 10, Owner: _owner), CancellationToken.None);
+        }
+    }
+
+    private Task SaveAsync() => ChangeAsync(new("save", _table.Name, _editing?.Id ?? Guid.Empty, _editing?.Revision ?? 0, _draft, _owner));
+    private Task ArchiveAsync(Entry row) => ChangeAsync(new("archive", row.Table, row.Id, row.Revision, null));
+    private Task RestoreAsync(Entry row) => ChangeAsync(new("restore", row.Table, row.Id, row.Revision, null));
+
+    private Task ChangeAsync(Change change) => RunAsync(async user =>
+    {
+        try
+        {
+            await Records.ApplyAsync(user, change, CancellationToken.None);
+        }
+        catch (RuleError conflict) when (conflict.Conflict)
+        {
+            if (_editing is not null)
+            {
+                ResultPage latest = await Records.ReadAsync(user, new(change.Table, Id: change.Id, Owner: _owner), CancellationToken.None);
+                _latest = latest.Items.SingleOrDefault();
+            }
+            else
+                await LoadAsync(user);
+
+            _error = _latest is null ? "Record unavailable or changed. Review current records before retrying." : conflict.Message;
+            return;
+        }
+
+        Cancel();
+        await LoadAsync(user);
+    });
+
+    private async Task ResolveAsync(bool keep)
+    {
+        Dictionary<string, string> changes = _draft!.Where(pair => keep && pair.Value != _original[pair.Key]).ToDictionary();
+        Entry latest = _latest!;
+        Cancel();
+        await EditAsync(_table, latest);
+        if (_draft is not null)
+        {
+            foreach ((string key, string value) in changes)
+                _draft[key] = value;
+        }
+    }
+
+    private async Task RunAsync(Func<ClaimsPrincipal, Task> action)
     {
         if (_busy)
             return;
 
         _busy = true;
+        _error = _notice = null;
         try
         {
-            ClaimsPrincipal user = await UserAsync();
-            if (change is not null)
-                await Records.ApplyAsync(user, change, CancellationToken.None);
-
-            Cancel();
-            _rows = await Records.ReadAsync(user, CancellationToken.None);
+            await action(await UserAsync());
         }
         catch (RuleError error)
         {
@@ -257,7 +524,8 @@ __Auth__    [CascadingParameter] public WorkspaceContext Context { get; set; } =
         catch (UnauthorizedAccessException)
         {
             Cancel();
-            _rows.Clear();
+            _stock.Clear();
+            _result = new([], false, []);
             _error = "Access denied.";
         }
         finally

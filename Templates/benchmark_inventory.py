@@ -1,0 +1,54 @@
+"""Measure the generated Identity API in verify.py's disposable workspace."""
+
+from contextlib import closing
+import json
+import sqlite3
+from statistics import median
+from time import perf_counter
+from uuid import UUID
+
+
+def benchmark(browser, origin, root, owner, count):
+    from verify_modules import api
+
+    if not 1000 <= count <= 1_000_000:
+        raise ValueError("Use 1000 to 1000000 synthetic stock movements")
+    with closing(sqlite3.connect(root / "App_Data/accounts.db")) as database, database:
+        scope, source = database.execute("""
+            SELECT Scope,Document FROM Module_Inventory WHERE Account=? AND Kind='StockTransaction'
+                AND Caption='IN1'""", (owner,)).fetchone()
+        movement = json.loads(source)
+        movement["Values"]["Quantity"] = "1"
+        movement["Revision"] = 1
+        movement["Deleted"] = None
+
+        def batch():
+            for index in range(count):
+                movement["Id"] = str(UUID(int=index + 1))
+                movement["Values"]["Reference"] = f"Bench-{index:07}"
+                movement["Label"] = movement["Values"]["Reference"]
+                yield scope, owner, movement["Id"], json.dumps(movement)
+
+        database.executemany("""
+            INSERT INTO Module_Inventory(Scope,Account,Id,Revision,Document) VALUES (?,?,?,1,?)""", batch())
+        for field in ("Product", "Warehouse"):
+            database.execute("""
+                INSERT INTO Module_Inventory_Links(Scope,Account,Source,Field,Target)
+                SELECT Scope,Account,Id,?,? FROM Module_Inventory
+                WHERE Scope=? AND Account=? AND Kind='StockTransaction' AND Caption LIKE 'Bench-%'""",
+                (field, movement["Values"][field], scope, owner))
+
+    for path in ("?table=StockTransaction&size=20",
+                 f"?table=StockTransaction&size=20&page={count // 20}",
+                 "/lookup?table=StockTransaction&search=Bench-00000",
+                 "/balances?table=StockTransaction"):
+        timings = []
+        for _ in range(6):
+            started = perf_counter()
+            result = api(browser, origin, "GET", path, module="inventory")
+            timings.append(1000 * (perf_counter() - started))
+            if path.startswith("/balances"):
+                assert result["items"][0]["total"] == count
+            else:
+                assert len(result["items"]) == 20
+        print(f"Inventory benchmark {count} rows {path} median {median(timings[1:]):.1f} ms", flush=True)

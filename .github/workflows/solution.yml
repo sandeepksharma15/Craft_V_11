@@ -583,6 +583,7 @@ jobs:
       - name: Build and verify Visual Studio and CLI starters
         env:
           CRAFT_SHELL_BROWSER: '1'
+          CRAFT_INVENTORY_BENCHMARK: '10000'
         run: |
           python3 -m pip install playwright==1.62.0
           python3 -m playwright install --with-deps chromium

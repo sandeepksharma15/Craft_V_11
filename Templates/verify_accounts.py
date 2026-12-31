@@ -7,6 +7,7 @@ import html
 import os
 import time
 from http.cookiejar import CookieJar
+from pathlib import Path
 import re
 import secrets
 import subprocess
@@ -15,7 +16,7 @@ from urllib.parse import urlencode
 from urllib.request import build_opener, HTTPCookieProcessor
 
 from check_host import get, running
-from verify_modules import api, exercise_api, exercise_inventory
+from verify_modules import api, exercise_api, exercise_inventory, exercise_sharing
 
 
 def require(condition, message):
@@ -65,7 +66,7 @@ def exercise(port, root, aspire, app, settings):
     require("Administration" not in workspace and "Access denied" in visit("/administration"),
             "Member was allowed to administer")
     exercise_api(browser, origin)
-    exercise_inventory(browser, origin)
+    fixture = exercise_inventory(browser, origin)
     operator = re.search(r"Account ID <code>([^<]+)", workspace)[1]
     subprocess.run(["dotnet", app.name, "--provision", operator, "administrator"],
                    env=settings, cwd=root, check=True, timeout=30)
@@ -95,7 +96,11 @@ def exercise(port, root, aspire, app, settings):
                 "Another account saw a private order or notification")
         require('data-craft-theme="dark"' not in member, "Appearance crossed accounts")
     require(api(browser, origin, "GET")["totalCount"] == 0, "Generated records crossed accounts")
-    require(api(browser, origin, "GET", module="inventory") == [], "Inventory crossed accounts")
+    require(api(browser, origin, "GET", "?table=Product", module="inventory")["items"] == [], "Inventory crossed accounts")
+    exercise_sharing(owner, browser, origin, operator, target, fixture)
+    if not aspire and os.getenv("CRAFT_INVENTORY_BENCHMARK"):
+        from benchmark_inventory import benchmark
+        benchmark(owner, origin, root, operator, int(os.environ["CRAFT_INVENTORY_BENCHMARK"]))
     reviewer = browser
     browser = owner
     admin = "/administration"
@@ -166,6 +171,35 @@ def exercise(port, root, aspire, app, settings):
     require("access is unavailable" in visit("/workspace"), "Tenant role escaped its scope")
 
 
+def verify_upgrade(root, app, settings):
+    """Recreate pre-v2 storage on a disposable copy, then upgrade through the real operator command."""
+    import sqlite3
+    from contextlib import closing
+
+    target = root / "upgrade.db"
+    template = Path(__file__).resolve().parents[1] / "Tools/Craft.Cli/Files/RelatedUpgrade.tpl"
+    down = template.read_text().split("void Down", 1)[1].split('"""')[1].replace("__Entity__", "Inventory")
+    rows = "SELECT Id,Revision,json_remove(Document,'$.SchemaVersion') FROM Module_Inventory ORDER BY Id"
+    links = "SELECT * FROM Module_Inventory_Links ORDER BY Source,Field,Target"
+    with closing(sqlite3.connect(root / "App_Data/accounts.db")) as source, closing(sqlite3.connect(target)) as copy:
+        source.backup(copy)
+        expected = copy.execute(rows).fetchall()
+        references = copy.execute(links).fetchall()
+        assert expected and references
+        copy.executescript(down)
+        copy.execute("DELETE FROM __EFMigrationsHistory WHERE MigrationId='20261231000003_Indexed_Inventory'")
+        copy.commit()
+        assert copy.execute(rows).fetchall() == expected
+
+    environment = dict(settings, ConnectionStrings__Accounts=f"Data Source={target}")
+    subprocess.run(["dotnet", app.name, "--migrate"], env=environment, cwd=root, check=True, timeout=60)
+    with closing(sqlite3.connect(target)) as copy:
+        assert copy.execute(rows).fetchall() == expected
+        assert copy.execute(links).fetchall() == references
+        assert copy.execute("SELECT COUNT(*) FROM Module_Inventory WHERE json_extract(Document,'$.SchemaVersion')=2").fetchone()[0] == len(expected)
+        assert not copy.execute("PRAGMA foreign_key_check").fetchall()
+
+
 def verify_accounts(home, dotnet, env, aspire, generate):
     name = "Trail.Suite" if aspire else "Trail.Accounts"
     project = home / name
@@ -193,6 +227,7 @@ def verify_accounts(home, dotnet, env, aspire, generate):
             settings["Services__api__http__0"] = f"http://127.0.0.1:{port}"
         exercise(hosts.enter_context(running(app, settings)), root, aspire, app, settings)
 
+    verify_upgrade(root, app, settings)
     production = dict(settings, ASPNETCORE_ENVIRONMENT="Production", DOTNET_ENVIRONMENT="Production")
     production["ConnectionStrings__Accounts"] = f"Data Source={root / 'production.db'}"
     subprocess.run(["dotnet", app.name, "--migrate"], env=production, cwd=root, check=True, timeout=45)

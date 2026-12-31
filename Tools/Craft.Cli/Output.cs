@@ -25,17 +25,27 @@ internal static class Output
 
     internal static void Write(string destination, Dictionary<string, string> files, bool regenerate, bool preview, Collection[]? tables)
     {
+        string upgrade = "Upgrade" + Path.GetFileName(destination) + "V2.cs";
+        bool addingUpgrade = false;
         if (regenerate)
         {
             if (new DirectoryInfo(destination).LinkTarget is not null)
                 throw new ArgumentException("Cannot regenerate through a directory link.");
 
-            Dictionary<string, string> current = files.Keys.ToDictionary(file => file, file => Read(destination, file));
-            SchemaUpgrade.Verify(Read(destination, Manifest), Inventory(current), tables,
+            string manifest = Read(destination, Manifest);
+            addingUpgrade = tables is not null && files.ContainsKey(upgrade) && !manifest.Contains(" " + upgrade + "\n", StringComparison.Ordinal);
+            if (addingUpgrade && Directory.EnumerateFileSystemEntries(destination)
+                .Any(path => string.Equals(Path.GetFileName(path), upgrade, StringComparison.OrdinalIgnoreCase)))
+                throw new ArgumentException($"Refusing to replace existing {upgrade}.");
+
+            Dictionary<string, string> current = files.Keys.Where(file => !addingUpgrade || file != upgrade)
+                .ToDictionary(file => file, file => Read(destination, file));
+            SchemaUpgrade.Verify(manifest, Inventory(current), tables,
                 current.GetValueOrDefault(Path.GetFileName(destination) + "Rules.cs"));
 
             string migration = "Create" + Path.GetFileName(destination) + ".cs";
-            if (current.TryGetValue(migration, out string? sql) && sql != files[migration])
+            if (current.TryGetValue(migration, out string? sql) && sql != files[migration]
+                || current.TryGetValue(upgrade, out string? step) && step != files[upgrade])
                 throw new ArgumentException("Migration changed. Create a separate migration and reconcile manually.");
         }
 
@@ -59,14 +69,22 @@ internal static class Output
                 {
                     foreach (string file in files.Keys)
                     {
-                        File.Replace(Path.Combine(stage, file), Path.Combine(destination, file), Path.Combine(stage, file + ".bak"));
+                        if (addingUpgrade && file == upgrade)
+                            File.Move(Path.Combine(stage, file), Path.Combine(destination, file));
+                        else
+                            File.Replace(Path.Combine(stage, file), Path.Combine(destination, file), Path.Combine(stage, file + ".bak"));
                         replaced.Push(file);
                     }
                 }
                 catch
                 {
                     foreach (string file in replaced)
-                        File.Move(Path.Combine(stage, file + ".bak"), Path.Combine(destination, file), overwrite: true);
+                    {
+                        if (addingUpgrade && file == upgrade)
+                            File.Move(Path.Combine(destination, file), Path.Combine(stage, file));
+                        else
+                            File.Move(Path.Combine(stage, file + ".bak"), Path.Combine(destination, file), overwrite: true);
+                    }
                     throw;
                 }
             }

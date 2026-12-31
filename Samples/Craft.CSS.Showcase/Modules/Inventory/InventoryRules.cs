@@ -20,9 +20,11 @@ internal sealed record Entry(Guid Id, string Table, long Revision, Dictionary<st
     public string[] Links(string field) => Value(field).Split(',', StringSplitOptions.RemoveEmptyEntries);
 }
 
-internal sealed class RuleError(string message, bool conflict = false) : Exception(message)
+internal sealed class RuleError(string message, bool conflict = false, string code = "invalid", string? fieldName = null) : Exception(message)
 {
     public bool Conflict => conflict;
+    public string Code => conflict ? "module.conflict" : "module." + code;
+    public string? Field => fieldName;
 }
 
 internal static class Rules
@@ -56,7 +58,7 @@ internal static class Rules
         {
             case "archive" when prior is { Deleted: null }:
                 if (rows.Any(other => other.Deleted is null && Links(other).Any(link => link.Target == row.Id.ToString())))
-                    throw new RuleError("Archive or reassign the related records first.");
+                    throw new RuleError("Archive or reassign the related records first.", code: "referenced");
                 row = row with { Deleted = now };
                 break;
             case "restore" when prior?.Deleted is not null:
@@ -74,7 +76,7 @@ internal static class Rules
 
         IEnumerable<Entry> next = rows.Where(item => item.Id != row.Id).Append(row);
         if (table.Balance is not null && Balances(table, next).Any(balance => balance.Total < 0))
-            throw new RuleError("This change would make the balance negative.");
+            throw new RuleError("This change would make the balance negative.", code: "balance", fieldName: table.Balance);
 
         return row;
     }
@@ -88,29 +90,29 @@ internal static class Rules
         {
             string value = row.Value(field.Name)?.Trim() ?? "";
             if (value == "" && field.Required)
-                throw new RuleError($"{field.Name} is required.");
+                throw new RuleError($"{field.Name} is required.", code: "required", fieldName: field.Name);
 
             if (value != "" && field.Target is not null)
             {
                 string[] ids = value.Split(',');
                 if (ids.Length > (field.Many ? 100 : 1) || ids.Distinct().Count() != ids.Length
                     || ids.Any(id => !rows.Any(item => item.Table == field.Target && item.Deleted is null && item.Id.ToString() == id)))
-                    throw new RuleError($"Select valid, distinct records for {field.Name}.");
+                    throw new RuleError($"Select valid, distinct records for {field.Name}.", code: "lookup", fieldName: field.Name);
             }
             else if (value != "" && field.Numeric)
             {
                 if (!int.TryParse(value, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out int number)
                     || number < field.Minimum || number > field.Maximum || number == 0 && field.Name == table.Balance)
-                    throw new RuleError($"Enter a valid whole number for {field.Name} within the displayed limits.");
+                    throw new RuleError($"Enter a valid whole number for {field.Name} within the displayed limits.", code: "range", fieldName: field.Name);
 
                 value = number.ToString(CultureInfo.InvariantCulture);
             }
             else if (value.Length > field.Length)
-                throw new RuleError($"{field.Name} allows at most {field.Length} characters.");
+                throw new RuleError($"{field.Name} allows at most {field.Length} characters.", code: "length", fieldName: field.Name);
 
             if (field.Unique && value != "" && rows.Any(item => item.Id != row.Id && item.Table == row.Table
                 && item.Deleted is null && value.Equals(item.Value(field.Name), StringComparison.OrdinalIgnoreCase)))
-                throw new RuleError($"{field.Name} is already in use.");
+                throw new RuleError($"{field.Name} is already in use.", code: "duplicate", fieldName: field.Name);
 
             row.Values[field.Name] = value;
         }

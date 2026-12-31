@@ -1,0 +1,42 @@
+@using Microsoft.AspNetCore.Components.Routing
+@using Microsoft.JSInterop
+@implements IDisposable
+@inject WorkspaceEdits Edits
+@inject IJSRuntime JS
+
+<NavigationLock ConfirmExternalNavigation="Dirty" OnBeforeInternalNavigation="CheckNavigationAsync" />
+
+@code {
+    [Parameter, EditorRequired] public bool Dirty { get; set; }
+
+    protected override void OnInitialized()
+    {
+        if (Edits.Clear is not null)
+            throw new InvalidOperationException("Use a single edit guard in the workspace.");
+
+        Edits.Clear = ClearAsync;
+    }
+
+    protected override void OnParametersSet() => Edits.Dirty = Dirty;
+
+    private Task ClearAsync()
+    {
+        Edits.Dirty = false;
+        return Task.CompletedTask;
+    }
+
+    private async Task CheckNavigationAsync(LocationChangingContext context)
+    {
+        if (!await Edits.MayLeaveAsync(JS))
+            context.PreventNavigation();
+    }
+
+    public void Dispose()
+    {
+        if (Edits.Clear == ClearAsync)
+        {
+            Edits.Clear = null;
+            Edits.Dirty = false;
+        }
+    }
+}

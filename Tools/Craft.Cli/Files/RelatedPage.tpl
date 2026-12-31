@@ -13,6 +13,7 @@
     }
     @if (_draft is not null)
     {
+        <WorkspaceEditGuard Dirty="@IsDirty" />
         <CraftPanel>
             <CraftStack>
                 <h2>@(_editing is null ? "New" : "Edit") @_table.Name</h2>
@@ -47,7 +48,7 @@
                     {
                         <label>@title
                             <input class="craft-input" type="@(field.Numeric ? "number" : "text")" required="@field.Required"
-                                   maxlength="@field.Length" min="@field.Minimum" max="@field.Maximum" @bind="_draft[field.Name]" />
+                                   maxlength="@field.Length" min="@field.Minimum" max="@field.Maximum" @bind:event="oninput" @bind="_draft[field.Name]" />
                         </label>
                         @if (field.Numeric)
                         {
@@ -174,12 +175,14 @@ __Auth__    [CascadingParameter] public WorkspaceContext Context { get; set; } =
     private Collection _table = Rules.Tables[0];
     private List<Entry> _rows = [];
     private Entry? _editing;
+    private Dictionary<string, string> _original = [];
     private Dictionary<string, string>? _draft;
     private string? _error;
     private string _search = "";
     private bool _archived;
     private bool _busy;
 
+    private bool IsDirty => _draft is not null && _draft.Any(pair => _original[pair.Key] != pair.Value);
     private bool CanWrite => Context.Data.Can("__Key__.write");
     private IEnumerable<Entry> Visible => _rows.Where(row => row.Table == _table.Name && (row.Deleted != null) == _archived
         && _table.Fields.Any(column => Display(row, column).Contains(_search, StringComparison.OrdinalIgnoreCase))).OrderBy(row => row.Label);
@@ -212,6 +215,7 @@ __Auth__    [CascadingParameter] public WorkspaceContext Context { get; set; } =
     {
         _error = null;
         _draft = null;
+        _original.Clear();
         _editing = null;
     }
 
@@ -222,6 +226,8 @@ __Auth__    [CascadingParameter] public WorkspaceContext Context { get; set; } =
         _draft = table.Fields.ToDictionary(field => field.Name, field => row?.Value(field.Name) ?? "");
         if (link is not null)
             _draft[link.Name] = parent!.Id.ToString();
+
+        _original = new(_draft);
     }
 
     private Task RefreshAsync() => RunAsync(null);

@@ -23,7 +23,7 @@ internal static class Output
         return File.ReadAllText(info.FullName).ReplaceLineEndings("\n");
     }
 
-    internal static void Write(string destination, Dictionary<string, string> files, bool regenerate, bool preview)
+    internal static void Write(string destination, Dictionary<string, string> files, bool regenerate, bool preview, Collection[]? tables)
     {
         if (regenerate)
         {
@@ -31,8 +31,8 @@ internal static class Output
                 throw new ArgumentException("Cannot regenerate through a directory link.");
 
             Dictionary<string, string> current = files.Keys.ToDictionary(file => file, file => Read(destination, file));
-            if (Inventory(current) != Read(destination, Manifest))
-                throw new ArgumentException("Generated files changed. Preserve edits and reconcile manually.");
+            SchemaUpgrade.Verify(Read(destination, Manifest), Inventory(current), tables,
+                current.GetValueOrDefault(Path.GetFileName(destination) + "Rules.cs"));
 
             string migration = "Create" + Path.GetFileName(destination) + ".cs";
             if (current.TryGetValue(migration, out string? sql) && sql != files[migration])
@@ -42,7 +42,7 @@ internal static class Output
         if (preview)
             return;
 
-        files.Add(Manifest, Inventory(files));
+        files.Add(Manifest, SchemaUpgrade.Header(tables) + Inventory(files));
         string stage = Path.Combine(Path.GetDirectoryName(destination)!, $".craft-{Guid.NewGuid():N}");
         Directory.CreateDirectory(stage);
         try

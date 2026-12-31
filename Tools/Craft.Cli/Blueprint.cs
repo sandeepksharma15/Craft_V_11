@@ -10,7 +10,7 @@ internal sealed record Collection(string Name, Column[] Fields, string? Balance 
 
 internal static class Blueprint
 {
-    internal static Dictionary<string, string> Generate(string name, bool accounts, string json)
+    internal static Collection[] Parse(string json)
     {
         Collection[] tables = JsonSerializer.Deserialize<Collection[]>(json, new JsonSerializerOptions
         {
@@ -45,6 +45,32 @@ internal static class Blueprint
                 throw new ArgumentException("Balance needs a required integer and at least one required lookup.");
         }
 
+        CheckDependencies(tables);
+        return tables;
+    }
+
+    private static void CheckDependencies(Collection[] tables)
+    {
+        var ready = new HashSet<string>();
+        while (ready.Count < tables.Length)
+        {
+            int count = ready.Count;
+            foreach (Collection table in tables)
+            {
+                if (table.Fields.All(field => !field.Required || field.Target is null || ready.Contains(field.Target)))
+                    ready.Add(table.Name);
+            }
+
+            if (ready.Count == count)
+            {
+                string blocked = string.Join(", ", tables.Select(table => table.Name).Except(ready));
+                throw new ArgumentException($"Required lookup cycle blocks {blocked}. Make a lookup in the cycle optional.");
+            }
+        }
+    }
+
+    internal static Dictionary<string, string> Generate(string name, bool accounts, Collection[] tables)
+    {
         var tokens = Generator.Common(name, accounts);
         tokens["Keywords"] = string.Join(" ", tables.Select(table => table.Name));
         tokens["Schema"] = JsonSerializer.Serialize(JsonSerializer.Serialize(tables));

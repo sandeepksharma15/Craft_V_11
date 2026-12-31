@@ -1,3 +1,4 @@
+using System.ComponentModel.DataAnnotations;
 using System.Security.Claims;
 using Craft.Blazor.CSS;
 using Craft.Core.Pagination;
@@ -16,7 +17,7 @@ internal static class __Entity__Api
             http.Response.Headers.CacheControl = "no-store";
             if (!HttpMethods.IsGet(http.Request.Method)
                 && !await http.RequestServices.GetRequiredService<IAntiforgery>().IsRequestValidAsync(http))
-                return Results.BadRequest();
+                return Problem(400, "module.request", "Invalid request token.");
 
             try
             {
@@ -32,7 +33,7 @@ internal static class __Entity__Api
             Results.Ok(csrf.GetAndStoreTokens(http).RequestToken));
         group.MapGet("/", ListAsync);
         group.MapGet("/{id:long:min(1)}", async (long id, ClaimsPrincipal user, __Entity__Service service, CancellationToken token) =>
-            await service.FindAsync(user, id, token) is { } row ? Results.Ok(row) : Results.NotFound());
+            await service.FindAsync(user, id, token) is { } row ? Results.Ok(row) : Problem(404, "module.missing", "Record unavailable."));
         group.MapPost("/", (ClaimsPrincipal user, __Entity__Draft draft, __Entity__Service service, CancellationToken token) =>
             SaveAsync(service, user, 0, 0, draft, token)).RequireAuthorization("__Key__.write");
         group.MapPut("/{id:long:min(1)}", (long id, long revision, ClaimsPrincipal user, __Entity__Draft draft,
@@ -47,7 +48,7 @@ internal static class __Entity__Api
         int page = 1, int size = 25)
     {
         if ((field is null) != (filter is null))
-            return Results.BadRequest();
+            return Problem(400, "module.query", "Invalid query parameters.");
 
         var filters = new Dictionary<string, string>();
         if (field is not null)
@@ -61,16 +62,33 @@ internal static class __Entity__Api
         }
         catch (ArgumentException)
         {
-            return Results.BadRequest();
+            return Problem(400, "module.query", "Invalid query parameters.");
         }
     }
 
     private static async Task<IResult> SaveAsync(__Entity__Service service, ClaimsPrincipal user, long id, long revision,
         __Entity__Draft? draft, CancellationToken token)
     {
-        if ((id != 0 && revision <= 0) || (draft is not null && !draft.Valid()))
-            return Results.BadRequest();
+        if (id != 0 && revision <= 0)
+            return Problem(400, "module.revision", "A positive revision is required.");
 
-        return await service.SaveAsync(user, id, revision, draft, token) ? Results.NoContent() : Results.Conflict();
+        if (draft is not null)
+        {
+            var failures = new List<ValidationResult>();
+            if (!Validator.TryValidateObject(draft, new ValidationContext(draft), failures, true))
+            {
+                var errors = failures.SelectMany(failure => failure.MemberNames.DefaultIfEmpty(""),
+                    (failure, field) => (field, message: failure.ErrorMessage ?? "Invalid value."))
+                    .GroupBy(item => item.field).ToDictionary(group => group.Key, group => group.Select(item => item.message).ToArray());
+                return Results.ValidationProblem(errors, extensions: new Dictionary<string, object?> { ["code"] = "module.validation" });
+            }
+        }
+
+        return await service.SaveAsync(user, id, revision, draft, token)
+            ? Results.NoContent()
+            : Problem(409, "module.conflict", "Record unavailable or changed. Refresh and try again.");
     }
+
+    private static IResult Problem(int status, string code, string detail)
+        => Results.Problem(statusCode: status, detail: detail, extensions: new Dictionary<string, object?> { ["code"] = code });
 }

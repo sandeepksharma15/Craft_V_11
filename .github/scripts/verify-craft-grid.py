@@ -51,11 +51,11 @@ def verify_tools(page, rows, axe):
     page.get_by_text("Advanced filters").click()
     editor = page.locator(".craft-grid-settings").last
     editor.get_by_label("Field").select_option("Active")
-    editor.get_by_label("Value").select_option("False")
+    editor.get_by_role("combobox", name="Value", exact=True).select_option("False")
     button("Add filter").click()
     expect(rows).to_have_count(1)
     editor.get_by_label("Field").select_option("Team")
-    editor.get_by_label("Value").fill("Content")
+    editor.get_by_role("textbox", name="Value", exact=True).fill("Content")
     button("Add filter").click()
     expect(rows).to_have_count(0)
     editor.get_by_label("Match any").check()

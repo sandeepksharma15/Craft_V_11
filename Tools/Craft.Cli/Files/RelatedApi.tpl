@@ -14,7 +14,8 @@ internal static class __Entity__Api
             http.Response.Headers.CacheControl = "no-store";
             if (!HttpMethods.IsGet(http.Request.Method)
                 && !await http.RequestServices.GetRequiredService<IAntiforgery>().IsRequestValidAsync(http))
-                return Results.BadRequest();
+                return Results.Problem(statusCode: 400, detail: "Invalid request token.",
+                    extensions: new Dictionary<string, object?> { ["code"] = "module.request" });
 
             try
             {
@@ -42,7 +43,12 @@ internal static class __Entity__Api
         }
         catch (RuleError error)
         {
-            return error.Conflict ? Results.Conflict(error.Message) : Results.BadRequest(error.Message);
+            var extensions = new Dictionary<string, object?> { ["code"] = error.Code };
+            if (error.Conflict)
+                return Results.Problem(statusCode: 409, title: "Record conflict", detail: error.Message, extensions: extensions);
+
+            var errors = new Dictionary<string, string[]> { [error.Field ?? ""] = [error.Message] };
+            return Results.ValidationProblem(errors, detail: error.Message, extensions: extensions);
         }
     }
 }

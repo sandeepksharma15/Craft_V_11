@@ -10,6 +10,48 @@ from zipfile import ZipFile
 import xml.etree.ElementTree as ET
 
 
+def check_schemas(project, invoke):
+    schema = project / "support.json"
+    table = {"Name": "Ticket", "Fields": [{"Name": "Code", "Unique": True}]}
+
+    def generate(tables, *args, ok=True):
+        schema.write_text(json.dumps(tables))
+        return invoke("Support", "--schema", str(schema), *args, ok=ok)
+
+    cycle = [{"Name": name, "Fields": [{"Name": "Code"}, {"Name": "Link", "Target": target}]}
+             for name, target in (("Buyer", "Vendor"), ("Vendor", "Order"), ("Order", "Buyer"))]
+    cycle[1]["Fields"][1]["Many"] = True
+    assert "Required lookup cycle" in generate(cycle, ok=False)
+    assert "Required lookup cycle" in generate(cycle, "--dry-run", ok=False)
+    cycle[0]["Fields"][1]["Required"] = False
+    generate(cycle, "--dry-run")
+    generate([table])
+    folder = project / "Modules/Support"
+    manifest = folder / ".craft-files"
+    # Exercise the original hash-only format with the schema embedded in Rules.cs.
+    manifest.write_text(manifest.read_text().split("\n", 1)[1])
+
+    def snapshot():
+        return {file.name: file.read_bytes() for file in folder.iterdir()}
+
+    def rejected(change):
+        before = snapshot()
+        for options in (["--regenerate"], ["--regenerate", "--dry-run"]):
+            assert "Incompatible schema" in generate([change], *options, ok=False)
+            assert before == snapshot()
+
+    rejected(dict(table, Name="Issue"))
+    generate([table], "--regenerate")
+    assert manifest.read_text().startswith("craft-schema-v1 ")
+    rejected(dict(table, Fields=[{"Name": "Reference"}]))
+    rejected(dict(table, Fields=[{"Name": "Code", "Length": 10}]))
+    rejected(dict(table, Fields=table["Fields"] + [{"Name": "Note"}]))
+    optional = dict(table, Fields=table["Fields"] + [{"Name": "Note", "Required": False}])
+    generate([optional], "--regenerate")
+    rejected(table)
+    schema.write_text(json.dumps([optional]))
+
+
 def install(kit, version, home, env):
     tools = home / "tools"
     subprocess.run(["dotnet", "tool", "install", "Craft.Cli", "--tool-path", str(tools),
@@ -23,6 +65,8 @@ def install(kit, version, home, env):
                                     capture_output=True, text=True, timeout=30)
             if (result.returncode == 0) != ok:
                 raise RuntimeError(f"Unexpected generator result for {name}: {result.stderr}")
+
+            return result.stderr
 
         ui = project / "UI" if (project / "UI/UI.csproj").exists() else project
         inventory = ui / "Modules/Inventory"
@@ -43,8 +87,7 @@ def install(kit, version, home, env):
             schema = project / "support.json"
             schema.write_text('[{"Name":"Ticket","Fields":[{"Name":"Code","Target":"Missing"}]}]')
             invoke("Support", "--schema", str(schema), ok=False)
-            schema.write_text('[{"Name":"Ticket","Fields":[{"Name":"Code","Unique":true}]}]')
-            invoke("Support", "--schema", str(schema))
+            check_schemas(project, invoke)
             custom = project / "templates"
             custom.mkdir()
             original = (kit / "Tools/Templates/Module.tpl").read_text()
@@ -109,6 +152,11 @@ def api(browser, origin, method, path="", body=None, expected=200, csrf=True, mo
         response = error
     with response:
         assert response.status == expected, f"{method} {path}: expected {expected}, got {response.status}"
+        if expected in (400, 404, 409):
+            assert response.headers.get_content_type() == "application/problem+json"
+            problem = json.load(response)
+            assert problem["status"] == expected and problem["code"].startswith("module.")
+            return problem
         if expected == 200:
             return json.load(response)
 
@@ -116,7 +164,8 @@ def api(browser, origin, method, path="", body=None, expected=200, csrf=True, mo
 def exercise_api(browser, origin):
     product = dict(name="Pump", category="Parts", unitPrice=15.75, active=True)
     api(browser, origin, "POST", body=product, csrf=False, expected=400)
-    api(browser, origin, "POST", body=dict(product, unitPrice=-0.01), expected=400)
+    invalid = api(browser, origin, "POST", body=dict(product, unitPrice=-0.01), expected=400)
+    assert "UnitPrice" in invalid["errors"]
     api(browser, origin, "POST", body=product, expected=204)
     api(browser, origin, "POST", body=dict(product, name="Bolt"), expected=204)
     api(browser, origin, "GET", "?sort=Unknown", expected=400)
@@ -151,6 +200,8 @@ def exercise_inventory(browser, origin):
     change("Product", dict(fields, Category=south["id"]), expected=400)
     change("Product", dict(fields, Suppliers=north["id"] + "," + north["id"]), expected=400)
     product = change("Product", fields)
+    duplicate = change("Product", fields, expected=400)
+    assert duplicate["code"] == "module.duplicate" and duplicate["errors"]["Sku"] == ["Sku is already in use."]
     change("Category", row=category, action="archive", expected=400)
     change("Supplier", row=south, action="archive", expected=400)
     receipt = dict(Reference="IN1", Product=product["id"], Warehouse=warehouse["id"], Quantity="5")
@@ -162,6 +213,7 @@ def exercise_inventory(browser, origin):
     change("StockTransaction", dict(receipt, Quantity="2"), incoming, expected=400)
     archived = change("StockTransaction", row=outgoing, action="archive")
     assert archived["deleted"] and archived["revision"] == 2
-    change("StockTransaction", row=outgoing, action="restore", expected=409)
+    conflict = change("StockTransaction", row=outgoing, action="restore", expected=409)
+    assert conflict["code"] == "module.conflict" and conflict["detail"]
     restored = change("StockTransaction", row=archived, action="restore")
     assert restored["deleted"] is None and restored["revision"] == 3

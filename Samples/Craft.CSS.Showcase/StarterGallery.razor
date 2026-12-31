@@ -25,6 +25,11 @@ dotnet build</code></pre>
             The balance should show 7 on hand. The preview resets when the session ends.</p>
         <p>For your own module, edit a copy of Tools/Inventory.json from the starter kit and use
             <code>craft generate module Stock --schema Inventory.json</code>.</p>
+        <p>Try changing a form and opening another section. Stay to keep editing or leave to discard it.
+            A failed save keeps the form open. Cancel discards the current changes.</p>
+        <p>Preview regeneration before applying it. Keep the .craft-files manifest. Add optional fields
+            or new collections and avoid cycles of required lookups. A rename requires a data migration.</p>
+        <pre><code>craft generate module Stock --schema Inventory.json --regenerate --dry-run</code></pre>
     </details>
     <details>
         <summary>Generate a Product module</summary>

@@ -324,6 +324,9 @@ public static class RetryHelper
     /// </exception>
     /// <exception cref="InvalidOperationException"> Thrown when all retry attempts fail. </exception>
     public static T RetryWithExponentialBackoff<T>(Func<T> action, int maxAttempts = 3, int initialDelayMs = 1000, int maxDelayMs = 30000)
+        => ExecuteBackoff(action, maxAttempts, initialDelayMs, maxDelayMs, Thread.Sleep);
+
+    internal static T ExecuteBackoff<T>(Func<T> action, int maxAttempts, int initialDelayMs, int maxDelayMs, Action<int> delay)
     {
         ArgumentNullException.ThrowIfNull(action);
         ArgumentOutOfRangeException.ThrowIfLessThan(maxAttempts, 1);
@@ -344,7 +347,7 @@ public static class RetryHelper
                 if (attempt + 1 < maxAttempts)
                 {
                     int delayMs = GetBackoffDelay(initialDelayMs, maxDelayMs, attempt);
-                    Thread.Sleep(delayMs);
+                    delay(delayMs);
                 }
             }
         }
@@ -370,8 +373,12 @@ public static class RetryHelper
     /// </exception>
     /// <exception cref="InvalidOperationException"> Thrown when all retry attempts fail. </exception>
     /// <exception cref="OperationCanceledException"> Thrown when the operation is cancelled. </exception>
-    public static async Task<T> RetryWithExponentialBackoffAsync<T>(Func<Task<T>> action, int maxAttempts = 3, int initialDelayMs = 1000,
+    public static Task<T> RetryWithExponentialBackoffAsync<T>(Func<Task<T>> action, int maxAttempts = 3, int initialDelayMs = 1000,
         int maxDelayMs = 30000, CancellationToken cancellationToken = default)
+        => ExecuteBackoffAsync(action, maxAttempts, initialDelayMs, maxDelayMs, cancellationToken, Task.Delay);
+
+    internal static async Task<T> ExecuteBackoffAsync<T>(Func<Task<T>> action, int maxAttempts, int initialDelayMs,
+        int maxDelayMs, CancellationToken cancellationToken, Func<int, CancellationToken, Task> delay)
     {
         ArgumentNullException.ThrowIfNull(action);
         ArgumentOutOfRangeException.ThrowIfLessThan(maxAttempts, 1);
@@ -394,7 +401,7 @@ public static class RetryHelper
                 if (attempt + 1 < maxAttempts)
                 {
                     int delayMs = GetBackoffDelay(initialDelayMs, maxDelayMs, attempt);
-                    await Task.Delay(delayMs, cancellationToken).ConfigureAwait(false);
+                    await delay(delayMs, cancellationToken).ConfigureAwait(false);
                 }
             }
         }

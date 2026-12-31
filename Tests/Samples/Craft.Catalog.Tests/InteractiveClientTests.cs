@@ -154,17 +154,25 @@ public sealed class InteractiveClientTests
         public Task<HttpResult> SignOutAsync(CancellationToken cancellationToken) => throw new NotSupportedException();
     }
 
+    private static BrowserRequest ReadRequest(string identifier, object?[]? args)
+    {
+        Assert.Equal("craftBrowserApi.send", identifier);
+        return Assert.IsType<BrowserRequest>(Assert.Single(args!));
+    }
+
     private sealed class RecordingRuntime(BrowserResponse response) : IJSRuntime
     {
         public BrowserRequest? Request { get; private set; }
 
         public ValueTask<TValue> InvokeAsync<TValue>(string identifier, object?[]? args)
-            => InvokeAsync<TValue>(identifier, CancellationToken.None, args);
+        {
+            Request = ReadRequest(identifier, args);
+            return ValueTask.FromResult((TValue)(object)response);
+        }
 
         public ValueTask<TValue> InvokeAsync<TValue>(string identifier, CancellationToken cancellationToken, object?[]? args)
         {
-            Assert.Equal("craftBrowserApi.send", identifier);
-            Request = Assert.IsType<BrowserRequest>(Assert.Single(args!));
+            Request = ReadRequest(identifier, args);
             return ValueTask.FromResult((TValue)(object)response);
         }
     }

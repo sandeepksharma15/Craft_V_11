@@ -140,6 +140,31 @@ public sealed class TransportTests
         }
     }
 
+    [Theory]
+    [InlineData(400, "module.duplicate", "Sku is already in use.")]
+    [InlineData(409, "module.conflict", "Record unavailable or changed. Refresh and try again.")]
+    public async Task ModuleProblems_PreserveCodeAndValidationTarget(int status, string code, string detail)
+    {
+        string payload = JsonSerializer.Serialize(new
+        {
+            status, code, detail,
+            errors = status == 400 ? new Dictionary<string, string[]> { ["Sku"] = [detail] } : null
+        });
+        using HttpClient client = Client((_, _) => Task.FromResult(Response(status, payload)));
+        HttpResult<int> result = await new Probe(client).Post<int>(new { action = "save" }, null);
+
+        Assert.Equal(code, result.Response.Problem?.Extensions?["code"].GetString());
+        Assert.Equal(detail, result.Response.Problem?.Detail);
+        Error error = Assert.Single(result.Outcome.Errors);
+        if (status == 400)
+        {
+            Assert.Equal("Sku", error.Target);
+            Assert.Equal(detail, error.Message);
+        }
+        else
+            Assert.Equal(ErrorKind.Conflict, error.Kind);
+    }
+
     [Fact]
     public async Task ExactResponseLimit_AllowsCompletePayload()
     {

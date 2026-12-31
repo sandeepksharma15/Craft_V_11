@@ -638,31 +638,18 @@ public class RetryHelperTests
     [Fact]
     public void RetryWithExponentialBackoff_DelaysIncrease_ExponentiallyGrows()
     {
-        // Arrange
-        var attemptCount = 0;
-        var delays = new List<long>();
-        var sw = System.Diagnostics.Stopwatch.StartNew();
-        var lastTime = sw.ElapsedMilliseconds;
+        var delays = new List<int>();
+        int attempts = 0;
 
-        // Act & Assert
         Assert.Throws<InvalidOperationException>(() =>
-            RetryHelper.RetryWithExponentialBackoff<int>(() =>
+            RetryHelper.ExecuteBackoff<int>(() =>
             {
-                attemptCount++;
-                if (attemptCount > 1)
-                {
-                    var currentTime = sw.ElapsedMilliseconds;
-                    delays.Add(currentTime - lastTime);
-                    lastTime = currentTime;
-                }
+                attempts++;
                 throw new InvalidOperationException("Operation failed");
-            }, maxAttempts: 4, initialDelayMs: 100, maxDelayMs: 10000));
+            }, 4, 100, 10000, delays.Add));
 
-        // Assert delays are increasing (allowing for some timing variance)
-        Assert.Equal(4, attemptCount);
-        Assert.Equal(3, delays.Count);
-        Assert.True(delays[1] > delays[0], $"Second delay {delays[1]} should be greater than first {delays[0]}");
-        Assert.True(delays[2] > delays[1], $"Third delay {delays[2]} should be greater than second {delays[1]}");
+        Assert.Equal(4, attempts);
+        Assert.Equal([100, 200, 400], delays);
     }
 
     [Fact]
@@ -700,29 +687,18 @@ public class RetryHelperTests
     [Fact]
     public void RetryWithExponentialBackoff_MaxDelay_CapsDelay()
     {
-        // Arrange
-        var attemptCount = 0;
-        var delays = new List<long>();
-        var sw = System.Diagnostics.Stopwatch.StartNew();
-        var lastTime = sw.ElapsedMilliseconds;
+        var delays = new List<int>();
+        int attempts = 0;
 
-        // Act & Assert
         Assert.Throws<InvalidOperationException>(() =>
-            RetryHelper.RetryWithExponentialBackoff<int>(() =>
+            RetryHelper.ExecuteBackoff<int>(() =>
             {
-                attemptCount++;
-                if (attemptCount > 1)
-                {
-                    var currentTime = sw.ElapsedMilliseconds;
-                    delays.Add(currentTime - lastTime);
-                    lastTime = currentTime;
-                }
+                attempts++;
                 throw new InvalidOperationException("Operation failed");
-            }, maxAttempts: 10, initialDelayMs: 100, maxDelayMs: 200));
+            }, 4, 100, 150, delays.Add));
 
-        // Assert all delays respect the max delay cap (with tolerance for timing variance)
-        Assert.Equal(10, attemptCount);
-        Assert.All(delays, delay => Assert.True(delay <= 300, $"Delay {delay} exceeded max with tolerance"));
+        Assert.Equal(4, attempts);
+        Assert.Equal([100, 150, 150], delays);
     }
 
     [Fact]
@@ -785,31 +761,23 @@ public class RetryHelperTests
     [Fact]
     public async Task RetryWithExponentialBackoffAsync_DelaysIncrease_ExponentiallyGrows()
     {
-        // Arrange
-        var attemptCount = 0;
-        var delays = new List<long>();
-        var sw = System.Diagnostics.Stopwatch.StartNew();
-        var lastTime = sw.ElapsedMilliseconds;
+        var delays = new List<int>();
+        int attempts = 0;
 
-        // Act & Assert
-        await Assert.ThrowsAsync<InvalidOperationException>(async () =>
-            await RetryHelper.RetryWithExponentialBackoffAsync<int>(() =>
+        await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            RetryHelper.ExecuteBackoffAsync<int>(() =>
             {
-                attemptCount++;
-                if (attemptCount > 1)
-                {
-                    var currentTime = sw.ElapsedMilliseconds;
-                    delays.Add(currentTime - lastTime);
-                    lastTime = currentTime;
-                }
+                attempts++;
                 throw new InvalidOperationException("Operation failed");
-            }, maxAttempts: 4, initialDelayMs: 100, maxDelayMs: 10000, cancellationToken: TestContext.Current.CancellationToken));
+            }, 4, 100, 10000, TestContext.Current.CancellationToken, (milliseconds, token) =>
+            {
+                Assert.Equal(TestContext.Current.CancellationToken, token);
+                delays.Add(milliseconds);
+                return Task.CompletedTask;
+            }));
 
-        // Assert delays are increasing (allowing for some timing variance)
-        Assert.Equal(4, attemptCount);
-        Assert.Equal(3, delays.Count);
-        Assert.True(delays[1] > delays[0], $"Second delay {delays[1]} should be greater than first {delays[0]}");
-        Assert.True(delays[2] > delays[1], $"Third delay {delays[2]} should be greater than second {delays[1]}");
+        Assert.Equal(4, attempts);
+        Assert.Equal([100, 200, 400], delays);
     }
 
     [Fact]
@@ -848,29 +816,23 @@ public class RetryHelperTests
     [Fact]
     public async Task RetryWithExponentialBackoffAsync_MaxDelay_CapsDelay()
     {
-        // Arrange
-        var attemptCount = 0;
-        var delays = new List<long>();
-        var sw = System.Diagnostics.Stopwatch.StartNew();
-        var lastTime = sw.ElapsedMilliseconds;
+        var delays = new List<int>();
+        int attempts = 0;
 
-        // Act & Assert
-        await Assert.ThrowsAsync<InvalidOperationException>(async () =>
-            await RetryHelper.RetryWithExponentialBackoffAsync<int>(() =>
+        await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            RetryHelper.ExecuteBackoffAsync<int>(() =>
             {
-                attemptCount++;
-                if (attemptCount > 1)
-                {
-                    var currentTime = sw.ElapsedMilliseconds;
-                    delays.Add(currentTime - lastTime);
-                    lastTime = currentTime;
-                }
+                attempts++;
                 throw new InvalidOperationException("Operation failed");
-            }, maxAttempts: 10, initialDelayMs: 100, maxDelayMs: 200, cancellationToken: TestContext.Current.CancellationToken));
+            }, 4, 100, 150, TestContext.Current.CancellationToken, (milliseconds, token) =>
+            {
+                Assert.Equal(TestContext.Current.CancellationToken, token);
+                delays.Add(milliseconds);
+                return Task.CompletedTask;
+            }));
 
-        // Assert all delays respect the max delay cap (with tolerance for timing variance)
-        Assert.Equal(10, attemptCount);
-        Assert.All(delays, delay => Assert.True(delay <= 300, $"Delay {delay} exceeded max with tolerance"));
+        Assert.Equal(4, attempts);
+        Assert.Equal([100, 150, 150], delays);
     }
 
     [Fact]

@@ -79,8 +79,12 @@ try
     }
 
     Dictionary<string, string> files;
+    Collection[]? tables = null;
     if (blueprint is not null)
-        files = Blueprint.Generate(name, accounts, blueprint == "" ? Generator.Template("Inventory") : blueprint);
+    {
+        tables = Blueprint.Parse(blueprint == "" ? Generator.Template("Inventory") : blueprint);
+        files = Blueprint.Generate(name, accounts, tables);
+    }
     else
     {
         string source = entity is null ? Generator.Template("Entity").Replace("__Entity__", name) : File.ReadAllText(entity);
@@ -94,7 +98,7 @@ try
     foreach (string file in files.Keys)
         Console.WriteLine(Path.Combine(destination, file));
 
-    Output.Write(destination, files, regenerate, preview);
+    Output.Write(destination, files, regenerate, preview, tables);
     if (preview)
         return 0;
 

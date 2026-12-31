@@ -131,3 +131,20 @@ This is a small-workspace reference implementation. The related module reads the
 Copy the files you want to change from Tools/Templates into a trusted directory. Keep their filenames and substitution tokens. Pass `--templates ./overrides` on each generation. Missing files fall back to embedded templates. Overrides produce executable application source. Review them as code.
 
 Commit the generated .craft-files manifest with your sources. Store extensions in separate files. Preview changes with `craft generate module Inventory --inventory --templates ./overrides --regenerate --dry-run` and repeat without --dry-run to write. Dry run validates and lists paths. Regeneration checks the complete generated set, ignoring line ending differences, and refuses missing, edited or linked generated files and migration changes. Other files are left in place. For older modules without a manifest or a conflict, generate in a clean starter and merge manually. Review schema changes against existing data and write explicit upgrade migrations before deployment. Regeneration cannot migrate existing documents.
+
+### Updating a generated module
+
+Use the matching Craft.Cli and Craft.Blazor.Application packages from this kit. Keep the generated .craft-files manifest under version control. Run the preview before writing changes.
+
+```sh
+craft generate module Inventory --inventory --regenerate --dry-run
+craft generate module Inventory --inventory --regenerate
+```
+
+For a custom schema, substitute `--schema Inventory.json` for `--inventory` in both commands. New collections and optional fields are supported. Renames, removals, required additions and changes to existing fields or balance definitions need a separately planned data migration. Preserve archived records and links. Break cycles of required lookups by making at least one lookup in each cycle optional.
+
+Inventory prompts before leaving modified forms. Cancel intentionally discards the current form. The page keeps drafts in memory and stores no recovery copy in the browser. Generated API validation responses use ProblemDetails with a stable code and field errors. On a revision conflict, refresh and reconcile the record before resubmitting.
+
+The craft-schema-v1 header stores the normalized model in .craft-files. The CLI can read an unmodified Milestone 22 Rules.cs initializer on the first regeneration. If the model cannot be verified, generate into an empty starter and compare the sources. Never remove the manifest or edit the embedded schema to bypass a failed check. Custom templates are trusted code and must implement the schema they receive.
+
+For example, a duplicate SKU returns HTTP 400 with code module.duplicate and an errors.Sku array. HTTP 409 returns module.conflict with detail. Craft.HttpServices exposes the code through Response.Problem.Extensions and validation fields through Outcome.Errors. Use the original status for control flow.

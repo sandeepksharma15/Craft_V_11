@@ -176,6 +176,6 @@ Accepted direction, 30 October 2026: Craft.Core is independent of EF/ASP.NET. Ap
 - [x] P4.1: common source package metadata and explicit prerelease version; local-feed artifact, default-key compatibility guard, full package graph validation, independent package-only Quickstart xUnit/executable and optional analyzer/import/static-asset probe. See [NuGet packaging](docs/NuGet-Packaging.md).
 - [ ] Public distribution: confirm package ownership, copyright notice, release version, rendered package docs, advisories, signing and publishing policy; validate deployed and interactive package hosts as needed.
 - [x] P4.2: [starter templates](Templates/README.md) and [Craft.Cli](Tools/Craft.Cli/README.md) generate project and module source.
-- [ ] Follow up on the [Milestone 22 review](docs/Library-Review.md) covering schema upgrades, required lookup cycles, unsaved edits, HTTP errors and showcase CI.
+- [x] Follow up on the [Milestone 22 review](docs/Library-Review.md) covering schema upgrades, required lookup cycles, unsaved edits, HTTP errors and showcase CI.
 - [ ] P4.3: audit production Identity, membership/bootstrap, migrations and host deployment separately.
 - [ ] P4.4: consider source generators for repetitive consumer code without hiding write/query and security policy.

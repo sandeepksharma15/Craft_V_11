@@ -75,6 +75,11 @@ def exercise(port, root, aspire, app, settings):
 
     require("Save settings" in visit("/workspace?view=settings"), "Missing administrator settings")
     if os.getenv("CRAFT_SHELL_BROWSER") == "1":
+        from verify_modules import api
+        for i in range(22):
+            for table in ("Category", "Supplier"):
+                api(browser, origin, "POST", body=dict(table=table, action="save", values={"Name": f"ZZ{i:02}"},
+                    id="00000000-0000-0000-0000-000000000000", revision=0), module="inventory")
         from verify_shell import verify_shell
         verify_shell(origin, email, password)
         require("Check exit lights" in visit("/workspace"), "Missing saved order")

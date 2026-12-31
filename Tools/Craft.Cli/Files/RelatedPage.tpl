@@ -26,7 +26,7 @@
                     <h3>Current revision @_latest.Revision</h3>
                     @foreach (Column column in _table.Fields.Where(column => _latest.Value(column.Name) != _original[column.Name]))
                     {
-                        <p>@column.Name changed to @_latest.Value(column.Name). Your draft contains @_draft[column.Name].</p>
+                        <p>@column.Name changed to @(ConflictValue(column, true)). Your draft contains @(ConflictValue(column, false)).</p>
                     }
                     <CraftCluster>
                         <CraftButton Secondary OnClick="() => ResolveAsync(false)">Load current values</CraftButton>
@@ -49,6 +49,11 @@
                                 <CraftButton Secondary Disabled="@(_busy || !options.More)" OnClick="() => FindAsync(field, options.Page + 1)">Next @field.Name choices</CraftButton>
                             }
                         </CraftCluster>
+                    }
+                    @if (field.Target is not null && _choices[field.Name].Unavailable.Length > 0)
+                    {
+                        <span role="alert">@field.Name contains unavailable selections. Remove or replace them before saving.</span>
+                        <CraftButton Secondary OnClick="() => RemoveUnavailable(field)">Remove unavailable @field.Name</CraftButton>
                     }
                     @if (field.Many)
                     {
@@ -263,6 +268,7 @@ __Auth__    [CascadingParameter] public WorkspaceContext Context { get; set; } =
         public string Search { get; set; } = "";
         public int Page { get; set; } = 1;
         public bool More { get; set; }
+        public string[] Unavailable { get; set; } = [];
         public Entry[] Items { get; set; } = [];
     }
 
@@ -273,6 +279,17 @@ __Auth__    [CascadingParameter] public WorkspaceContext Context { get; set; } =
     private ResultPage _result = new([], false, []);
     private Entry? _editing;
     private Entry? _latest;
+    private Dictionary<string, string> _latestLabels = [];
+
+    private string ConflictValue(Column column, bool current)
+    {
+        string value = current ? _latest!.Value(column.Name) : _draft![column.Name];
+        if (column.Target is null || value.Length == 0)
+            return value;
+
+        return Names(value, current ? _latestLabels : _choices[column.Name].Items
+            .ToDictionary(item => item.Id.ToString(), item => item.Label));
+    }
     private Dictionary<string, string> _original = [];
     private Dictionary<string, string>? _draft;
     private string? _error;
@@ -305,6 +322,13 @@ __Auth__    [CascadingParameter] public WorkspaceContext Context { get; set; } =
     private string Display(Entry row, Column field) => field.Target is null ? row.Value(field.Name) : Names(row.Value(field.Name), _result.Labels);
 
     private string[] Selected(Column field) => _draft![field.Name].Split(',', StringSplitOptions.RemoveEmptyEntries);
+
+    private void RemoveUnavailable(Column field)
+    {
+        Choices choices = _choices[field.Name];
+        _draft![field.Name] = string.Join(",", Selected(field).Except(choices.Unavailable));
+        choices.Unavailable = [];
+    }
 
     private void Toggle(Column field, string id, bool add)
         => _draft![field.Name] = string.Join(",", add ? Selected(field).Append(id) : Selected(field).Where(value => value != id));
@@ -387,7 +411,8 @@ __Auth__    [CascadingParameter] public WorkspaceContext Context { get; set; } =
         _latest = _editing = null;
     }
 
-    private Task EditAsync(Collection table, Entry? row = null, Column? link = null, Entry? parent = null)
+    private Task EditAsync(Collection table, Entry? row = null, Column? link = null, Entry? parent = null,
+        Dictionary<string, string>? changes = null)
         => RunAsync(async user =>
         {
             if (table != _table)
@@ -399,6 +424,12 @@ __Auth__    [CascadingParameter] public WorkspaceContext Context { get; set; } =
                 _draft[link.Name] = parent!.Id.ToString();
 
             _original = new(_draft);
+            if (changes is not null)
+            {
+                foreach ((string key, string value) in changes)
+                    _draft[key] = value;
+            }
+
             foreach (Column field in table.Fields.Where(column => column.Target is not null))
                 _choices[field.Name] = new();
 
@@ -416,6 +447,7 @@ __Auth__    [CascadingParameter] public WorkspaceContext Context { get; set; } =
         Entry[] pinned = ids.Length == 0 ? [] : (await Records.ReadAsync(user,
             new(field.Target!, Size: 100, Owner: _owner, Selected: string.Join(",", ids), Posting: true), CancellationToken.None)).Items;
         choices.Items = [.. pinned, .. result.Items];
+        choices.Unavailable = ids.Except(pinned.Select(item => item.Id.ToString())).ToArray();
         choices.More = result.More;
         choices.Page = page;
     }
@@ -481,6 +513,7 @@ __ExampleAction__    private Task RefreshAfterCancelAsync()
             {
                 ResultPage latest = await Records.ReadAsync(user, new(change.Table, Id: change.Id, Owner: _owner), CancellationToken.None);
                 _latest = latest.Items.SingleOrDefault();
+                _latestLabels = latest.Labels;
             }
             else
                 await LoadAsync(user);
@@ -498,12 +531,7 @@ __ExampleAction__    private Task RefreshAfterCancelAsync()
         Dictionary<string, string> changes = _draft!.Where(pair => keep && pair.Value != _original[pair.Key]).ToDictionary();
         Entry latest = _latest!;
         Cancel();
-        await EditAsync(_table, latest);
-        if (_draft is not null)
-        {
-            foreach ((string key, string value) in changes)
-                _draft[key] = value;
-        }
+        await EditAsync(_table, latest, changes: changes);
     }
 
     private async Task RunAsync(Func<ClaimsPrincipal, Task> action)

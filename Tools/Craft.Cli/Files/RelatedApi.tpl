@@ -51,6 +51,8 @@ internal static class __Entity__Api
         group.MapGet("/balances", (ClaimsPrincipal user, __Entity__Service service, CancellationToken token,
             string table, int page = 1, int size = 20, string? owner = null) =>
                 service.StockAsync(user, new(table, page, size, Owner: owner), token));
+        group.MapGet("/grants", (ClaimsPrincipal user, __Entity__Service service, CancellationToken token, Guid warehouse, int page = 1) =>
+            service.GrantsAsync(user, warehouse, page, token)).RequireAuthorization("__Key__.write");
         group.MapPost("/grants", async (ClaimsPrincipal user, Grant grant, __Entity__Service service, CancellationToken token) =>
         {
             await service.GrantAsync(user, grant, token);

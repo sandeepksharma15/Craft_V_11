@@ -237,6 +237,15 @@ __Examples__            <CraftButton Secondary Disabled="_busy" OnClick="Refresh
                             <summary>Share @row.Label</summary>
                             <p>Access includes the product catalogue and movements at this warehouse. Adjust allows posting new movements.</p>
                             @{ AccessForm form = AccessFor(row.Id); }
+                            @if (Context.Data.Can("accounts.read"))
+                            {
+                                <label>Find account by email <input class="craft-input" @bind="form.Search" /></label>
+                                <CraftButton Secondary Disabled="_busy" OnClick="() => SearchAccountsAsync(form)">Find accounts</CraftButton>
+                                @foreach (Recipient account in form.Matches)
+                                {
+                                    <CraftButton Secondary OnClick="() => form.Member = account.Id">Select @account.Email</CraftButton>
+                                }
+                            }
                             <label>Member account ID <input class="craft-input" @bind="form.Member" /></label>
                             <label>Permission
                                 <select class="craft-input" @bind="form.Permission">
@@ -246,6 +255,21 @@ __Examples__            <CraftButton Secondary Disabled="_busy" OnClick="Refresh
                                 </select>
                             </label>
                             <CraftButton Disabled="_busy" OnClick="() => ShareAsync(row)">Update access to @row.Label</CraftButton>
+                            <CraftButton Secondary Disabled="_busy" OnClick="() => GrantsAsync(row, 1)">Review access</CraftButton>
+                            @if (form.Page > 0)
+                            {
+                                <p role="status">Page @form.Page · @form.Items.Length grants</p>
+                                @foreach (Grant grant in form.Items)
+                                {
+                                    <CraftCluster>
+                                        <span>@grant.Member · @grant.Permission</span>
+                                        <CraftButton Secondary Disabled="_busy" OnClick="() => Pick(form, grant)">Change @grant.Member</CraftButton>
+                                        <CraftButton Secondary Disabled="_busy" OnClick="() => Pick(form, grant, true)">Revoke @grant.Member</CraftButton>
+                                    </CraftCluster>
+                                }
+                                <CraftButton Secondary Disabled="@(_busy || form.Page == 1)" OnClick="() => GrantsAsync(row, form.Page - 1)">Previous grants</CraftButton>
+                                <CraftButton Secondary Disabled="@(_busy || !form.More)" OnClick="() => GrantsAsync(row, form.Page + 1)">Next grants</CraftButton>
+                            }
                         </details>
                     }
                     @if (CanWrite)
@@ -401,6 +425,11 @@ __Auth__    [CascadingParameter] public WorkspaceContext Context { get; set; } =
 
     private sealed class AccessForm
     {
+        internal int Page;
+        internal bool More;
+        internal Grant[] Items = [];
+        internal Recipient[] Matches = [];
+        internal string Search { get; set; } = "";
         internal string Member { get; set; } = "";
         internal string Permission { get; set; } = "read";
     }
@@ -416,12 +445,35 @@ __Auth__    [CascadingParameter] public WorkspaceContext Context { get; set; } =
         return form;
     }
 
+    private void Pick(AccessForm form, Grant grant, bool revoke = false)
+    {
+        form.Member = grant.Member;
+        form.Permission = revoke ? "revoke" : grant.Permission;
+        _notice = "Confirm the permission with Update access.";
+    }
+
+    private Task SearchAccountsAsync(AccessForm form) => RunAsync(async user =>
+        form.Matches = await Records.SearchAsync(user, form.Search, CancellationToken.None));
+
+    private Task GrantsAsync(Entry row, int page)
+        => RunAsync(user => LoadGrantsAsync(user, row, page));
+
+    private async Task LoadGrantsAsync(ClaimsPrincipal user, Entry row, int page)
+    {
+        AccessForm form = AccessFor(row.Id);
+        GrantPage result = await Records.GrantsAsync(user, row.Id, page, CancellationToken.None);
+        form.Items = result.Items;
+        form.More = result.More;
+        form.Page = page;
+    }
+
     private Task ShareAsync(Entry row) => RunAsync(async user =>
     {
         AccessForm form = AccessFor(row.Id);
         await Records.GrantAsync(user, new(row.Id, form.Member.Trim(), form.Permission), CancellationToken.None);
         _notice = $"Updated access to {row.Label}.";
         _accessForms.Remove(row.Id);
+        await LoadGrantsAsync(user, row, 1);
     });
 
     private void Cancel()

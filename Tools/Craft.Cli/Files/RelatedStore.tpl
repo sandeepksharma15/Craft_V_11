@@ -22,10 +22,25 @@ internal sealed class __Entity__Service(IServiceScopeFactory scopes, AccessPolic
     internal Task<Entry> ApplyAsync(ClaimsPrincipal user, Change change, CancellationToken token)
         => RunAsync(user, change.Owner, true, session => session.Apply(change), token);
 
+    internal Task<GrantPage> GrantsAsync(ClaimsPrincipal user, Guid warehouse, int page, CancellationToken token)
+        => RunAsync(user, null, false, session => Sharing ? session.ListGrants(warehouse, page) : throw new UnauthorizedAccessException(), token, true);
+
+    internal async Task<Recipient[]> SearchAsync(ClaimsPrincipal user, string search, CancellationToken token)
+    {
+        if (search.Trim().Length < 3)
+            throw new RuleError("Enter at least three characters.");
+
+        await using AsyncServiceScope scope = scopes.CreateAsyncScope();
+        AccessDirectory directory = scope.ServiceProvider.GetRequiredService<AccessDirectory>();
+        Overview? result = await directory.ReadAsync(user, search.Trim(), token);
+        return result?.Users.Where(account => account.Id != user.FindFirstValue(ClaimTypes.NameIdentifier)
+            && access.Allows(account.Role, "__Key__.read")).Select(account => new Recipient(account.Id, account.Email)).ToArray() ?? [];
+    }
+
     internal Task GrantAsync(ClaimsPrincipal user, Grant grant, CancellationToken token)
         => RunAsync(user, null, true, session => Sharing ? session.Share(grant) : throw new UnauthorizedAccessException(), token);
 
-    private async Task<T> RunAsync<T>(ClaimsPrincipal user, string? owner, bool write, Func<Session, T> run, CancellationToken token)
+    private async Task<T> RunAsync<T>(ClaimsPrincipal user, string? owner, bool write, Func<Session, T> run, CancellationToken token, bool manage = false)
     {
         await using AsyncServiceScope scope = scopes.CreateAsyncScope();
         ApplicationDbContext db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
@@ -40,7 +55,7 @@ internal sealed class __Entity__Service(IServiceScopeFactory scopes, AccessPolic
         await db.Database.UseTransactionAsync(transaction, token);
         string? role = await scope.ServiceProvider.GetRequiredService<AccessDirectory>().RoleAsync(user, token);
         string actor = user.FindFirstValue(ClaimTypes.NameIdentifier)!;
-        if (!access.Allows(role, "__Key__.read") || write && !access.Allows(role, "__Key__.write")
+        if (!access.Allows(role, "__Key__.read") || (write || manage) && !access.Allows(role, "__Key__.write")
             || owner is not null && (!Sharing || owner == actor))
             throw new UnauthorizedAccessException();
 
@@ -236,6 +251,24 @@ internal sealed class __Entity__Service(IServiceScopeFactory scopes, AccessPolic
             }
 
             return false;
+        }
+
+        internal GrantPage ListGrants(Guid warehouse, int page)
+        {
+            if (page is < 1 or > 1000000 || !ValidTargets("Warehouse", [warehouse.ToString()]))
+                throw new RuleError("Check warehouse and page.", code: "grant");
+
+            using SqliteCommand command = Command($"""
+                SELECT Member, Permission FROM {Grants}
+                WHERE Scope=$scope AND Account=$owner AND Warehouse=$warehouse
+                ORDER BY Member LIMIT 21 OFFSET $skip
+                """, ("$warehouse", warehouse.ToString()), ("$skip", (page - 1) * 20));
+            using SqliteDataReader reader = command.ExecuteReader();
+            var items = new List<Grant>();
+            while (reader.Read())
+                items.Add(new(warehouse, reader.GetString(0), reader.GetString(1)));
+
+            return new(items.Take(20).ToArray(), items.Count > 20);
         }
 
         internal int Share(Grant grant)

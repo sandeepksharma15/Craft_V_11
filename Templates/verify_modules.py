@@ -263,7 +263,10 @@ def exercise_sharing(owner, member, origin, actor, recipient, fixture):
         return api(member, origin, "POST", body=data, expected=expected, module="inventory")
 
     api(member, origin, "GET", access, expected=403, module="inventory")
+    grants = "/grants?warehouse=" + warehouse["id"]
     grant("read")
+    assert api(owner, origin, "GET", grants, module="inventory")["items"][0]["member"] == recipient
+    api(member, origin, "GET", grants, expected=400, module="inventory")
     visible = api(member, origin, "GET", access, module="inventory")["items"]
     assert [row["id"] for row in visible] == [warehouse["id"]]
     post("READ", warehouse, 403)
@@ -279,5 +282,6 @@ def exercise_sharing(owner, member, origin, actor, recipient, fixture):
     assert api(member, origin, "GET", "/balances?table=StockTransaction&owner=" + actor,
                module="inventory")["items"][0]["total"] == 0
     grant("revoke")
+    assert not api(owner, origin, "GET", grants, module="inventory")["items"]
     api(member, origin, "GET", access, expected=403, module="inventory")
     post("REVOKED", warehouse, 403)

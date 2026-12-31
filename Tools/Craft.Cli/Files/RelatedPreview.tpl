@@ -65,5 +65,7 @@ internal sealed class __Entity__Service : IChecks
     }
 
     internal bool Sharing => false;
+    internal Task<GrantPage> GrantsAsync(ClaimsPrincipal user, Guid warehouse, int page, CancellationToken token) => throw new NotSupportedException();
+    internal Task<Recipient[]> SearchAsync(ClaimsPrincipal user, string search, CancellationToken token) => throw new NotSupportedException();
     internal Task GrantAsync(ClaimsPrincipal user, Grant grant, CancellationToken token) => throw new NotSupportedException();
 }

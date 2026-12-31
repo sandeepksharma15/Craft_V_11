@@ -11,6 +11,8 @@ internal sealed record Column(string Name, string? Target, bool Many, bool Requi
 
 internal sealed record Collection(string Name, Column[] Fields, string? Balance);
 internal sealed record Change(string Action, string Table, Guid Id, long Revision, Dictionary<string, string>? Values, string? Owner = null);
+internal sealed record GrantPage(Grant[] Items, bool More);
+internal sealed record Recipient(string Id, string Email);
 internal sealed record Grant(Guid Warehouse, string Member, string Permission);
 internal sealed record Balance(string Location, long Total);
 internal sealed record ResultPage(Entry[] Items, bool More, Dictionary<string, string> Labels, bool CanPost = false);

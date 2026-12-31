@@ -159,9 +159,12 @@ public sealed class InteractiveClientTests
         public BrowserRequest? Request { get; private set; }
 
         public ValueTask<TValue> InvokeAsync<TValue>(string identifier, object?[]? args)
-            => InvokeAsync<TValue>(identifier, CancellationToken.None, args);
+            => Record<TValue>(identifier, args);
 
         public ValueTask<TValue> InvokeAsync<TValue>(string identifier, CancellationToken cancellationToken, object?[]? args)
+            => Record<TValue>(identifier, args);
+
+        private ValueTask<TValue> Record<TValue>(string identifier, object?[]? args)
         {
             Assert.Equal("craftBrowserApi.send", identifier);
             Request = Assert.IsType<BrowserRequest>(Assert.Single(args!));

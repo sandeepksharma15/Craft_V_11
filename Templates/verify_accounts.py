@@ -75,7 +75,6 @@ def exercise(port, root, aspire, app, settings):
 
     require("Save settings" in visit("/workspace?view=settings"), "Missing administrator settings")
     if os.getenv("CRAFT_SHELL_BROWSER") == "1":
-        from verify_modules import api
         for i in range(22):
             for table in ("Category", "Supplier"):
                 api(browser, origin, "POST", body=dict(table=table, action="save", values={"Name": f"ZZ{i:02}"},

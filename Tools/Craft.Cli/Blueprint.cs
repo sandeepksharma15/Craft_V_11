@@ -88,6 +88,7 @@ internal static class Blueprint
         {
             files.Add(name + "Api.cs", Render("RelatedApi"));
             files.Add("Upgrade" + name + "V2.cs", Render("RelatedUpgrade"));
+            files.Add("Upgrade" + name + "V3.cs", Render("RelatedHistory"));
             files.Add("Create" + name + ".cs", Render("RelatedMigration"));
         }
 

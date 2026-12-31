@@ -285,3 +285,8 @@ def exercise_sharing(owner, member, origin, actor, recipient, fixture):
     assert not api(owner, origin, "GET", grants, module="inventory")["items"]
     api(member, origin, "GET", access, expected=403, module="inventory")
     post("REVOKED", warehouse, 403)
+    events = api(owner, origin, "GET", "/history", module="inventory")["items"]
+    assert [item["action"] for item in events[:4]] == ["revoke", "create", "adjust", "read"]
+    assert events[1]["actor"] == recipient and events[1]["after"] == "-2"
+    assert events[0]["member"] == recipient and events[0]["before"] == "adjust"
+    assert not api(member, origin, "GET", "/history", module="inventory")["items"]

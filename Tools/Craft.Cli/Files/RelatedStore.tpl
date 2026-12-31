@@ -22,6 +22,9 @@ internal sealed class __Entity__Service(IServiceScopeFactory scopes, AccessPolic
     internal Task<Entry> ApplyAsync(ClaimsPrincipal user, Change change, CancellationToken token)
         => RunAsync(user, change.Owner, true, session => session.Apply(change), token);
 
+    internal Task<ActivityPage> HistoryAsync(ClaimsPrincipal user, int page, CancellationToken token)
+        => RunAsync(user, null, false, session => session.History(page), token);
+
     internal Task<GrantPage> GrantsAsync(ClaimsPrincipal user, Guid warehouse, int page, CancellationToken token)
         => RunAsync(user, null, false, session => Sharing ? session.ListGrants(warehouse, page) : throw new UnauthorizedAccessException(), token, true);
 
@@ -253,6 +256,32 @@ internal sealed class __Entity__Service(IServiceScopeFactory scopes, AccessPolic
             return false;
         }
 
+        private const string Events = "[Module___Entity___History]";
+
+        private void Append(Activity activity)
+        {
+            using SqliteCommand command = Command($"INSERT INTO {Events}(Scope,Account,Event) VALUES ($scope,$owner,$event)",
+                ("$event", JsonSerializer.Serialize(activity)));
+            command.ExecuteNonQuery();
+        }
+
+        internal ActivityPage History(int page)
+        {
+            if (page is < 1 or > 1000000)
+                throw new RuleError("Invalid history page.");
+
+            using SqliteCommand command = Command($"""
+                SELECT Event FROM {Events} WHERE Scope=$scope AND Account=$owner
+                ORDER BY Sequence DESC LIMIT 21 OFFSET $skip
+                """, ("$skip", (page - 1) * 20));
+            using SqliteDataReader reader = command.ExecuteReader();
+            var items = new List<Activity>();
+            while (reader.Read())
+                items.Add(JsonSerializer.Deserialize<Activity>(reader.GetString(0))!);
+
+            return new(items.Take(20).ToArray(), items.Count > 20);
+        }
+
         internal GrantPage ListGrants(Guid warehouse, int page)
         {
             if (page is < 1 or > 1000000 || !ValidTargets("Warehouse", [warehouse.ToString()]))
@@ -279,6 +308,15 @@ internal sealed class __Entity__Service(IServiceScopeFactory scopes, AccessPolic
                 || Count("SELECT COUNT(*) FROM AspNetUsers WHERE Id=$member", ("$member", grant.Member)) != 1)
                 throw new RuleError("Check warehouse, member and permission.", code: "grant");
 
+            using SqliteCommand previous = Command($"""
+                SELECT Permission FROM {Grants} WHERE Scope=$scope AND Account=$owner AND Warehouse=$warehouse AND Member=$member
+                """, ("$warehouse", warehouse), ("$member", grant.Member));
+            string? before = previous.ExecuteScalar() as string;
+            string? after = grant.Permission == "revoke" ? null : grant.Permission;
+            if (before == after)
+                return 0;
+
+            Append(new(DateTimeOffset.UtcNow, actor, grant.Permission, "Warehouse", grant.Warehouse, null, grant.Member, before, after));
             using SqliteCommand command = Command(grant.Permission == "revoke"
                 ? $"DELETE FROM {Grants} WHERE Scope=$scope AND Account=$owner AND Warehouse=$warehouse AND Member=$member"
                 : $"""
@@ -320,8 +358,16 @@ internal sealed class __Entity__Service(IServiceScopeFactory scopes, AccessPolic
             if (save.ExecuteNonQuery() != 1)
                 throw new RuleError("Record changed. Refresh and try again.", true);
 
+            Append(Activity.Capture(prior, row, change.Action));
             if (row.Deleted is not null && row.Table == "Warehouse")
             {
+                using SqliteCommand history = Command($"""
+                    INSERT INTO {Events}(Scope,Account,Event)
+                    SELECT Scope,Account,json_object('Time',$now,'Actor',$actor,'Action','revoke','Table','Warehouse',
+                        'Record',Warehouse,'Member',Member,'Before',Permission)
+                    FROM {Grants} WHERE Scope=$scope AND Account=$owner AND Warehouse=$id
+                    """, ("$now", row.Updated.ToString("O")), ("$id", id));
+                history.ExecuteNonQuery();
                 using SqliteCommand revoke = Command($"DELETE FROM {Grants} WHERE Scope=$scope AND Account=$owner AND Warehouse=$id", ("$id", id));
                 revoke.ExecuteNonQuery();
             }

@@ -100,7 +100,7 @@
                     }
                     @if (invalid)
                     {
-                        <span id="@_errorId" class="craft-field-error">@_error</span>
+                        <span id="@_errorId" class="craft-error">@_error</span>
                     }
                     @if (field.Target is not null && !_choices[field.Name].Items.Any())
                     {
@@ -116,6 +116,40 @@
     }
     else
     {
+        @if (_owner is null)
+        {
+            <CraftButton Secondary Disabled="_busy" OnClick="() => HistoryAsync(1)">Activity history</CraftButton>
+            @if (_history is not null)
+            {
+                <CraftPanel>
+                    <h2>Recent activity · Page @_historyPage</h2>
+                    @if (_history.Items.Length == 0)
+                    {
+                        <p>No recorded changes yet.</p>
+                    }
+                    @foreach (Activity item in _history.Items)
+                    {
+                        <p>@item.Time.ToString("u") · @item.Actor · @item.Action @item.Table @item.Record
+                            @if (item.Revision.HasValue)
+                            {
+                                <span> · Revision @item.Revision</span>
+                            }
+                            @if (item.Member is not null)
+                            {
+                                <span> · Member @item.Member</span>
+                            }
+                            @if (item.Before is not null || item.After is not null)
+                            {
+                                <span> · @(item.Before ?? "None") → @(item.After ?? "None")</span>
+                            }
+                        </p>
+                    }
+                    <CraftButton Secondary Disabled="@(_busy || _historyPage == 1)" OnClick="() => HistoryAsync(_historyPage - 1)">Previous activity</CraftButton>
+                    <CraftButton Secondary Disabled="@(_busy || !_history.More)" OnClick="() => HistoryAsync(_historyPage + 1)">Next activity</CraftButton>
+                    <CraftButton Secondary OnClick="() => { _history = null; }">Close activity</CraftButton>
+                </CraftPanel>
+            }
+        }
         @if (Records.Sharing)
         {
             <details>
@@ -342,6 +376,15 @@ __Auth__    [CascadingParameter] public WorkspaceContext Context { get; set; } =
     private string? _notice;
     private string? _actor;
     private string? _owner;
+    private ActivityPage? _history;
+    private int _historyPage;
+
+    private Task HistoryAsync(int page) => RunAsync(async user =>
+    {
+        _history = await Records.HistoryAsync(user, page, CancellationToken.None);
+        _historyPage = page;
+    });
+
     private string? _link;
     private Guid? _parent;
     private string _requestedOwner = "";
@@ -562,6 +605,7 @@ __ExampleAction__    private Task RefreshAfterCancelAsync()
 
     private async Task LoadAsync(ClaimsPrincipal user)
     {
+        _history = null;
         _accessForms.Clear();
         _actor = user.FindFirst(ClaimTypes.NameIdentifier)?.Value;
         _result = await PageAsync(user, _page);
@@ -632,6 +676,7 @@ __ExampleAction__    private Task RefreshAfterCancelAsync()
         catch (UnauthorizedAccessException)
         {
             Cancel();
+            _history = null;
             _stock.Clear();
             _result = new([], false, []);
             _error = "Access denied.";

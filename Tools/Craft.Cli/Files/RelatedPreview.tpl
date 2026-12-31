@@ -4,6 +4,12 @@ namespace CraftModules.__Entity__;
 
 internal sealed class __Entity__Service : IChecks
 {
+    private readonly List<Activity> _history = [];
+
+    internal Task<ActivityPage> HistoryAsync(ClaimsPrincipal user, int page, CancellationToken token)
+        => Task.FromResult(new ActivityPage(_history.AsEnumerable().Reverse().Skip((page - 1) * 20).Take(20).ToArray(),
+            _history.Count > page * 20));
+
     private readonly List<Entry> _rows = [];
 
     private IEnumerable<Entry> Active(string table) => _rows.Where(row => row.Table == table && row.Deleted is null);
@@ -59,6 +65,7 @@ internal sealed class __Entity__Service : IChecks
     internal Task<Entry> ApplyAsync(ClaimsPrincipal user, Change change, CancellationToken token)
     {
         Entry row = Rules.Apply(this, _rows.SingleOrDefault(item => item.Id == change.Id), change, "Demo");
+        _history.Add(Activity.Capture(_rows.SingleOrDefault(item => item.Id == row.Id), row, change.Action));
         _rows.RemoveAll(item => item.Id == row.Id);
         _rows.Add(row);
         return Task.FromResult(row);

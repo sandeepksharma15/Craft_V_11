@@ -11,6 +11,19 @@ internal sealed record Column(string Name, string? Target, bool Many, bool Requi
 
 internal sealed record Collection(string Name, Column[] Fields, string? Balance);
 internal sealed record Change(string Action, string Table, Guid Id, long Revision, Dictionary<string, string>? Values, string? Owner = null);
+internal sealed record ActivityPage(Activity[] Items, bool More);
+internal sealed record Activity(DateTimeOffset Time, string Actor, string Action, string Table, Guid Record,
+    long? Revision, string? Member, string? Before, string? After)
+{
+    internal static Activity Capture(Entry? prior, Entry row, string action)
+    {
+        string? balance = Rules.Table(row.Table).Balance;
+        return new(row.Updated, row.UpdatedBy, prior is null ? "create" : action, row.Table, row.Id, row.Revision, null,
+            balance is null || prior?.Deleted is not null ? null : prior?.Value(balance),
+            balance is null || row.Deleted is not null ? null : row.Value(balance));
+    }
+}
+
 internal sealed record GrantPage(Grant[] Items, bool More);
 internal sealed record Recipient(string Id, string Email);
 internal sealed record Grant(Guid Warehouse, string Member, string Permission);

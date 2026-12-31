@@ -13,7 +13,7 @@
     }
     @if (_error is not null)
     {
-        <p role="alert">@_error</p>
+        <p role="alert">@(_invalid is null ? _error : $"Check {_invalid} before saving.")</p>
     }
     @if (_draft is not null)
     {
@@ -35,6 +35,7 @@
                 }
                 @foreach (Column field in _table.Fields)
                 {
+                    bool invalid = field.Name == _invalid;
                     string title = field.Name + (field.Required ? "" : " (optional)");
                     @if (field.Target is not null)
                     {
@@ -57,7 +58,8 @@
                     }
                     @if (field.Many)
                     {
-                        <fieldset>
+                        <fieldset tabindex="-1" @ref="_controls[field.Name]" aria-invalid="@(invalid ? "true" : null)"
+                                   aria-describedby="@(invalid ? _errorId : null)">
                             <legend>@title</legend>
                             @foreach (Entry choice in _choices[field.Name].Items)
                             {
@@ -70,7 +72,8 @@
                     else if (field.Target is not null)
                     {
                         <label>@title
-                            <select @key="_choices[field.Name].Items" class="craft-input" required="@field.Required" @bind="_draft[field.Name]">
+                            <select @ref="_controls[field.Name]" aria-invalid="@(invalid ? "true" : null)"
+                                   aria-describedby="@(invalid ? _errorId : null)" @key="_choices[field.Name].Items" class="craft-input" required="@field.Required" @bind="_draft[field.Name]">
                                 <option value="">Select @field.Target</option>
                                 @foreach (Entry choice in _choices[field.Name].Items)
                                 {
@@ -82,7 +85,8 @@
                     else
                     {
                         <label>@title
-                            <input class="craft-input" type="@(field.Numeric ? "number" : "text")" required="@field.Required"
+                            <input @ref="_controls[field.Name]" aria-invalid="@(invalid ? "true" : null)"
+                                   aria-describedby="@(invalid ? _errorId : null)" class="craft-input" type="@(field.Numeric ? "number" : "text")" required="@field.Required"
                                    maxlength="@field.Length" min="@field.Minimum" max="@field.Maximum" @bind:event="oninput" @bind="_draft[field.Name]" />
                         </label>
                         @if (field.Numeric)
@@ -93,6 +97,10 @@
                         {
                             <span>Use positive amounts for receipts and negative amounts for issues. Zero is invalid.</span>
                         }
+                    }
+                    @if (invalid)
+                    {
+                        <span id="@_errorId" class="craft-field-error">@_error</span>
                     }
                     @if (field.Target is not null && !_choices[field.Name].Items.Any())
                     {
@@ -292,7 +300,21 @@ __Auth__    [CascadingParameter] public WorkspaceContext Context { get; set; } =
     }
     private Dictionary<string, string> _original = [];
     private Dictionary<string, string>? _draft;
+    private readonly Dictionary<string, ElementReference> _controls = [];
+    private readonly string _errorId = $"detail-{Guid.NewGuid():N}";
+    private string? _invalid;
+    private bool _focusInvalid;
     private string? _error;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (_focusInvalid && _invalid is not null && _controls.TryGetValue(_invalid, out ElementReference control))
+        {
+            _focusInvalid = false;
+            await control.FocusAsync();
+        }
+    }
+
     private string? _notice;
     private string? _actor;
     private string? _owner;
@@ -404,6 +426,8 @@ __Auth__    [CascadingParameter] public WorkspaceContext Context { get; set; } =
 
     private void Cancel()
     {
+        _invalid = null;
+        _controls.Clear();
         _error = null;
         _draft = null;
         _original.Clear();
@@ -540,6 +564,8 @@ __ExampleAction__    private Task RefreshAfterCancelAsync()
             return;
 
         _busy = true;
+        _invalid = null;
+        _focusInvalid = false;
         _error = _notice = null;
         try
         {
@@ -548,6 +574,8 @@ __ExampleAction__    private Task RefreshAfterCancelAsync()
         catch (RuleError error)
         {
             _error = error.Message;
+            _invalid = _draft is null ? null : error.Field;
+            _focusInvalid = _invalid is not null;
         }
         catch (UnauthorizedAccessException)
         {

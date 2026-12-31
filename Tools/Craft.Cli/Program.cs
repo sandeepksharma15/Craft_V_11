@@ -1,6 +1,6 @@
 using Craft.Cli;
 
-const string Usage = "craft generate module Product [--project <starter-directory>] [--entity <file.cs>] [--dry-run]";
+const string Usage = "craft generate module Product [--project <starter-directory>] [--entity <file.cs> | --schema <file.json> | --inventory] [--templates <dir>] [--regenerate] [--dry-run]";
 if (args is ["--help"] or ["-h"])
 {
     Console.WriteLine(Usage);
@@ -15,6 +15,8 @@ try
     Schema.CheckName(name);
     string? project = null;
     string? entity = null;
+    string? blueprint = null;
+    bool regenerate = false;
     bool preview = false;
     for (int index = 3; index < args.Length; index++)
     {
@@ -23,8 +25,24 @@ try
             case "--project" when project is null && index + 1 < args.Length:
                 project = args[++index];
                 break;
-            case "--entity" when entity is null && index + 1 < args.Length:
+            case "--entity" when entity is null && blueprint is null && index + 1 < args.Length:
                 entity = Path.GetFullPath(args[++index]);
+                break;
+            case "--inventory" when entity is null && blueprint is null:
+                blueprint = "";
+                break;
+            case "--schema" when entity is null && blueprint is null && index + 1 < args.Length:
+                blueprint = File.ReadAllText(args[++index]);
+                if (string.IsNullOrWhiteSpace(blueprint))
+                    throw new ArgumentException("Empty schema.");
+                break;
+            case "--templates" when Generator.Overrides is null && index + 1 < args.Length:
+                Generator.Overrides = args[++index];
+                if (!Directory.Exists(Generator.Overrides))
+                    throw new ArgumentException("Missing template directory.");
+                break;
+            case "--regenerate" when !regenerate:
+                regenerate = true;
                 break;
             case "--dry-run" when !preview:
                 preview = true;
@@ -45,7 +63,7 @@ try
 
     string key = name.ToLowerInvariant();
     string[] reserved = ["overview", "orders", "settings", "inbox", "preferences", "administration", "workspace", "catalog", "audit", "accounts"];
-    if (reserved.Contains(key) || Directory.EnumerateFileSystemEntries(modules)
+    if (reserved.Contains(key) || !regenerate && Directory.EnumerateFileSystemEntries(modules)
         .Any(item => string.Equals(Path.GetFileName(item), name, StringComparison.OrdinalIgnoreCase)))
         throw new ArgumentException($"Module '{name}' already exists or is reserved.");
 
@@ -60,40 +78,32 @@ try
             throw new ArgumentException("Use an entity source file in the starter project or its Aspire Domain project.");
     }
 
-    string source = entity is null ? Generator.Template("Entity").Replace("__Entity__", name) : File.ReadAllText(entity);
-    Schema schema = Schema.Parse(name, source);
-    Dictionary<string, string> files = new Generator(schema, accounts).Generate();
-    if (entity is null)
-        files.Add(name + ".cs", source);
+    Dictionary<string, string> files;
+    if (blueprint is not null)
+        files = Blueprint.Generate(name, accounts, blueprint == "" ? Generator.Template("Inventory") : blueprint);
+    else
+    {
+        string source = entity is null ? Generator.Template("Entity").Replace("__Entity__", name) : File.ReadAllText(entity);
+        Schema schema = Schema.Parse(name, source);
+        files = new Generator(schema, accounts).Generate();
+        if (entity is null)
+            files.Add(name + ".cs", source);
+    }
 
     string destination = Path.Combine(modules, name);
     foreach (string file in files.Keys)
         Console.WriteLine(Path.Combine(destination, file));
 
+    Output.Write(destination, files, regenerate, preview);
     if (preview)
         return 0;
-
-    string stage = Path.Combine(modules, $".craft-{Guid.NewGuid():N}");
-    Directory.CreateDirectory(stage);
-    try
-    {
-        foreach ((string file, string content) in files)
-            File.WriteAllText(Path.Combine(stage, file), content);
-
-        Directory.Move(stage, destination);
-    }
-    finally
-    {
-        if (Directory.Exists(stage))
-            Directory.Delete(stage, recursive: true);
-    }
 
     Console.WriteLine(accounts
         ? $"Build and migrate the application, then open /workspace?view={key}."
         : $"Open /shell and select {name}. Preview data is temporary.");
     return 0;
 }
-catch (Exception error) when (error is IOException or UnauthorizedAccessException or ArgumentException)
+catch (Exception error) when (error is IOException or UnauthorizedAccessException or ArgumentException or System.Text.Json.JsonException)
 {
     Console.Error.WriteLine(error.Message);
     return 1;

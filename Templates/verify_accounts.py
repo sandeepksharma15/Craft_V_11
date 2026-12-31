@@ -15,6 +15,7 @@ from urllib.parse import urlencode
 from urllib.request import build_opener, HTTPCookieProcessor
 
 from check_host import get, running
+from verify_modules import api, exercise_api
 
 
 def require(condition, message):
@@ -44,6 +45,7 @@ def exercise(port, root, aspire, app, settings):
         require("/Account/Login" in headers["Location"], f"Unprotected route {path}")
     get(port, "/_content/Craft.CSS/craft.css", 200)
     get(port, "/health/live", 200)
+    get(port, "/api/modules/product", 401)
     get(port, "/App_Data/accounts.db", 404)
 
     email = "member@example.com"
@@ -62,6 +64,7 @@ def exercise(port, root, aspire, app, settings):
     require("Sessions" in workspace and ("Equipment" in workspace) == aspire, "Wrong workspace or API wiring")
     require("Administration" not in workspace and "Access denied" in visit("/administration"),
             "Member was allowed to administer")
+    exercise_api(browser, origin)
     operator = re.search(r"Account ID <code>([^<]+)", workspace)[1]
     subprocess.run(["dotnet", app.name, "--provision", operator, "administrator"],
                    env=settings, cwd=root, check=True, timeout=30)
@@ -90,6 +93,7 @@ def exercise(port, root, aspire, app, settings):
         require("Check exit lights" not in member and "Check exit lights" not in visit("/workspace?view=inbox"),
                 "Another account saw a private order or notification")
         require('data-craft-theme="dark"' not in member, "Appearance crossed accounts")
+    require(api(browser, origin, "GET")["totalCount"] == 0, "Generated records crossed accounts")
     reviewer = browser
     browser = owner
     admin = "/administration"
@@ -104,6 +108,7 @@ def exercise(port, root, aspire, app, settings):
             "Stale form overwrote the assignment")
     revision = re.search(r'name="Revision" value="(\d+)"', page)[1]
     browser = reviewer
+    api(browser, origin, "POST", body={}, expected=403)
     audit = visit(admin)
     require("Access history" in audit and "Update access" not in audit and email not in audit,
             "Incorrect auditor permissions")
@@ -158,11 +163,12 @@ def exercise(port, root, aspire, app, settings):
     require("access is unavailable" in visit("/workspace"), "Tenant role escaped its scope")
 
 
-def verify_accounts(home, dotnet, env, aspire):
+def verify_accounts(home, dotnet, env, aspire, generate):
     name = "Trail.Suite" if aspire else "Trail.Accounts"
     project = home / name
     dotnet("new", "craft-aspire" if aspire else "craft-identity", "-n", name, "-o", str(project))
     require((project / ".gitignore").is_file() and not list(project.rglob("*.db")), "Unsafe template files")
+    generate(project)
     dotnet("build", str(project), "-c", "Release")
     root = home / "publish" / name
     ui = project / "UI" if aspire else project

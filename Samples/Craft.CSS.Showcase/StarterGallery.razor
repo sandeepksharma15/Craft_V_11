@@ -16,6 +16,18 @@
         <a href="https://github.com/sandeepksharma15/Craft_V_11/tree/master/Templates">Installation guide</a>
     </CraftCluster>
     <details>
+        <summary>Generate a Product module</summary>
+        <p>Install Craft.Cli from the starter kit’s Tools directory. In the generated app directory, run</p>
+        <pre><code>craft generate module Product --dry-run
+craft generate module Product
+dotnet build</code></pre>
+        <p>Open <a href="/shell" data-enhance-nav="false">the workspace</a> and select Product under Records.
+            Create a product, filter by category, then select View to edit it. This preview stores data for the current session.</p>
+        <p>Use an existing entity with <code>craft generate module Asset --entity Domain/Asset.cs</code>.
+            Identity and Aspire also generate a protected API and a SQLite migration.</p>
+        <a href="https://github.com/sandeepksharma15/Craft_V_11/tree/master/Tools/Craft.Cli">Scaffolding guide</a>
+    </details>
+    <details>
         <summary>Build a modular workspace</summary>
         <p>Open the enterprise shell. Select a subject to edit or delete a work order.
             Switch to العربية to try right-to-left navigation. Reload to reset the preview.</p>

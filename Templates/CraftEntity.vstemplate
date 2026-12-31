@@ -1,0 +1,12 @@
+<VSTemplate Version="3.0.0" Type="Item" xmlns="http://schemas.microsoft.com/developer/vstemplate/2005">
+  <TemplateData>
+    <Name>Craft module entity</Name>
+    <Description>Define a Craft entity, then run craft generate module with --entity.</Description>
+    <ProjectType>CSharp</ProjectType>
+    <DefaultName>Product.cs</DefaultName>
+    <Icon>Craft.ico</Icon>
+  </TemplateData>
+  <TemplateContent>
+    <ProjectItem ReplaceParameters="true" TargetFileName="$fileinputname$.cs">Entity.cs</ProjectItem>
+  </TemplateContent>
+</VSTemplate>

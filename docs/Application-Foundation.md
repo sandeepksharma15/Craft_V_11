@@ -92,3 +92,11 @@ Run the showcase at `/shell` or generate an Identity or Aspire starter for the d
 5. Select orders and confirm completion. The [authenticated store](../Templates/Accounts/Data/WorkspaceStore.cs) uses one parameterized update matching account, deployment scope, order numbers and revisions. A count mismatch rolls back all changes. The inbox summary commits with the update.
 
 [Browser verification](../Templates/verify_shell.py) uses two tabs to create a revision conflict, verifies rollback and retries with current data.
+
+## Milestone 21 · Module scaffolding
+
+[Craft.Cli](../Tools/Craft.Cli/README.md) produces editable C# and Razor from an annotated entity. [Product](../Samples/Craft.CSS.Showcase/Modules/Product) is the generated reference. Open /starters for commands and /shell for the running example. All five starters include [ModuleHost](../Samples/Craft.CSS.Showcase/Modules/ModuleHost.cs), which discovers modules in the compiled UI assembly. Adding a new folder requires a rebuild.
+
+The authenticated starters keep module data and endpoints with the UI host's account store. Aspire can reference an entity from Domain. Its catalog service retains its independent authorization model. Each generated module has separate read and write capabilities. Review the grants in AccessPolicy.cs, test unauthenticated and cross-account requests and apply the generated SQLite migration before deployment.
+
+[Integration checks](../Templates/verify_modules.py) install the kit tool, exercise dry runs and name conflicts, check the Visual Studio item template, build a custom entity, compare Product output, and test authorized HTTP requests. [Browser checks](../Templates/verify_shell.py) exercise generated fields and durable CRUD.

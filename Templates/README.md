@@ -48,6 +48,23 @@ dotnet new craft-aspire -n TrailSuite
 
 For the first example, run `dotnet run --project TrailDesk`. Open the localhost address in the output. Use `dotnet new list craft-` to check installation. Run `dotnet new uninstall Craft.Templates` before installing another build. Removing templates does not affect existing apps.
 
+## Generate a CRUD module
+
+Install the tool from the extracted kit after installing the templates. Use the same kit for both.
+
+```sh
+dotnet tool install --global Craft.Cli --source ./Tools --prerelease
+dotnet new craft-identity -n MyDesk
+cd MyDesk
+craft generate module Product --dry-run
+craft generate module Product
+dotnet build
+```
+
+Run MyDesk, sign in and open Product under Records in the workspace. Use /shell in the anonymous starters. In Aspire run the generator from the solution directory. Use `--entity Domain/Asset.cs` with module name Asset to scaffold an existing annotated model. Review the generated migration and role grants before deploying.
+
+For Visual Studio copy Tools/Craft.Entity.zip to the C# user item templates location and restart. Add a **Craft module entity** item, adjust its fields, and run the generator from the integrated terminal. See [the CLI guide](https://github.com/sandeepksharma15/Craft_V_11/tree/master/Tools/Craft.Cli) for the supported model shape, API contract and External Tools setup.
+
 ## Customize the workspace
 
 All starters reference [Craft.Blazor.Application](../Source/UI/Craft.Blazor.Application/README.md) from their bundled feed. Open /shell in the anonymous starters or /workspace after signing in. WorkOrders.cs shows module registration and typed grid sorting. OrderBook.razor shows validation, permission-aware actions and confirmed deletion. Set Workspace:Language to ar to try right-to-left navigation. Translate individual business pages in the host.

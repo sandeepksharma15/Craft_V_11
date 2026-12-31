@@ -10,7 +10,8 @@ public sealed class DemoWorkspace : IOrderStore
     private WorkspaceSnapshot _state = new(
         new WorkspaceSettings("Fieldwork", "The east entrance is closed for maintenance this week."),
         new Appearance(),
-        [new(2, "Work order #104 created", false), new(1, "Work order #102 completed", false)], ["workspace.use", "workspace.configure"])
+        [new(2, "Work order #104 created", false), new(1, "Work order #102 completed", false)], ["workspace.use", "workspace.configure",
+            .. CraftModules.ModuleHost.Items.SelectMany(module => new[] { module.Read, module.Write })])
     {
         PreferenceScope = "preview"
     };

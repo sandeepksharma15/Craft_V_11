@@ -1,3 +1,4 @@
+using CraftModules;
 using Craft.Blazor.Application;
 using Craft.Blazor.CSS;
 using Craft.Configuration;
@@ -20,6 +21,6 @@ internal static class ApplicationServices
         services.AddRazorComponents().AddInteractiveServerComponents();
         services.AddScoped<CraftNotificationService>();
         services.AddScoped<RequestBoard>();
-        services.AddCraftApplication<CraftWorkspace.DemoWorkspace>(app => app.AddModule<CraftWorkspace.WorkModule>());
+        services.AddWorkspace<CraftWorkspace.DemoWorkspace>(app => app.AddModule<CraftWorkspace.WorkModule>());
     }
 }

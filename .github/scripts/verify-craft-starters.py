@@ -98,26 +98,27 @@ if __name__ == "__main__":
         def click(name):
             page.get_by_role("button", name=name, exact=True).click()
 
+        page.set_viewport_size({"width": 1280, "height": 850})
         click("View inventory")
         click("New Category")
         name = page.get_by_role("textbox", name="Name", exact=True)
         name.fill("Pending")
         with page.expect_event("dialog") as prompt:
             page.once("dialog", lambda dialog: dialog.dismiss())
-            click("View product")
+            page.locator("#wb-nav").get_by_text("Product", exact=True).click()
         assert prompt.value.type == "confirm"
         expect(name).to_have_value("Pending")
         page.once("dialog", lambda dialog: dialog.accept())
-        click("View product")
+        page.locator("#wb-nav").get_by_text("Product", exact=True).click()
         page.get_by_role("button", name="New Product", exact=True).wait_for()
-        click("View inventory")
+        page.locator("#wb-nav").get_by_text("Inventory", exact=True).click()
         for table, label in (("Category", "Parts"), ("Warehouse", "Central"), ("Supplier", "North")):
             click(table)
             click("New " + table)
             page.get_by_role("textbox", name="Name", exact=True).fill(label)
             click("Save")
             page.get_by_role("button", name="Edit " + label).wait_for()
-        click("Product")
+        page.locator("#wb-main").get_by_role("button", name="Product", exact=True).click()
         click("New Product")
         page.get_by_label("Sku", exact=True).fill("SKU-1")
         page.get_by_label("Name", exact=True).fill("Washer")

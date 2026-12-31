@@ -21,5 +21,10 @@ done
 
 for suite in .github/scripts/verify-craft-*.py; do
     echo "Checking $suite"
-    python3 "$suite" "$origin" --axe "$axe"
+    if ! python3 -u "$suite" "$origin" --axe "$axe" 2>&1 | tee "$log.suite"; then
+        if [[ -n "${GITHUB_ACTIONS:-}" ]]; then
+            echo "::error file=$suite::$(tail -12 "$log.suite" | tr '\n' ' ' | cut -c1-950)"
+        fi
+        exit 1
+    fi
 done

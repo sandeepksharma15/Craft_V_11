@@ -1,0 +1,101 @@
+@namespace CraftModules.Product
+@using Craft.Blazor.Application
+@using Craft.Blazor.CSS
+@using Craft.Core.Pagination
+@using System.Security.Claims
+@using Microsoft.AspNetCore.Components
+@implements IDisposable
+@inject ProductService Records
+@inject WorkspaceEdits Edits
+
+@if (_error is not null)
+{
+    <p role="alert">@_error</p>
+}
+<CrudPage @key="_generation" TEntity="ProductDto" TDraft="ProductDraft" Title="Product records"
+          ItemKey="row => row.Id" Provider="ReadAsync" ViewScope="@Scope"
+          Draft="_draft" DraftKey="@DraftKey" Save="SaveAsync" Cancel="Cancel" Actions="Actions"
+          Delete="Delete" DeletePrompt="Delete this Product?" Edit="EditAction"
+          EditorTitle='@(_original is null ? "New Product" : $"Edit Product #{_original.Id}")'
+          DetailsTitle="Product details" Lookup="LookupAsync" LookupLabel='row => $"#{row.Id} · {row.Name}"'>
+    <Details Context="row">
+        <dl>
+            <dt>Name</dt><dd>@row.Name</dd>
+            <dt>Category</dt><dd>@row.Category</dd>
+            <dt>UnitPrice</dt><dd>@row.UnitPrice</dd>
+            <dt>Active</dt><dd>@row.Active</dd>
+        </dl>
+    </Details>
+    <Columns>
+        <CraftGridColumn PropertyExpression="row => row.Name" Title="Name" Sortable Searchable Filterable Hideable="false" CardFieldType="CardFieldType.Title" />
+        <CraftGridColumn PropertyExpression="row => row.Category" Title="Category" Sortable Searchable Filterable />
+        <CraftGridColumn PropertyExpression="row => row.UnitPrice" Title="UnitPrice" />
+        <CraftGridColumn PropertyExpression="row => row.Active" Title="Active" Sortable />
+    </Columns>
+</CrudPage>
+
+@code {
+    [CascadingParameter] public WorkspaceContext Context { get; set; } = default!;
+
+    private readonly CancellationTokenSource _lifetime = new();
+    private ProductDto? _original;
+    private ProductDraft? _draft;
+    private string? _error;
+    private int _generation;
+
+    private string Scope => $"product:{Context.Data.PreferenceScope}";
+    private string DraftKey => $"{Scope}:{_original?.Id ?? 0}:{_original?.Revision ?? 0}";
+    private bool CanWrite => Context.Data.Can("product.write");
+    private ApplicationAction[] Actions => [new("New Product", EventCallback.Factory.Create(this, () => Edit(null)), "product.write")];
+    private EventCallback<ProductDto> EditAction => CanWrite
+        ? EventCallback.Factory.Create<ProductDto>(this, Edit) : default;
+    private EventCallback<ProductDraft> Delete => CanWrite && _original is not null
+        ? EventCallback.Factory.Create<ProductDraft>(this, () => CommitAsync(null)) : default;
+
+    private static Task<ClaimsPrincipal> UserAsync() => Task.FromResult(new ClaimsPrincipal());
+
+    private async Task<Page<ProductDto>> ReadAsync(GridRequest request, CancellationToken token)
+        => await Records.ListAsync(await UserAsync(), request, token);
+
+    private async Task<IReadOnlyList<ProductDto>> LookupAsync(string term, CancellationToken token)
+        => (await ReadAsync(new GridRequest(1, 10, term, [], new Dictionary<string, string>(), []), token)).Items;
+
+    private void Edit(ProductDto? row)
+    {
+        if (!CanWrite)
+            return;
+
+        _error = null;
+        _original = row;
+        _draft = row?.Edit() ?? new ProductDraft();
+    }
+
+    private void Cancel()
+    {
+        _error = null;
+        _original = null;
+        _draft = null;
+    }
+
+    private Task SaveAsync(ProductDraft draft) => CommitAsync(draft);
+
+    private async Task CommitAsync(ProductDraft? draft)
+    {
+        if (!CanWrite || !await Records.SaveAsync(await UserAsync(), _original?.Id ?? 0, _original?.Revision ?? 0,
+            draft, _lifetime.Token))
+        {
+            _error = "Changes were not saved. Check access and refresh the record before retrying.";
+            return;
+        }
+
+        await Edits.DiscardAsync();
+        Cancel();
+        _generation++;
+    }
+
+    public void Dispose()
+    {
+        _lifetime.Cancel();
+        _lifetime.Dispose();
+    }
+}

@@ -32,3 +32,7 @@ Choose Enterprise shell or visit /shell. Try Ctrl+K or ⌘+K, edit a work order,
 - Leave an unfinished edit and reopen the same record and revision in this tab to restore it. Cancel discards it. Drafts use protected session storage. Browser restrictions, expired keys or closing the tab can prevent recovery.
 
 WorkOrders.cs defines the editable fields and allowed teams. OrderBook.razor shows the reusable CrudPage and details template. The authenticated starters enforce ownership, revisions and permissions in WorkspaceStore.cs.
+
+## Generate a module
+
+Install Craft.Cli from the kit's Tools folder. Run `craft generate module Product --dry-run`, then `craft generate module Product` and rebuild. For an existing annotated entity add `--entity path/to/Product.cs`. The generator creates editable source under Modules and refuses to overwrite existing modules. Review [the CLI guide](https://github.com/sandeepksharma15/Craft_V_11/tree/master/Tools/Craft.Cli) before deployment.

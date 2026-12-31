@@ -24,6 +24,8 @@ LAYOUTS = {
 
 
 def stage_shell(folder, preview):
+    (folder / "Modules").mkdir()
+    shutil.copyfile(SHOWCASE / "Modules/ModuleHost.cs", folder / "Modules/ModuleHost.cs")
     excluded = [] if preview else ["DemoWorkspace.cs", "ShellPreview.razor"]
     target = folder / "Shell" if preview else folder / "Components/Shell"
     shutil.copytree(SHOWCASE / "Shell", target, ignore=shutil.ignore_patterns(*excluded))
@@ -121,10 +123,25 @@ def cli(folder, kind, description, primary="CraftStarter.csproj"):
     (config / "template.json").write_text(json.dumps(manifest, indent=2), encoding="utf-8")
 
 
+def pack_tools(version, output):
+    project = ROOT / "Tools/Craft.Cli"
+    tools = output / "Tools"
+    tools.mkdir(exist_ok=True)
+    subprocess.run(["dotnet", "pack", str(project), "-c", "Release", "-p:IsPackable=true", "-o", str(tools.resolve()),
+                    f"-p:Version={version}"], check=True)
+    entity = (project / "Files/Entity.tpl").read_text().replace(
+        "namespace CraftModules.__Entity__;", "namespace $rootnamespace$;").replace("__Entity__", "$safeitemname$")
+    with ZipFile(tools / "Craft.Entity.zip", "w", ZIP_DEFLATED) as archive:
+        archive.write(ROOT / "Templates/CraftEntity.vstemplate", "CraftEntity.vstemplate")
+        archive.write(ROOT / "Templates/Craft.ico", "Craft.ico")
+        archive.writestr("Entity.cs", entity)
+
+
 def pack(feed, version, output):
     if not re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+(?:-[a-zA-Z0-9.-]+)?", version):
         raise ValueError("Use a normalized NuGet version")
     output.mkdir(parents=True, exist_ok=True)
+    pack_tools(version, output)
     shutil.copyfile(ROOT / "Templates/README.md", output / "README.md")
     shutil.copytree(ROOT / "Templates/Previews", output / "Previews", dirs_exist_ok=True)
     with tempfile.TemporaryDirectory() as temp:

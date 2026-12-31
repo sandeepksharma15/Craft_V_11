@@ -1,3 +1,4 @@
+using CraftModules;
 using Craft.Blazor.Application;
 using System.Threading.RateLimiting;
 using Craft.Blazor.CSS;
@@ -20,7 +21,7 @@ IServiceCollection services = builder.Services;
 var access = new AccessPolicy(builder.Configuration["Tenant"]);
 services.AddSingleton(access);
 services.AddScoped<AccessDirectory>();
-services.AddCraftApplication<WorkspaceStore>(app => app.AddModule<CraftWorkspace.WorkModule>()
+services.AddWorkspace<WorkspaceStore>(app => app.AddModule<CraftWorkspace.WorkModule>()
     .AddLink("administration", "Management", "Administration", "administration", "accounts permissions history", AccessPolicy.ReadAudit));
 services.AddSingleton<IAuthorizationHandler, CapabilityHandler>();
 services.AddAuthorization(options =>
@@ -47,6 +48,25 @@ services.AddAuthentication(options =>
 
 services.ConfigureApplicationCookie(options =>
 {
+    var login = options.Events.OnRedirectToLogin;
+    var denied = options.Events.OnRedirectToAccessDenied;
+    options.Events.OnRedirectToLogin = context =>
+    {
+        if (!context.Request.Path.StartsWithSegments("/api/modules"))
+            return login(context);
+
+        context.Response.StatusCode = StatusCodes.Status401Unauthorized;
+        return Task.CompletedTask;
+    };
+    options.Events.OnRedirectToAccessDenied = context =>
+    {
+        if (!context.Request.Path.StartsWithSegments("/api/modules"))
+            return denied(context);
+
+        context.Response.StatusCode = StatusCodes.Status403Forbidden;
+        return Task.CompletedTask;
+    };
+
     options.Cookie.HttpOnly = true;
     options.Cookie.SameSite = SameSiteMode.Lax;
     options.Cookie.SecurePolicy = builder.Environment.IsDevelopment()
@@ -137,6 +157,7 @@ app.UseAuthorization();
 app.UseAntiforgery();
 app.MapHealthChecks("/health/live");
 app.MapStaticAssets();
+app.MapModules();
 app.MapRazorComponents<App>().AddInteractiveServerRenderMode();
 app.MapAdditionalIdentityEndpoints();
 app.Run();

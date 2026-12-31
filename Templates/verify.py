@@ -11,6 +11,7 @@ from zipfile import ZipFile
 
 from check_host import verify_host
 from verify_accounts import verify_accounts
+from verify_modules import install
 
 
 def require(condition, message):
@@ -64,13 +65,15 @@ def verify(kit, version):
             subprocess.run(["dotnet", *args], cwd=home, env=env, check=True)
 
         dotnet("new", "install", str(kit / f"Craft.Templates.{version}.nupkg"))
+        generate = install(kit, version, home, env)
         for aspire in (False, True):
-            verify_accounts(home, dotnet, env, aspire)
+            verify_accounts(home, dotnet, env, aspire, generate)
         for kind in ("Dashboard", "Portal", "Focus"):
             name = f"Trail.{kind}"
             project = home / name
             dotnet("new", f"craft-{kind.lower()}", "-n", name, "-o", str(project))
             check_zip(kit / f"Craft.Blazor.{kind}.zip", name, project)
+            generate(project)
             published = home / "publish" / kind
             dotnet("publish", str(project), "-c", "Release", "-o", str(published))
             for file in (name + ".dll", "wwwroot/_content/Craft.CSS/craft.css",

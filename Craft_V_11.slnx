@@ -133,5 +133,8 @@
     <Project Path="Tests/Support/Craft.Testing.Repositories/Craft.Testing.Repositories.csproj" />
     <Project Path="Tests/Support/Craft.Testing/Craft.Testing.csproj" />
   </Folder>
+  <Folder Name="/Tools/">
+    <Project Path="Tools/Craft.Cli/Craft.Cli.csproj" />
+  </Folder>
 </Solution>
 

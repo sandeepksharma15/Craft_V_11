@@ -1,3 +1,4 @@
+using CraftModules;
 using Craft.Permissions;
 using Microsoft.AspNetCore.Authorization;
 
@@ -24,13 +25,19 @@ public sealed class AccessPolicy
         Scope = tenant is null ? "application" : $"tenant:{tenant}";
         DefaultRole = tenant is null ? "member" : "unassigned";
         PermissionScope scope = tenant is null ? PermissionScope.Application : PermissionScope.Tenant;
+        string[] read = ModuleHost.Items.Select(module => module.Read).ToArray();
+        string[] write = ModuleHost.Items.Select(module => module.Write).ToArray();
         Catalog = new PermissionCatalog(
             [new(Workspace, "Use personal workspace"), new(Configure, "Configure workspace"),
-             new(ReadCatalog, "Read catalog"), new(ReadAudit, "View access history"), new(ReadAccounts, "View accounts")],
+             new(ReadCatalog, "Read catalog"), new(ReadAudit, "View access history"), new(ReadAccounts, "View accounts"),
+             .. ModuleHost.Items.SelectMany(module => new PermissionDefinition[]
+             {
+                 new(module.Read, $"Read {module.Title}"), new(module.Write, $"Manage {module.Title}")
+             })],
             [
-                new("administrator", "Administrator", scope, [Workspace, Configure, ReadCatalog, ReadAudit, ReadAccounts, Assign]),
-                new("auditor", "Auditor", scope, [Workspace, ReadCatalog, ReadAudit], Delegable: true),
-                new("member", "Member", scope, [Workspace, ReadCatalog], Delegable: true),
+                new("administrator", "Administrator", scope, [Workspace, Configure, ReadCatalog, ReadAudit, ReadAccounts, Assign, .. read, .. write]),
+                new("auditor", "Auditor", scope, [Workspace, ReadCatalog, ReadAudit, .. read], Delegable: true),
+                new("member", "Member", scope, [Workspace, ReadCatalog, .. read, .. write], Delegable: true),
                 new("suspended", "Suspended", scope, [], Delegable: true)
             ]);
     }

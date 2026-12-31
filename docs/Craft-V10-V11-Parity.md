@@ -32,15 +32,15 @@ exists; it is not a claim of exhaustively identical behavior or production certi
 | CryptKey | Craft.CryptKey — available | Reversible public IDs, not cryptography or authorization. |
 | MultiTenant | Craft.MultiTenant — P1.2 available | Scoped trusted HTTP/job context, immutable directory, policy and database routing. Durable directory/membership available via Craft.IdentityEF.Security (P1.3); provisioning and distributed cache invalidation remain deployment integrations. |
 | Security | Craft.Authentication + Craft.Identity + Craft.IdentityEF.Security — P1.5 | Global accounts/memberships, durable JWT/family revocation, rotation, security stamp checks, opt-in bearer sign-in/MFA/logout, endpoint throttling, audit events and cleanup. Administration, MFA enrollment/recovery, distributed controls and external providers remain. |
-| Permissions | Pending P1 | App-defined codes, server authority, optional persistence and UI integration. |
+| Permissions | Craft.Permissions and adapters available | Application-defined roles, ASP.NET Core enforcement, IdentityEF storage, generators and Blazor integration. Review starter grants before deployment. |
 | Controllers | Craft.Controllers — available | Shared Result/Domain error mapping and explicit native host policies available P1.1. |
 | HttpServices | Craft.HttpServices — available | Core Result outcomes plus HTTP metadata; host auth and streaming contracts later. |
 | Middleware | Craft.AspNetCore — available P1.1 | Framework-native shared ASP.NET integration; host-specific policies remain explicit. |
 | OpenAPI | Native host OpenAPI — available P1.1 | Catalog endpoint DTO/schema tests; expose documents intentionally. |
-| Hosting | Pending P4 | Optional registration conveniences/templates, not an obligatory bundle. |
-| UiComponents | Pending P3 | Blazor components, avoid low-value HTML wrappers. |
-| UiBuilders | Pending P3 | MudBlazor grid/filter/forms/upload integration against HTTP interfaces. |
-| AppComponents | Pending P3 | Feature screens; keep all backend dependencies out of browser packages. |
+| Hosting | [Application starters](../Templates/README.md) available | Three anonymous layouts plus Identity and Aspire. Hosts own deployment policy. |
+| UiComponents | Craft.Blazor.Components and Craft.Blazor.CSS available | Neutral components, native CSS and a separate optional MudBlazor adapter. |
+| UiBuilders | [Grid](Craft-Grid.md) and adapters available | CraftQueryGrid connects to HTTP query services. Check application-specific filters and writes separately. |
+| AppComponents | [Craft.Blazor.Application](Application-Foundation.md) available | Workspace, CRUD screens and generated modules. See [deployment limits](Library-Review.md). |
 
 KeySafe is V10 tooling rather than a foundational library. Test host/integration test roles are
 represented by reusable fixtures, real HTTP/provider tests and the P0 reference catalog.

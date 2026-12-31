@@ -4,6 +4,12 @@ Baseline [5c974e5](https://github.com/sandeepksharma15/Craft_V_11/commit/5c974e5
 
 **First priority for applications with saved data** is a safe upgrade path for related modules. The file manifest protects source edits. Database documents need their own compatibility checks. For public distribution, resolve the license notice before publishing.
 
+## Milestone 23 follow-up
+
+The findings below describe the Milestone 22 baseline. The [generator](../Tools/Craft.Cli/README.md) now rejects incompatible schema changes and mandatory lookup cycles. Related editors track unsaved changes without storing a browser copy. Generated APIs return structured rule failures. The [showcase job](../.github/workflows/solution.yml) runs the ten Chromium suites with axe-core. The retry delay tests now inspect requested delays directly.
+
+Breaking schema changes still require explicit migration of existing data. Cross-browser and visual regression coverage, scale and operational readiness remain separate work.
+
 ## Scope and evidence
 
 The inventory covers all 45 source projects, four samples, Craft.Cli and 36 test, support and probe projects. The solution contains 85 projects. The remaining [package probe](../Tests/Packaging/PackageProbe/PackageProbe.csproj) exercises external consumers separately. Each source project has a README. The review checked project membership, dependency checks, packaging, workflow coverage and selected implementation paths. It did not inspect every method or certify any deployment.

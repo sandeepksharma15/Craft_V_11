@@ -4,6 +4,8 @@
 
 [Application foundation and hosting decisions](docs/Application-Foundation.md) · [Build your own layout](Samples/Craft.CSS.Showcase/LayoutGuide.razor)
 
+[Library review and deployment gaps](docs/Library-Review.md)
+
 [Deferred Data, Web and Security integrations](TODO.md)
 
 [Architecture review and proposed V11 direction](docs/Craft-V10-Architecture-Review.md)

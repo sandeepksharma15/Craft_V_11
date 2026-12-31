@@ -177,3 +177,27 @@ All paths below are relative to /api/modules/inventory. POST uses the existing c
 Pages start at 1 and accept sizes 1–100. Queries use SQLite in the authenticated host. Offset pages can shift as data changes. The stock transaction obtains a write lock before validating both affected groups and committing the record and links. A balance check covers the current aggregate, without historical reordering. Stock indexes target the standard product and warehouse keys. Arbitrary substring searches, custom ledgers, deep offsets and uniqueness checks can still scan matching data. Review custom schema and template changes against the warehouse sharing policy.
 
 Run the [large dataset benchmark](../../Templates/benchmark_inventory.py) through the repository's kit verifier with `CRAFT_INVENTORY_BENCHMARK=50000 python3 Templates/verify.py /path/to/kit 11.0.0-preview.24`. Match the version to the kit. The verifier creates an isolated Identity database and requests real authenticated pages, lookup results and balances. Each measurement reports the median of five requests after a warm-up. It excludes seeding and has no hardware-dependent latency threshold.
+
+## Milestone 25 operations
+
+Use the matching CLI, starter and library versions from one kit. Use the .NET 11 SDK (verified on 11.0.101).
+The kit includes VERSION and SHA256SUMS. From a trusted, freshly extracted kit on Linux run
+`sha256sum -c SHA256SUMS` before installation. Keep a copy of each deployed kit with its deployment record.
+
+For related modules, a failed save focuses the invalid field. After a conflict, choose Load current values to
+discard the draft or Review my changes on latest to merge your changed fields. Check any unavailable relationships
+and save explicitly. Open Activity history to inspect revisions and stock amounts. Anonymous examples reset with the circuit.
+
+In Identity and Aspire, warehouse owners can review grants under Share. Choose Change or Revoke and confirm
+with Update access. Administrators with directory access can find a confirmed account by email. Other owners use an
+account ID. An adjustment grant also requires module write permission. GET /api/modules/inventory/grants?warehouse=ID
+lists an owner's grants. GET /api/modules/inventory/history lists the caller's own activity feed including adjustments
+posted by others. Both support page numbers starting at 1 with 20 results per page.
+
+**Upgrade from Milestone 24.** Stop writers, back up the SQLite database and retain the old binaries.
+Use the matching CLI to run `craft generate module Inventory --inventory --regenerate --dry-run`, review the result,
+then repeat without `--dry-run`. Use the original schema for custom modules. Build and run the published UI host with
+`--migrate` before serving traffic. The V3 migration adds an activity table. It leaves document format 2 unchanged.
+Existing records have no retroactive history. Roll back by restoring the matching database backup and binaries.
+History contains account IDs and operational metadata. It is removed when the owning account is deleted.
+Configure retention and external archival separately if your deployment requires tamper-resistant records.

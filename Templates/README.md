@@ -9,7 +9,7 @@ Choose a working .NET 11 Blazor Web App with Interactive Server rendering. The g
 
 ## Get the kit
 
-Open [Solution CI on master](https://github.com/sandeepksharma15/Craft_V_11/actions/workflows/solution.yml?query=branch%3Amaster). Choose a successful run that includes this feature and download **craft-starters** under Artifacts. GitHub requires sign-in. Extract the outer archive. Keep the three project ZIPs and the template package intact. CI artifacts expire after seven days. The source build below works independently of those downloads.
+Open [Solution CI on master](https://github.com/sandeepksharma15/Craft_V_11/actions/workflows/solution.yml?query=branch%3Amaster). Choose a successful run that includes this feature and download **craft-starters** under Artifacts. GitHub requires sign-in. Extract the outer archive. Keep the three project ZIPs and the template package intact. Starter and source package artifacts expire after 30 days. The source build below works independently of those downloads.
 
 Install the .NET 11 SDK (tested with 11.0.101) and allow NuGet to restore Microsoft dependencies. The generated projects carry their matching Craft packages in a project-local folder. These preview packages are built from this repository and are not published to nuget.org.
 
@@ -179,3 +179,27 @@ For stale edits, compare the current revision with the draft. Load current value
 **Upgrade from Milestone 23.** Back up SQLite, stop writers and regenerate the related module with the matching CLI. Review the new UpgradeInventoryV2.cs migration, build and run the UI host with `--migrate` before starting the new version. For Aspire, migrate the UI project. Development startup migrates automatically. Use a restored copy to rehearse first. The migration stamps existing documents, including archived records, with version 2. It adds generated columns, indexes and warehouse grants. The previous Create migration stays intact. Older writers cannot write version 2 documents. Restore the backup for an application rollback. The downgrade migration removes grants. A business schema rename still requires a separate data migration.
 
 **API change.** The former unbounded GET now requires a table and returns items, more and labels. Update clients to use `GET /api/modules/inventory/?table=Product&page=1&size=20` and request subsequent pages while more is true. The [CLI guide](https://github.com/sandeepksharma15/Craft_V_11/tree/master/Tools/Craft.Cli) describes the remaining endpoints.
+
+## Milestone 25 operations
+
+Use the matching CLI, starter and library versions from one kit. Use the .NET 11 SDK (verified on 11.0.101).
+The kit includes VERSION and SHA256SUMS. From a trusted, freshly extracted kit on Linux run
+`sha256sum -c SHA256SUMS` before installation. Keep a copy of each deployed kit with its deployment record.
+
+For related modules, a failed save focuses the invalid field. After a conflict, choose Load current values to
+discard the draft or Review my changes on latest to merge your changed fields. Check any unavailable relationships
+and save explicitly. Open Activity history to inspect revisions and stock amounts. Anonymous examples reset with the circuit.
+
+In Identity and Aspire, warehouse owners can review grants under Share. Choose Change or Revoke and confirm
+with Update access. Administrators with directory access can find a confirmed account by email. Other owners use an
+account ID. An adjustment grant also requires module write permission. GET /api/modules/inventory/grants?warehouse=ID
+lists an owner's grants. GET /api/modules/inventory/history lists the caller's own activity feed including adjustments
+posted by others. Both support page numbers starting at 1 with 20 results per page.
+
+**Upgrade from Milestone 24.** Stop writers, back up the SQLite database and retain the old binaries.
+Use the matching CLI to run `craft generate module Inventory --inventory --regenerate --dry-run`, review the result,
+then repeat without `--dry-run`. Use the original schema for custom modules. Build and run the published UI host with
+`--migrate` before serving traffic. The V3 migration adds an activity table. It leaves document format 2 unchanged.
+Existing records have no retroactive history. Roll back by restoring the matching database backup and binaries.
+History contains account IDs and operational metadata. It is removed when the owning account is deleted.
+Configure retention and external archival separately if your deployment requires tamper-resistant records.

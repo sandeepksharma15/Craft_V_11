@@ -25,27 +25,35 @@ internal static class Output
 
     internal static void Write(string destination, Dictionary<string, string> files, bool regenerate, bool preview, Collection[]? tables)
     {
-        string upgrade = "Upgrade" + Path.GetFileName(destination) + "V2.cs";
-        bool addingUpgrade = false;
+        string prefix = "Upgrade" + Path.GetFileName(destination);
+        string[] migrations = [prefix + "V2.cs", prefix + "V3.cs"];
+        var additions = new HashSet<string>();
         if (regenerate)
         {
             if (new DirectoryInfo(destination).LinkTarget is not null)
                 throw new ArgumentException("Cannot regenerate through a directory link.");
 
             string manifest = Read(destination, Manifest);
-            addingUpgrade = tables is not null && files.ContainsKey(upgrade) && !manifest.Contains(" " + upgrade + "\n", StringComparison.Ordinal);
-            if (addingUpgrade && Directory.EnumerateFileSystemEntries(destination)
-                .Any(path => string.Equals(Path.GetFileName(path), upgrade, StringComparison.OrdinalIgnoreCase)))
-                throw new ArgumentException($"Refusing to replace existing {upgrade}.");
+            foreach (string upgrade in migrations)
+            {
+                if (tables is null || !files.ContainsKey(upgrade) || manifest.Contains(" " + upgrade + "\n", StringComparison.Ordinal))
+                    continue;
 
-            Dictionary<string, string> current = files.Keys.Where(file => !addingUpgrade || file != upgrade)
+                if (Directory.EnumerateFileSystemEntries(destination)
+                    .Any(path => string.Equals(Path.GetFileName(path), upgrade, StringComparison.OrdinalIgnoreCase)))
+                    throw new ArgumentException($"Refusing to replace existing {upgrade}.");
+
+                additions.Add(upgrade);
+            }
+
+            Dictionary<string, string> current = files.Keys.Where(file => !additions.Contains(file))
                 .ToDictionary(file => file, file => Read(destination, file));
             SchemaUpgrade.Verify(manifest, Inventory(current), tables,
                 current.GetValueOrDefault(Path.GetFileName(destination) + "Rules.cs"));
 
             string migration = "Create" + Path.GetFileName(destination) + ".cs";
             if (current.TryGetValue(migration, out string? sql) && sql != files[migration]
-                || current.TryGetValue(upgrade, out string? step) && step != files[upgrade])
+                || migrations.Any(file => current.TryGetValue(file, out string? step) && step != files[file]))
                 throw new ArgumentException("Migration changed. Create a separate migration and reconcile manually.");
         }
 
@@ -69,7 +77,7 @@ internal static class Output
                 {
                     foreach (string file in files.Keys)
                     {
-                        if (addingUpgrade && file == upgrade)
+                        if (additions.Contains(file))
                             File.Move(Path.Combine(stage, file), Path.Combine(destination, file));
                         else
                             File.Replace(Path.Combine(stage, file), Path.Combine(destination, file), Path.Combine(stage, file + ".bak"));
@@ -80,7 +88,7 @@ internal static class Output
                 {
                     foreach (string file in replaced)
                     {
-                        if (addingUpgrade && file == upgrade)
+                        if (additions.Contains(file))
                             File.Move(Path.Combine(destination, file), Path.Combine(stage, file));
                         else
                             File.Move(Path.Combine(stage, file + ".bak"), Path.Combine(destination, file), overwrite: true);

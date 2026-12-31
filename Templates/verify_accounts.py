@@ -75,6 +75,10 @@ def exercise(port, root, aspire, app, settings):
 
     require("Save settings" in visit("/workspace?view=settings"), "Missing administrator settings")
     if os.getenv("CRAFT_SHELL_BROWSER") == "1":
+        for i in range(22):
+            for table in ("Category", "Supplier"):
+                api(browser, origin, "POST", body=dict(table=table, action="save", values={"Name": f"ZZ{i:02}"},
+                    id="00000000-0000-0000-0000-000000000000", revision=0), module="inventory")
         from verify_shell import verify_shell
         verify_shell(origin, email, password)
         require("Check exit lights" in visit("/workspace"), "Missing saved order")
@@ -186,6 +190,26 @@ def verify_upgrade(root, app, settings):
         expected = copy.execute(rows).fetchall()
         references = copy.execute(links).fetchall()
         assert expected and references
+        history = "SELECT * FROM Module_Inventory_History ORDER BY Sequence"
+        events = copy.execute(history).fetchall()
+        assert events
+        backup = root / "restore.db"
+        with closing(sqlite3.connect(backup)) as restored:
+            copy.backup(restored)
+            assert restored.execute("PRAGMA integrity_check").fetchone() == ("ok",)
+            assert restored.execute(rows).fetchall() == expected
+            assert restored.execute(history).fetchall() == events
+            assert restored.execute(links).fetchall() == references
+
+        copy.execute("DROP TABLE Module_Inventory_History")
+        copy.execute("DELETE FROM __EFMigrationsHistory WHERE MigrationId='20261231000004_History_Inventory'")
+        copy.commit()
+        # Interrupt an upgrade after its first DDL statement and verify a clean retry.
+        step = template.with_name("RelatedHistory.tpl").read_text().split('"""')[1].replace("__Entity__", "Inventory")
+        copy.execute("BEGIN IMMEDIATE")
+        copy.execute(step.split(";")[0])
+        copy.rollback()
+        assert not copy.execute("SELECT 1 FROM sqlite_master WHERE name='Module_Inventory_History'").fetchone()
         copy.executescript(down)
         copy.execute("DELETE FROM __EFMigrationsHistory WHERE MigrationId='20261231000003_Indexed_Inventory'")
         copy.commit()
@@ -198,6 +222,9 @@ def verify_upgrade(root, app, settings):
         assert copy.execute(links).fetchall() == references
         assert copy.execute("SELECT COUNT(*) FROM Module_Inventory WHERE json_extract(Document,'$.SchemaVersion')=2").fetchone()[0] == len(expected)
         assert not copy.execute("PRAGMA foreign_key_check").fetchall()
+        assert not copy.execute(history).fetchall()
+        assert copy.execute("PRAGMA integrity_check").fetchone() == ("ok",)
+    subprocess.run(["dotnet", app.name, "--migrate"], env=environment, cwd=root, check=True, timeout=60)
 
 
 def verify_accounts(home, dotnet, env, aspire, generate):

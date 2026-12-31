@@ -22,10 +22,28 @@ internal sealed class __Entity__Service(IServiceScopeFactory scopes, AccessPolic
     internal Task<Entry> ApplyAsync(ClaimsPrincipal user, Change change, CancellationToken token)
         => RunAsync(user, change.Owner, true, session => session.Apply(change), token);
 
+    internal Task<ActivityPage> HistoryAsync(ClaimsPrincipal user, int page, CancellationToken token)
+        => RunAsync(user, null, false, session => session.History(page), token);
+
+    internal Task<GrantPage> GrantsAsync(ClaimsPrincipal user, Guid warehouse, int page, CancellationToken token)
+        => RunAsync(user, null, false, session => Sharing ? session.ListGrants(warehouse, page) : throw new UnauthorizedAccessException(), token, true);
+
+    internal async Task<Recipient[]> SearchAsync(ClaimsPrincipal user, string search, CancellationToken token)
+    {
+        if (search.Trim().Length < 3)
+            throw new RuleError("Enter at least three characters.");
+
+        await using AsyncServiceScope scope = scopes.CreateAsyncScope();
+        AccessDirectory directory = scope.ServiceProvider.GetRequiredService<AccessDirectory>();
+        Overview? result = await directory.ReadAsync(user, search.Trim(), token);
+        return result?.Users.Where(account => account.Id != user.FindFirstValue(ClaimTypes.NameIdentifier)
+            && access.Allows(account.Role, "__Key__.read")).Select(account => new Recipient(account.Id, account.Email)).ToArray() ?? [];
+    }
+
     internal Task GrantAsync(ClaimsPrincipal user, Grant grant, CancellationToken token)
         => RunAsync(user, null, true, session => Sharing ? session.Share(grant) : throw new UnauthorizedAccessException(), token);
 
-    private async Task<T> RunAsync<T>(ClaimsPrincipal user, string? owner, bool write, Func<Session, T> run, CancellationToken token)
+    private async Task<T> RunAsync<T>(ClaimsPrincipal user, string? owner, bool write, Func<Session, T> run, CancellationToken token, bool manage = false)
     {
         await using AsyncServiceScope scope = scopes.CreateAsyncScope();
         ApplicationDbContext db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
@@ -40,7 +58,7 @@ internal sealed class __Entity__Service(IServiceScopeFactory scopes, AccessPolic
         await db.Database.UseTransactionAsync(transaction, token);
         string? role = await scope.ServiceProvider.GetRequiredService<AccessDirectory>().RoleAsync(user, token);
         string actor = user.FindFirstValue(ClaimTypes.NameIdentifier)!;
-        if (!access.Allows(role, "__Key__.read") || write && !access.Allows(role, "__Key__.write")
+        if (!access.Allows(role, "__Key__.read") || (write || manage) && !access.Allows(role, "__Key__.write")
             || owner is not null && (!Sharing || owner == actor))
             throw new UnauthorizedAccessException();
 
@@ -238,6 +256,50 @@ internal sealed class __Entity__Service(IServiceScopeFactory scopes, AccessPolic
             return false;
         }
 
+        private const string Events = "[Module___Entity___History]";
+
+        private void Append(Activity activity)
+        {
+            using SqliteCommand command = Command($"INSERT INTO {Events}(Scope,Account,Event) VALUES ($scope,$owner,$event)",
+                ("$event", JsonSerializer.Serialize(activity)));
+            command.ExecuteNonQuery();
+        }
+
+        internal ActivityPage History(int page)
+        {
+            if (page is < 1 or > 1000000)
+                throw new RuleError("Invalid history page.");
+
+            using SqliteCommand command = Command($"""
+                SELECT Event FROM {Events} WHERE Scope=$scope AND Account=$owner
+                ORDER BY Sequence DESC LIMIT 21 OFFSET $skip
+                """, ("$skip", (page - 1) * 20));
+            using SqliteDataReader reader = command.ExecuteReader();
+            var items = new List<Activity>();
+            while (reader.Read())
+                items.Add(JsonSerializer.Deserialize<Activity>(reader.GetString(0))!);
+
+            return new(items.Take(20).ToArray(), items.Count > 20);
+        }
+
+        internal GrantPage ListGrants(Guid warehouse, int page)
+        {
+            if (page is < 1 or > 1000000 || !ValidTargets("Warehouse", [warehouse.ToString()]))
+                throw new RuleError("Check warehouse and page.", code: "grant");
+
+            using SqliteCommand command = Command($"""
+                SELECT Member, Permission FROM {Grants}
+                WHERE Scope=$scope AND Account=$owner AND Warehouse=$warehouse
+                ORDER BY Member LIMIT 21 OFFSET $skip
+                """, ("$warehouse", warehouse.ToString()), ("$skip", (page - 1) * 20));
+            using SqliteDataReader reader = command.ExecuteReader();
+            var items = new List<Grant>();
+            while (reader.Read())
+                items.Add(new(warehouse, reader.GetString(0), reader.GetString(1)));
+
+            return new(items.Take(20).ToArray(), items.Count > 20);
+        }
+
         internal int Share(Grant grant)
         {
             string warehouse = grant.Warehouse.ToString();
@@ -246,6 +308,15 @@ internal sealed class __Entity__Service(IServiceScopeFactory scopes, AccessPolic
                 || Count("SELECT COUNT(*) FROM AspNetUsers WHERE Id=$member", ("$member", grant.Member)) != 1)
                 throw new RuleError("Check warehouse, member and permission.", code: "grant");
 
+            using SqliteCommand previous = Command($"""
+                SELECT Permission FROM {Grants} WHERE Scope=$scope AND Account=$owner AND Warehouse=$warehouse AND Member=$member
+                """, ("$warehouse", warehouse), ("$member", grant.Member));
+            string? before = previous.ExecuteScalar() as string;
+            string? after = grant.Permission == "revoke" ? null : grant.Permission;
+            if (before == after)
+                return 0;
+
+            Append(new(DateTimeOffset.UtcNow, actor, grant.Permission, "Warehouse", grant.Warehouse, null, grant.Member, before, after));
             using SqliteCommand command = Command(grant.Permission == "revoke"
                 ? $"DELETE FROM {Grants} WHERE Scope=$scope AND Account=$owner AND Warehouse=$warehouse AND Member=$member"
                 : $"""
@@ -287,8 +358,16 @@ internal sealed class __Entity__Service(IServiceScopeFactory scopes, AccessPolic
             if (save.ExecuteNonQuery() != 1)
                 throw new RuleError("Record changed. Refresh and try again.", true);
 
+            Append(Activity.Capture(prior, row, change.Action));
             if (row.Deleted is not null && row.Table == "Warehouse")
             {
+                using SqliteCommand history = Command($"""
+                    INSERT INTO {Events}(Scope,Account,Event)
+                    SELECT Scope,Account,json_object('Time',$now,'Actor',$actor,'Action','revoke','Table','Warehouse',
+                        'Record',Warehouse,'Member',Member,'Before',Permission)
+                    FROM {Grants} WHERE Scope=$scope AND Account=$owner AND Warehouse=$id
+                    """, ("$now", row.Updated.ToString("O")), ("$id", id));
+                history.ExecuteNonQuery();
                 using SqliteCommand revoke = Command($"DELETE FROM {Grants} WHERE Scope=$scope AND Account=$owner AND Warehouse=$id", ("$id", id));
                 revoke.ExecuteNonQuery();
             }

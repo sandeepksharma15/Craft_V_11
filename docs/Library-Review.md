@@ -1,5 +1,7 @@
 # Craft V11 library review after Milestone 22
 
+**Milestone 25 update.** See [current readiness and deployment checks](Readiness.md). The original findings below are historical. Related workflows now support database paging, grants, conflict review and scoped activity history. License placeholders have been replaced.
+
 Baseline [5c974e5](https://github.com/sandeepksharma15/Craft_V_11/commit/5c974e54fa7c68b44cde48f16dc7a71a581fa196) · [Solution CI](https://github.com/sandeepksharma15/Craft_V_11/actions/runs/52886490757)
 
 **First priority for applications with saved data** is a safe upgrade path for related modules. The file manifest protects source edits. Database documents need their own compatibility checks. For public distribution, resolve the license notice before publishing.

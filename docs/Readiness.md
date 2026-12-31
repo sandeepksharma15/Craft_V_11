@@ -1,0 +1,35 @@
+# Craft readiness after Milestone 25
+
+## Choose a starting point
+
+| Goal | Starting point | Dependencies and storage |
+| --- | --- | --- |
+| Style HTML | [Craft.CSS](../Source/UI/Craft.CSS/README.md) | Native CSS and optional token overrides |
+| Add controls to Blazor | [Craft.Blazor.CSS](../Source/UI/Craft.Blazor.CSS/README.md) | .NET 11, static assets and interactivity for actions |
+| Learn layouts | [Starter gallery](../Templates/README.md) | Dashboard, Portal and Focus use temporary circuit data |
+| Persist work | [Identity](../Templates/Accounts/README.md) | UI owns authentication, SQLite, migrations and generated business records |
+| Orchestrate services | [Aspire](../Templates/Aspire/README.md) | Same UI ownership plus a separate catalog API, Domain, Infrastructure and ServiceDefaults |
+
+The generated SQLite app is a single-host starting point. Validate hosting, backup, availability and recovery requirements before taking live data. Keep business transactions under one owner. For an independent API deployment, move the use case and authorization with the transaction. Repository provider tests alone do not establish generated module compatibility with other databases.
+
+## Compatibility and deployment
+
+| Component | Contract |
+| --- | --- |
+| SDK | .NET 11, CI uses 11.0.101 |
+| Library, CLI and templates | Match the kit VERSION across all inputs |
+| Related documents | Format 2, V3 adds activity storage |
+| Related API | GET /api/modules/inventory/?table=Product&page=1&size=20 returns items, more and labels |
+| Upgrade | [Rehearse regeneration and migration](../Tools/Craft.Cli/README.md#milestone-25-operations) on a restored copy |
+
+1. Use a clean checkout and an empty kit directory. [Build and verify the packages](NuGet-Packaging.md), then run the [starter verifier](../Templates/README.md). Keep the exact source commit, kit and checksums with the deployment. Checksums detect changes relative to a trusted manifest. CI downloads expire in 30 days. Archive approved releases separately.
+2. Configure HTTPS, trusted hosts, mail, data protection keys, secrets, backups and operator roles. Verify account confirmation, session revocation, access after suspension, explicit revocation and the scope of catalogue sharing. Confirm that directory search is restricted to authorized administrators.
+3. Stop writes and back up the database. Test a restore and rehearse the UI migration. Validate foreign keys, revision counts and balances. Keep old binaries and the matching database for rollback. Never run old and new writers together.
+4. Measure production-shaped workloads. Set CRAFT_INVENTORY_BENCHMARK=50000 for the disposable Identity verifier. It measures first and deep pages, search, aggregation and 100 requests across four readers. Tests race revisions and stock issues separately. Size the real deployment using its own data skew, mixed traffic, memory and lock waits.
+5. Activity records show who changed a record, its revision, stock quantities and grant changes. The feed is owner-scoped, starts at migration and follows account deletion. Plan archival and deletion policies. For external effects verify destination deduplication, retries and dead-letter handling.
+
+## UI verification
+
+The showcase job runs Chromium workflows and axe checks plus Firefox and WebKit checks for theme, narrow form, RTL, grid and validation. It stores full screenshots for 14 days. Chromium compares dimensions and reduced colour images to the reviewed files in .github/scripts/visual. Run verify-rendering.py against a local showcase with --axe pointing to the pinned axe script. Use --update only when reviewing a deliberate visual change. Inspect the full images before committing new references.
+
+Before accessibility sign-off, manually check keyboard-only operation, 200% and 400% zoom, NVDA and VoiceOver. Check reading order, focus recovery, dialog dismissal, conflict announcements, field descriptions and high contrast. Automated checks cover a subset of these interactions.

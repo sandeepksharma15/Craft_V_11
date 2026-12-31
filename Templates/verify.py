@@ -1,6 +1,7 @@
 """Check both delivery formats outside the checkout without touching the user's installed templates."""
 
 import argparse
+import hashlib
 import os
 from pathlib import Path
 import subprocess
@@ -56,6 +57,13 @@ def check_zip(path, name, project):
 
 
 def verify(kit, version):
+    if (kit / "VERSION").read_text().strip() != version:
+        raise ValueError("Kit version mismatch")
+    checksums = (kit / "SHA256SUMS").read_text().splitlines()
+    actual = [f"{hashlib.sha256(item.read_bytes()).hexdigest()}  {item.relative_to(kit).as_posix()}"
+              for item in sorted(kit.rglob("*")) if item.is_file() and item.name != "SHA256SUMS"]
+    if sorted(checksums) != sorted(actual):
+        raise ValueError("Kit contents differ from the packaged manifest")
     with tempfile.TemporaryDirectory() as temp:
         home = Path(temp)
         env = dict(os.environ, DOTNET_CLI_HOME=temp, HOME=temp, USERPROFILE=temp,

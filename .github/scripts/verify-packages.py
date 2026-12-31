@@ -94,6 +94,8 @@ def main():
     parser.add_argument("version")
     args = parser.parse_args()
 
+    notice = (ROOT / "LICENSE.txt").read_text()
+    require("[year]" not in notice and "[fullname]" not in notice, "Complete the license before packing")
     verified = set()
     for package in sorted(args.feed.glob("*.nupkg")):
         package_id = verify_package(package, args.version)

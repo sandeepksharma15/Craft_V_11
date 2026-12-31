@@ -1,6 +1,7 @@
 """Build Visual Studio project ZIPs and a .NET template pack from one set of sources."""
 
 import argparse
+import hashlib
 import json
 from pathlib import Path
 import re
@@ -140,7 +141,13 @@ def pack_tools(version, output):
 def pack(feed, version, output):
     if not re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+(?:-[a-zA-Z0-9.-]+)?", version):
         raise ValueError("Use a normalized NuGet version")
+    notice = (ROOT / "LICENSE.txt").read_bytes()
+    if b"[year]" in notice or b"[fullname]" in notice:
+        raise ValueError("Complete the license before packing")
     output.mkdir(parents=True, exist_ok=True)
+    if any(output.iterdir()):
+        raise ValueError("Use an empty kit directory to avoid mixing releases")
+    shutil.copyfile(ROOT / "LICENSE.txt", output / "LICENSE.txt")
     pack_tools(version, output)
     shutil.copytree(ROOT / "Tools/Craft.Cli/Files", output / "Tools/Templates", dirs_exist_ok=True)
     shutil.copyfile(ROOT / "Tools/Craft.Cli/Files/Inventory.tpl", output / "Tools/Inventory.json")
@@ -168,6 +175,17 @@ def pack(feed, version, output):
             shutil.copyfile(ROOT / name, work / Path(name).name.removesuffix(".in"))
         subprocess.run(["dotnet", "pack", "Craft.Templates.csproj", "-o", str(output.resolve()),
                         f"-p:Version={version}"], cwd=work, check=True)
+
+
+    for package in output.rglob("*.nupkg"):
+        with ZipFile(package) as archive:
+            if archive.read("LICENSE.txt") != notice:
+                raise ValueError(f"Unexpected license in {package}")
+    (output / "VERSION").write_text(version + "\n")
+    with (output / "SHA256SUMS").open("w", encoding="utf-8", newline="\n") as sums:
+        for item in sorted(output.rglob("*")):
+            if item.is_file() and item.name != "SHA256SUMS":
+                sums.write(f"{hashlib.sha256(item.read_bytes()).hexdigest()}  {item.relative_to(output).as_posix()}\n")
 
 
 if __name__ == "__main__":

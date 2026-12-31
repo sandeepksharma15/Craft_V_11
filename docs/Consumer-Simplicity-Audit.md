@@ -1,5 +1,7 @@
 # Consumer simplicity audit
 
+**Milestone 25 update.** [Package consumption](NuGet-Packaging.md), [five starters](../Templates/README.md) and [source generation](../Tools/Craft.Cli/README.md) are now tested in CI. The opportunities below describe the earlier baseline.
+
 ## Objective
 
 Test an ordinary consumer's path, not the framework's largest reference host.

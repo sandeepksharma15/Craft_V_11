@@ -597,7 +597,7 @@ jobs:
           name: craft-starters
           path: artifacts/starters/
           if-no-files-found: error
-          retention-days: 7
+          retention-days: 30
 
       - name: Upload validated local-feed packages
         uses: actions/upload-artifact@v7
@@ -605,7 +605,7 @@ jobs:
           name: craft-packages
           path: artifacts/packages/*.nupkg
           if-no-files-found: error
-          retention-days: 7
+          retention-days: 30
 
   helper-coverage:
     needs: build-and-test

@@ -21,8 +21,15 @@ output.mkdir(parents=True, exist_ok=True)
 
 def capture(page, target, name):
     path = output / f"{engine}-{name}.png"
-    page.evaluate("document.fonts.ready")
-    target.screenshot(path=path, animations="disabled")
+    # Local machines and Linux runners resolve system-ui differently.
+    style = page.add_style_tag(content="""
+        .craft, .craft * { --craft-font-family: "Liberation Sans", "DejaVu Sans", sans-serif !important; }
+    """)
+    try:
+        page.evaluate("document.fonts.ready")
+        target.screenshot(path=path, animations="disabled")
+    finally:
+        style.evaluate("node => node.remove()")
     if engine != "chromium":
         return
     reference = baselines / (name + ".png")

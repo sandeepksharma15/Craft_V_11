@@ -19,7 +19,17 @@ for attempt in {1..60}; do
     sleep 1
 done
 
-python3 -u .github/scripts/verify-rendering.py "$origin" --axe "$axe"
+rendering=.github/scripts/verify-rendering.py
+failures=0
+for engine in chromium firefox webkit; do
+    if ! python3 -u "$rendering" "$origin" --axe "$axe" --engines "$engine" 2>&1 | tee "$log.suite"; then
+        echo "::error file=$rendering::$engine $(tail -15 "$log.suite" | tr '\n' ' ' | cut -c1-950)"
+        failures=1
+    fi
+done
+if [[ "$failures" == 1 ]]; then
+    exit 1
+fi
 
 for suite in .github/scripts/verify-craft-*.py; do
     echo "Checking $suite"

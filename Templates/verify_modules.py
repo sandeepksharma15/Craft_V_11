@@ -75,10 +75,10 @@ def install(kit, version, home, env):
         invoke("Inventory", "--inventory")
         if (ui / "Administration").exists():
             # Simulate the previous file set and ensure an unrelated file is never overwritten.
-            upgrade = inventory / "UpgradeInventoryV2.cs"
+            upgrade = inventory / "UpgradeInventoryV3.cs"
             manifest = inventory / ".craft-files"
             manifest.write_text("".join(line for line in manifest.read_text().splitlines(True)
-                                        if not line.endswith(" UpgradeInventoryV2.cs\n")))
+                                        if not line.endswith(" UpgradeInventoryV3.cs\n")))
             upgrade.write_text("// manual migration")
             invoke("Inventory", "--inventory", "--regenerate", ok=False)
             assert upgrade.read_text() == "// manual migration"
@@ -243,6 +243,15 @@ def exercise_inventory(browser, origin):
     assert read("?table=Product&search=south")["items"][0]["id"] == product["id"]
     assert read("?table=Product&link=Category&parent=" + category["id"])["items"][0]["id"] == product["id"]
     assert read("/balances?table=StockTransaction")["items"][0]["total"] == 2
+    from concurrent.futures import ThreadPoolExecutor
+    draft = change("Category", {"Name": "ZZZ draft"})
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        attempts = list(pool.map(lambda name: change("Category", {"Name": name}, draft, expected=(200, 409)),
+                                 ["ZZZ left", "ZZZ right"]))
+    assert sorted(item.get("code", "saved") for item in attempts) == ["module.conflict", "saved"]
+    saved = next(item for item in attempts if "revision" in item)
+    change("Category", row=saved, action="archive")
+    assert [item["revision"] for item in read("/history")["items"] if item["record"] == draft["id"]] == [3, 2, 1]
     return warehouse, other, receipt, incoming
 
 

@@ -1,5 +1,6 @@
 """Measure the generated Identity API in verify.py's disposable workspace."""
 
+from concurrent.futures import ThreadPoolExecutor
 from contextlib import closing
 import json
 import sqlite3
@@ -52,3 +53,14 @@ def benchmark(browser, origin, root, owner, count):
             else:
                 assert len(result["items"]) == 20
         print(f"Inventory benchmark {count} rows {path} median {median(timings[1:]):.1f} ms", flush=True)
+
+    def browse(index):
+        started = perf_counter()
+        page = 1 + index * 97 % (count // 20)
+        result = api(browser, origin, "GET", f"?table=StockTransaction&size=20&page={page}", module="inventory")
+        assert len(result["items"]) == 20
+        return 1000 * (perf_counter() - started)
+
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        durations = sorted(pool.map(browse, range(100)))
+    print(f"Inventory {count} rows, 4 readers, 100 requests: p95 {durations[94]:.1f} ms, p99 {durations[98]:.1f} ms", flush=True)

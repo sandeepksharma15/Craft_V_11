@@ -142,6 +142,8 @@ def pack(feed, version, output):
         raise ValueError("Use a normalized NuGet version")
     output.mkdir(parents=True, exist_ok=True)
     pack_tools(version, output)
+    shutil.copytree(ROOT / "Tools/Craft.Cli/Files", output / "Tools/Templates", dirs_exist_ok=True)
+    shutil.copyfile(ROOT / "Tools/Craft.Cli/Files/Inventory.tpl", output / "Tools/Inventory.json")
     shutil.copyfile(ROOT / "Templates/README.md", output / "README.md")
     shutil.copytree(ROOT / "Templates/Previews", output / "Previews", dirs_exist_ok=True)
     with tempfile.TemporaryDirectory() as temp:

@@ -15,7 +15,7 @@ from urllib.parse import urlencode
 from urllib.request import build_opener, HTTPCookieProcessor
 
 from check_host import get, running
-from verify_modules import api, exercise_api
+from verify_modules import api, exercise_api, exercise_inventory
 
 
 def require(condition, message):
@@ -65,6 +65,7 @@ def exercise(port, root, aspire, app, settings):
     require("Administration" not in workspace and "Access denied" in visit("/administration"),
             "Member was allowed to administer")
     exercise_api(browser, origin)
+    exercise_inventory(browser, origin)
     operator = re.search(r"Account ID <code>([^<]+)", workspace)[1]
     subprocess.run(["dotnet", app.name, "--provision", operator, "administrator"],
                    env=settings, cwd=root, check=True, timeout=30)
@@ -94,6 +95,7 @@ def exercise(port, root, aspire, app, settings):
                 "Another account saw a private order or notification")
         require('data-craft-theme="dark"' not in member, "Appearance crossed accounts")
     require(api(browser, origin, "GET")["totalCount"] == 0, "Generated records crossed accounts")
+    require(api(browser, origin, "GET", module="inventory") == [], "Inventory crossed accounts")
     reviewer = browser
     browser = owner
     admin = "/administration"
@@ -109,6 +111,7 @@ def exercise(port, root, aspire, app, settings):
     revision = re.search(r'name="Revision" value="(\d+)"', page)[1]
     browser = reviewer
     api(browser, origin, "POST", body={}, expected=403)
+    api(browser, origin, "POST", body={}, expected=403, module="inventory")
     audit = visit(admin)
     require("Access history" in audit and "Update access" not in audit and email not in audit,
             "Incorrect auditor permissions")

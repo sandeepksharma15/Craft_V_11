@@ -4,12 +4,33 @@ namespace Craft.Cli;
 
 internal sealed class Generator(Schema schema, bool accounts)
 {
+    internal static string? Overrides { get; set; }
+
+    internal static string Render(string file, Dictionary<string, string> tokens)
+        => Regex.Replace(Template(file), "__([A-Za-z]+)__", match =>
+            tokens.TryGetValue(match.Groups[1].Value, out string? value)
+                ? value : throw new ArgumentException($"Unknown template token {match.Value}."));
+
     internal static string Template(string name)
     {
+        if (Overrides is not null && File.Exists(Path.Combine(Overrides, name + ".tpl")))
+            return File.ReadAllText(Path.Combine(Overrides, name + ".tpl")).ReplaceLineEndings("\n");
+
         using var reader = new StreamReader(typeof(Generator).Assembly.GetManifestResourceStream(name)
             ?? throw new InvalidOperationException($"Missing template {name}."));
         return reader.ReadToEnd().ReplaceLineEndings("\n");
     }
+
+    internal static Dictionary<string, string> Common(string name, bool accounts) => new()
+    {
+        ["Entity"] = name,
+        ["Key"] = name.ToLowerInvariant(),
+        ["Auth"] = accounts ? "    [CascadingParameter] private Task<Microsoft.AspNetCore.Components.Authorization.AuthenticationState> Authentication { get; set; } = default!;\n" : "",
+        ["Principal"] = accounts
+                ? "async Task<ClaimsPrincipal> UserAsync() => (await Authentication).User;"
+                : "static Task<ClaimsPrincipal> UserAsync() => Task.FromResult(new ClaimsPrincipal());",
+        ["Map"] = accounts ? $"\n\n    public override void Map(WebApplication app) => {name}Api.Map(app);" : ""
+    };
 
     internal Dictionary<string, string> Generate()
     {
@@ -20,8 +41,6 @@ internal sealed class Generator(Schema schema, bool accounts)
         string Join(Func<Field, string> format, string separator = ", ") => string.Join(separator, fields.Select(format));
         var values = new Dictionary<string, string>
         {
-            ["Entity"] = name,
-            ["Key"] = name.ToLowerInvariant(),
             ["Namespace"] = schema.Namespace,
             ["Keywords"] = string.Join(" ", strings.Select(field => field.Name)),
             ["Label"] = label,
@@ -45,14 +64,12 @@ internal sealed class Generator(Schema schema, bool accounts)
             ["Insert"] = Join(field => $"{{row.{field.Name}}}"),
             ["Update"] = Join(field => $"[F_{field.Name}] = {{row.{field.Name}}}"),
             ["SqlColumns"] = Join(field => $"                [F_{field.Name}] {field.SqlType} NOT NULL", ",\n"),
-            ["Auth"] = accounts ? "    [CascadingParameter] private Task<Microsoft.AspNetCore.Components.Authorization.AuthenticationState> Authentication { get; set; } = default!;\n" : "",
-            ["Principal"] = accounts
-                ? "async Task<ClaimsPrincipal> UserAsync() => (await Authentication).User;"
-                : "static Task<ClaimsPrincipal> UserAsync() => Task.FromResult(new ClaimsPrincipal());",
-            ["Map"] = accounts ? $"\n\n    public override void Map(WebApplication app) => {name}Api.Map(app);" : ""
         };
 
-        string Render(string file) => Regex.Replace(Template(file), "__([A-Za-z]+)__", match => values[match.Groups[1].Value]);
+        foreach ((string key, string value) in Common(name, accounts))
+            values[key] = value;
+
+        string Render(string file) => Generator.Render(file, values);
         var files = new Dictionary<string, string>
         {
             [name + "Contracts.cs"] = Render("Contracts"),

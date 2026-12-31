@@ -104,7 +104,7 @@ applications can use framework authorization without it. The Catalog TestServer
 includes static SSR, Interactive Server and WebAssembly cookie/antiforgery examples.
 [Craft.Blazor.Components](Source/UI/Craft.Blazor.Components/README.md) offers optional native layout, state and paging controls.
 [Craft.Blazor.CSS](Source/UI/Craft.Blazor.CSS/README.md) provides a [responsive data grid](docs/Craft-Grid.md) with an optional [HTTP query adapter](Source/UI/Craft.Blazor.CSS.Http/README.md).
-[Craft.Cli](Tools/Craft.Cli/README.md) generates a CRUD module from an annotated entity. Try the generated Product page in the showcase workspace.
+[Craft.Cli](Tools/Craft.Cli/README.md) generates CRUD pages from annotated entities and related modules from JSON schemas. Try Product and Inventory under Records in the showcase workspace. Run `craft generate module Inventory --inventory` in a starter to build the inventory example.
 [Craft.Blazor.Application](Source/UI/Craft.Blazor.Application/README.md) adds a modular workspace, localized navigation, account settings, notification sources and reusable CRUD pages. Try it at `/shell` in the showcase.
 See the [design guide and showcase](docs/Craft-Blazor-Design.md) for native CSS customization, validated forms, navigation and enterprise page patterns.
 [Craft.Blazor.MudBlazor](Source/UI/Craft.Blazor.MudBlazor/README.md) adds opt-in typed query tables/cards and validated editors with explicit concurrency-aware CRUD. The primitive layer has no dependency on either project.

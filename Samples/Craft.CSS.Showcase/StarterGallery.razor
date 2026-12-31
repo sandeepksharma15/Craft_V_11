@@ -16,6 +16,17 @@
         <a href="https://github.com/sandeepksharma15/Craft_V_11/tree/master/Templates">Installation guide</a>
     </CraftCluster>
     <details>
+        <summary>Build an inventory workspace</summary>
+        <pre><code>craft generate module Inventory --inventory
+dotnet build</code></pre>
+        <p>Open <a href="/shell" data-enhance-nav="false">the workspace</a> and select Inventory under Records.
+            Create a supplier and a warehouse, then add a category. Expand Related Product to add a product
+            and select its suppliers. Under StockTransaction, record a receipt of 10 and an issue of -3.
+            The balance should show 7 on hand. The preview resets when the session ends.</p>
+        <p>For your own module, edit a copy of Tools/Inventory.json from the starter kit and use
+            <code>craft generate module Stock --schema Inventory.json</code>.</p>
+    </details>
+    <details>
         <summary>Generate a Product module</summary>
         <p>Install Craft.Cli from the starter kit’s Tools directory. In the generated app directory, run</p>
         <pre><code>craft generate module Product --dry-run

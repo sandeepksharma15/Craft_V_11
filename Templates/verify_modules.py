@@ -25,6 +25,39 @@ def install(kit, version, home, env):
                 raise RuntimeError(f"Unexpected generator result for {name}: {result.stderr}")
 
         ui = project / "UI" if (project / "UI/UI.csproj").exists() else project
+        inventory = ui / "Modules/Inventory"
+        invoke("Inventory", "--inventory", "--dry-run")
+        assert not inventory.exists()
+        invoke("Inventory", "--inventory")
+        extension = inventory / "User.cs"
+        extension.write_text("// local extension")
+        invoke("Inventory", "--inventory", "--regenerate")
+        assert extension.read_text() == "// local extension"
+        extension.unlink()
+        if not (ui / "Administration").exists():
+            sample = Path(__file__).resolve().parents[1] / "Samples/Craft.CSS.Showcase/Modules/Inventory"
+            assert {file.name: file.read_text() for file in inventory.iterdir()} == {
+                file.name: file.read_text() for file in sample.iterdir()}
+
+        if project.name == "Trail.Dashboard":
+            schema = project / "support.json"
+            schema.write_text('[{"Name":"Ticket","Fields":[{"Name":"Code","Target":"Missing"}]}]')
+            invoke("Support", "--schema", str(schema), ok=False)
+            schema.write_text('[{"Name":"Ticket","Fields":[{"Name":"Code","Unique":true}]}]')
+            invoke("Support", "--schema", str(schema))
+            custom = project / "templates"
+            custom.mkdir()
+            original = (kit / "Tools/Templates/Module.tpl").read_text()
+            (custom / "Module.tpl").write_text("// custom __Entity__\n" + original)
+            invoke("Support", "--schema", str(schema), "--regenerate", "--templates", str(custom))
+            module = ui / "Modules/Support/SupportModule.cs"
+            generated = module.read_text()
+            assert generated.startswith("// custom Support")
+            module.write_text("// manual change")
+            invoke("Support", "--schema", str(schema), "--regenerate", ok=False)
+            assert module.read_text() == "// manual change"
+            module.write_text(generated)
+
         product = ui / "Modules/Product"
         invoke("../Escape", ok=False)
         invoke("Orders", ok=False)
@@ -63,8 +96,8 @@ def install(kit, version, home, env):
     return generate
 
 
-def api(browser, origin, method, path="", body=None, expected=200, csrf=True):
-    url = origin + "/api/modules/product"
+def api(browser, origin, method, path="", body=None, expected=200, csrf=True, module="product"):
+    url = origin + "/api/modules/" + module
     headers = {"Content-Type": "application/json"}
     if method != "GET" and csrf:
         with browser.open(url + "/token", timeout=15) as response:
@@ -98,3 +131,37 @@ def exercise_api(browser, origin):
     api(browser, origin, "DELETE", path + "?revision=1", expected=409)
     api(browser, origin, "DELETE", path + "?revision=2", expected=204)
     api(browser, origin, "GET", path, expected=404)
+
+
+def exercise_inventory(browser, origin):
+    def change(table, values=None, row=None, action="save", expected=200, csrf=True):
+        data = dict(table=table, action=action, values=values,
+                    id=row["id"] if row else "00000000-0000-0000-0000-000000000000",
+                    revision=row["revision"] if row else 0)
+        return api(browser, origin, "POST", body=data, expected=expected, csrf=csrf, module="inventory")
+
+    change("Category", {"Name": "Parts"}, csrf=False, expected=400)
+    category = change("Category", {"Name": "Parts"})
+    assert category["createdBy"] and category["revision"] == 1
+    change("Category", {"Name": " parts "}, expected=400)
+    north = change("Supplier", {"Name": "North"})
+    south = change("Supplier", {"Name": "South"})
+    warehouse = change("Warehouse", {"Name": "Main"})
+    fields = dict(Sku="A1", Name="Bolt", Category=category["id"], Suppliers=north["id"] + "," + south["id"])
+    change("Product", dict(fields, Category=south["id"]), expected=400)
+    change("Product", dict(fields, Suppliers=north["id"] + "," + north["id"]), expected=400)
+    product = change("Product", fields)
+    change("Category", row=category, action="archive", expected=400)
+    change("Supplier", row=south, action="archive", expected=400)
+    receipt = dict(Reference="IN1", Product=product["id"], Warehouse=warehouse["id"], Quantity="5")
+    change("StockTransaction", dict(receipt, Quantity="0"), expected=400)
+    incoming = change("StockTransaction", receipt)
+    change("StockTransaction", dict(receipt, Reference="OUT1", Quantity="-6"), expected=400)
+    outgoing = change("StockTransaction", dict(receipt, Reference="OUT1", Quantity="-3"))
+    change("StockTransaction", row=incoming, action="archive", expected=400)
+    change("StockTransaction", dict(receipt, Quantity="2"), incoming, expected=400)
+    archived = change("StockTransaction", row=outgoing, action="archive")
+    assert archived["deleted"] and archived["revision"] == 2
+    change("StockTransaction", row=outgoing, action="restore", expected=409)
+    restored = change("StockTransaction", row=archived, action="restore")
+    assert restored["deleted"] is None and restored["revision"] == 3

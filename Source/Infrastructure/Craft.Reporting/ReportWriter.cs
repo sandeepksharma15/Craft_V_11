@@ -87,6 +87,17 @@ public sealed class ReportWriter(ReadOnlyMemory<byte> font = default)
             yield return (row.Cells, row.Kind == ReportRowKind.Detail ? 0u : 1u);
     }
 
+    private static int[] ColumnSizes(ReportDocument data)
+    {
+        int[] sizes = data.Headers.Select(header => Math.Clamp(header.Length, 14, 48)).ToArray();
+        foreach (ReportRow row in data.Rows)
+        {
+            for (int i = 0; i < row.Cells.Count; i++)
+                sizes[i] = Math.Clamp(row.Cells[i].Text.Length, sizes[i], 48);
+        }
+        return sizes;
+    }
+
     private static byte[] Spreadsheet(ReportDocument data, CancellationToken token)
     {
         using MemoryStream output = new();
@@ -115,10 +126,11 @@ public sealed class ReportWriter(ReadOnlyMemory<byte> font = default)
             using OpenXmlWriter writer = OpenXmlWriter.Create(sheet);
             writer.WriteStartElement(new Worksheet());
             writer.WriteStartElement(new Columns());
+            int[] sizes = ColumnSizes(data);
             for (int i = 0; i < data.Headers.Count; i++)
             {
                 uint index = (uint)i + 1;
-                writer.WriteElement(new Column { Min = index, Max = index, Width = 26, CustomWidth = true });
+                writer.WriteElement(new Column { Min = index, Max = index, Width = sizes[i] + 4, CustomWidth = true });
             }
             writer.WriteEndElement();
             writer.WriteStartElement(new SheetData());
@@ -158,40 +170,45 @@ public sealed class ReportWriter(ReadOnlyMemory<byte> font = default)
             ? document.AddStandard14Font(Standard14Font.Courier)
             : document.AddTrueTypeFont(font);
 
-        double width = Math.Max(842, data.Headers.Count * 110 + 60);
-        double columnWidth = (width - 60) / data.Headers.Count;
-        int capacity = (int)((columnWidth - 10) / 6);
+        int[] sizes = ColumnSizes(data);
+        double[] positions = new double[sizes.Length];
+        double width = 60;
+        for (int index = 0; index < sizes.Length; index++)
+        {
+            positions[index] = width - 30;
+            width += sizes[index] * 6 + 16;
+        }
+
+        width = Math.Max(width, 842);
         PdfPageBuilder page = document.AddPage(width, 595);
         int y = 558;
 
-        void WriteLine(IReadOnlyList<string> values, int offset)
+        void WriteLine(string[][] columns, int line)
         {
-            for (int i = 0; i < values.Count; i++)
+            for (int index = 0; index < columns.Length; index++)
             {
-                if (offset >= values[i].Length)
-                    continue;
-
-                string line = values[i].Substring(offset, Math.Min(capacity, values[i].Length - offset));
-                page.AddText(line, 9, new PdfPoint(30 + i * columnWidth, y), face);
+                if (columns[index].Length > line && columns[index][line].Length > 0)
+                    page.AddText(columns[index][line], 9, new PdfPoint(positions[index], y), face);
             }
 
             y -= 12;
         }
 
+        string[][] headings = data.Headers.Select((text, index) => Wrap(text, sizes[index])).ToArray();
+        int headingLines = headings.Max(lines => lines.Length);
+        if (headingLines > 20 || data.Title.Length > 160)
+            throw new InvalidOperationException("Shorten the title or headings for PDF output.");
+
         void Header()
         {
-            if (data.Title.Length > 0)
+            foreach (string line in Wrap(data.Title, 95))
             {
-                string title = data.Title.ReplaceLineEndings(" ");
-                for (int offset = 0; offset < title.Length; offset += 95)
-                {
-                    page.AddText(title.Substring(offset, Math.Min(95, title.Length - offset)), 12, new PdfPoint(30, y), face);
-                    y -= 18;
-                }
+                page.AddText(line, 12, new PdfPoint(30, y), face);
+                y -= 18;
             }
 
-            for (int start = 0; start < data.Headers.Max(value => value.Length); start += capacity)
-                WriteLine(data.Headers, start);
+            for (int line = 0; line < headingLines; line++)
+                WriteLine(headings, line);
 
             page.DrawLine(new PdfPoint(30, y + 6), new PdfPoint(width - 30, y + 6));
             y -= 10;
@@ -201,9 +218,9 @@ public sealed class ReportWriter(ReadOnlyMemory<byte> font = default)
         foreach (ReportRow row in data.Rows)
         {
             token.ThrowIfCancellationRequested();
-            string[] cells = [.. row.Cells.Select(value => value.Text.ReplaceLineEndings(" ").Replace('\t', ' '))];
-            int length = cells.Max(value => value.Length);
-            for (int start = 0; start < Math.Max(1, length); start += capacity)
+            string[][] cells = row.Cells.Select((cell, index) => Wrap(cell.Text, sizes[index])).ToArray();
+            int lineCount = Math.Max(1, cells.Max(lines => lines.Length));
+            for (int line = 0; line < lineCount; line++)
             {
                 if (y < 35)
                 {
@@ -212,18 +229,44 @@ public sealed class ReportWriter(ReadOnlyMemory<byte> font = default)
                     Header();
                 }
 
-                if (start == 0 && row.Kind is ReportRowKind.Group or ReportRowKind.Total)
+                if (line == 0 && row.Kind is ReportRowKind.Group or ReportRowKind.Total)
                 {
                     page.DrawLine(new PdfPoint(30, y + 10), new PdfPoint(width - 30, y + 10));
                     y -= 4;
                 }
 
-                WriteLine(cells, start);
+                WriteLine(cells, line);
             }
 
             y -= 5;
         }
 
         return document.Build();
+    }
+
+    private static string[] Wrap(string value, int capacity)
+    {
+        string text = value.ReplaceLineEndings(" ").Replace('\t', ' ');
+        List<string> lines = [];
+        int offset = 0;
+        while (offset < text.Length)
+        {
+            int end = Math.Min(text.Length, offset + capacity);
+            if (end < text.Length)
+            {
+                int space = text.LastIndexOf(' ', end, capacity);
+                if (space > offset)
+                    end = space;
+                else if (char.IsHighSurrogate(text[end - 1]))
+                    end--;
+            }
+
+            lines.Add(text[offset..end]);
+            offset = end;
+            if (offset < text.Length && text[offset] == ' ')
+                offset++;
+        }
+
+        return lines.ToArray();
     }
 }

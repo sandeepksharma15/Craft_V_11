@@ -73,6 +73,21 @@ public sealed class ReportTests
     }
 
     [Fact]
+    public void LongSubjectsWidenExcelColumnsAndWrapBetweenWordsInPdf()
+    {
+        string subject = new string('A', 45) + " scanner";
+        ReportDocument report = _sales.Run([new(subject, 10)], cancellationToken: Token);
+        var writer = new ReportWriter();
+        using var stream = new MemoryStream(writer.Write(report, ReportFormat.Excel, Token).Content);
+        using SpreadsheetDocument book = SpreadsheetDocument.Open(stream, false);
+        Column first = book.WorkbookPart!.WorksheetParts.Single().Worksheet!.Descendants<Column>().First();
+        Assert.Equal(52d, first.Width!.Value);
+
+        using PdfDocument pdf = PdfDocument.Open(writer.Write(report, ReportFormat.Pdf, Token).Content);
+        Assert.Contains(pdf.GetPage(1, Token).GetWords(), word => word.Text == "scanner");
+    }
+
+    [Fact]
     public void PdfRepeatsTitleAndIncludesGrandTotals()
     {
         ReportDocument report = _sales.Run(Enumerable.Range(1, 80).Select(index => new Sale("A", index)), cancellationToken: Token);

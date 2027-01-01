@@ -1,0 +1,105 @@
+@inject NavigationManager Location
+
+<label>Filter reference
+    <input type="search" class="craft-input" maxlength="100" @bind="_query" @bind:event="oninput"
+           placeholder="Try CraftGrid, OnMouseEnter or --schema" />
+</label>
+<p role="status">@Controls.Count() components · @Commands.Count() commands and options</p>
+<div class="cd-row">
+    <button class="craft-button craft-button--secondary" @onclick="Clear">Show all</button>
+    <a href="#cd-cli">Jump to commands</a>
+    <a href="#cd-upgrade">Compatibility and upgrades</a>
+</div>
+<h2>Craft.Blazor.CSS · @ComponentIndex.Version</h2>
+<p>Public parameters from the installed assembly. Required indicates EditorRequired. Inherited parameters include the declaring type.</p>
+@foreach (ComponentIndex.Control item in Controls.Take(_limit))
+{
+    <details @key="item.Name">
+        <summary>@item.Name · @item.Inputs.Length parameters</summary>
+        @if (ComponentLab.Supports(item.Name))
+        {
+            <a href="@($"docs/components?q={Uri.EscapeDataString(item.Name)}")">Try @item.Name →</a>
+        }
+        <dl class="cd-list">
+            @foreach (ComponentIndex.Input parameter in item.Inputs)
+            {
+                <dt><code>@parameter.Name</code> @(parameter.Required ? "· Required" : "")</dt>
+                <dd><code>@parameter.Type</code> · @parameter.Source</dd>
+            }
+        </dl>
+    </details>
+}
+@if (Controls.Count() > _limit)
+{
+    <CraftButton Secondary OnClick="() => _limit += 20">Show more components</CraftButton>
+}
+<h2 id="cd-cli">Craft.Cli</h2>
+<p>Run commands in a generated starter or use --project. Choose at most one of --entity, --inventory and --schema. Paths are relative to your working directory.</p>
+@foreach (Command command in Commands)
+{
+    <details @key="command.Name">
+        <summary>@command.Name</summary>
+        <p>@command.Note</p>
+        <Snippet Language="Terminal" Text="@command.Example" />
+    </details>
+}
+<h2 id="cd-upgrade">Compatibility and upgrades</h2>
+<dl class="cd-list">
+    <dt>Runtime</dt><dd>.NET 11 · SDK 11.0.101 tested</dd>
+    <dt>Kit</dt><dd>Match the templates, Craft.Cli and Craft packages to the kit VERSION file.</dd>
+    <dt>Inventory storage</dt><dd>V2 documents with a V3 history migration. Activity begins at upgrade.</dd>
+    <dt>Related HTTP API</dt><dd>Use a table and iterate items while more is true. The old unbounded GET was removed.</dd>
+</dl>
+<Snippet Language="HTTP" Text="GET /api/modules/inventory/?table=Product&amp;page=1&amp;size=20" />
+<p>Stop writers, back up SQLite and keep the old binaries. Run from the original starter root with the matching tool.
+    Substitute the original --schema for custom modules. Review each change before running the next line.</p>
+<Snippet Language="Terminal" Text="@Upgrade" />
+<p>Publish the UI and run its migration command against a restored copy first. From the publish directory use
+    <code>dotnet MyDesk.dll --migrate</code> (Aspire uses <code>UI.dll</code>). Confirm record counts, links and balances. For rollback, restore matching binaries and data together. Business schema changes may need a separate data migration.</p>
+<a href="https://github.com/sandeepksharma15/Craft_V_11/tree/master/Tools/Craft.Cli">Full CLI and HTTP reference →</a>
+
+@code {
+    private sealed record Command(string Name, string Note, string Example);
+
+    private static readonly Command[] Options =
+    [
+        new("--help", "Print the installed tool's syntax.", "craft --help"),
+        new("generate module", "Create a typed CRUD module and commit its manifest.", "craft generate module Product"),
+        new("--project", "Point at the application or Aspire solution root.", "craft generate module Product --project MyDesk"),
+        new("--entity", "Read an annotated C# model inside the starter or Aspire Domain project.", "craft generate module Asset --entity Domain/Asset.cs"),
+        new("--inventory", "Generate related records, warehouse access and stock checks.", "craft generate module Inventory --inventory"),
+        new("--schema", "Use a custom collection description copied from Tools/Inventory.json.", "craft generate module Purchasing --schema purchasing.json"),
+        new("--templates", "Use a trusted local directory of source overrides.", "craft generate module Product --templates ./overrides --dry-run"),
+        new("--regenerate", "Update clean generated files. Keep extensions in separate files.", "craft generate module Product --regenerate --dry-run"),
+        new("--dry-run", "Validate generation and list destinations without writing.", "craft generate module Product --dry-run")
+    ];
+
+    private const string Upgrade = """
+        craft generate module Inventory --inventory --regenerate --dry-run
+        craft generate module Inventory --inventory --regenerate
+        dotnet build
+        """;
+
+    private string _query = "";
+    private int _limit = 20;
+    private IEnumerable<ComponentIndex.Control> Controls => ComponentIndex.All.Where(item => item.Matches(_query.Trim()))
+        .OrderByDescending(item => item.Name.Equals(_query.Trim(), StringComparison.OrdinalIgnoreCase));
+    private IEnumerable<Command> Commands => Options.Where(item => Matches(item, _query.Trim()));
+
+    private static bool Matches(Command item, string term)
+        => $"{item.Name} {item.Note} {item.Example}".Contains(term, StringComparison.OrdinalIgnoreCase);
+
+    internal static bool HasMatch(string term) => Options.Any(item => Matches(item, term))
+        || ComponentIndex.All.Any(item => item.Matches(term));
+
+    protected override void OnInitialized()
+    {
+        _query = Microsoft.AspNetCore.WebUtilities.QueryHelpers.ParseQuery(new Uri(Location.Uri).Query).GetValueOrDefault("q").ToString();
+    }
+
+    private void Clear()
+    {
+        _query = "";
+        _limit = 20;
+    }
+}

@@ -1,0 +1,169 @@
+@using System.Globalization
+@using System.Text.RegularExpressions
+@inject IJSRuntime JavaScript
+
+<div class="cd-row">
+    @foreach ((string name, string color) in Presets)
+    {
+        <button class="craft-button craft-button--secondary" @onclick="() => _primary = color">
+            <span class="cd-dot" style="background:@color"></span> @name
+        </button>
+    }
+    <CraftSwitch Label="Dark preview" @bind-Value="_dark" />
+</div>
+<div class="cd-fields">
+    <label>Primary · @Primary <input type="color" @bind="_primary" @bind:event="oninput" /></label>
+    <label>Button text · @Foreground <input type="color" @bind="_foreground" @bind:event="oninput" /></label>
+    <label>Typeface
+        <select class="craft-input" @bind="_font">
+            @foreach (string font in Fonts)
+            {
+                <option>@font</option>
+            }
+        </select>
+    </label>
+    <label>Corner radius · @(_radius)px <input type="range" min="0" max="24" @bind="_radius" @bind:event="oninput" /></label>
+    <label>Spacing unit · @(_space)px <input type="range" min="2" max="8" @bind="_space" @bind:event="oninput" /></label>
+    <label>Control height · @(_height)px <input type="range" min="36" max="64" @bind="_height" @bind:event="oninput" /></label>
+</div>
+<CraftScope Class="cd-preview cd-sample" Theme="@(_dark ? CraftTheme.Dark : CraftTheme.Light)" Style="@Declarations">
+    <CraftCard Title="Dispatch request">
+        <ChildContent>
+            <p>Send the equipment list to the field team.</p>
+            <CraftCluster>
+                <CraftButton OnClick="() => _sent = true">Send request</CraftButton>
+                <CraftButton Secondary OnClick="() => _sent = false">Cancel</CraftButton>
+            </CraftCluster>
+            <span role="status">@(_sent ? "Preview sent" : "")</span>
+        </ChildContent>
+    </CraftCard>
+</CraftScope>
+<p role="status">Button text contrast · @Ratio.ToString("0.00") to 1.
+    @(Ratio >= 4.5 ? "Meets the WCAG AA threshold for normal text." : "Increase contrast to at least 4.5 to 1.")</p>
+<div class="cd-row">
+    <a class="craft-button" download="craft.config.css" href="@Download">Download craft.config.css</a>
+    <CraftButton Secondary OnClick="Reset">Reset theme</CraftButton>
+</div>
+<p>Save the file in wwwroot and load it after craft.css. The dark preview tests the same overrides against dark surfaces. Set the theme with CraftScope.</p>
+<Snippet Language="CSS" Text="@Config" />
+<h2>Token browser</h2>
+<label>Filter tokens <input type="search" class="craft-input" @bind="_filter" @bind:event="oninput" placeholder="Try radius or spacing" /></label>
+@if (_tokens.Count == 0)
+{
+    <p role="status">No tokens loaded. Check that the Craft.CSS stylesheet is available.</p>
+}
+else
+{
+    <p role="status">@Matches.Count() of @_tokens.Count stylesheet defaults</p>
+    <dl class="cd-list">
+        @foreach (var pair in Matches.Take(_limit))
+        {
+            <dt><code>@pair.Key</code></dt>
+            <dd>@pair.Value</dd>
+        }
+    </dl>
+    @if (Matches.Count() > _limit)
+    {
+        <CraftButton Secondary OnClick="() => _limit += 24">Show more tokens</CraftButton>
+    }
+}
+
+@code {
+    private static readonly Dictionary<string, string> Presets = new()
+    {
+        ["Pine"] = "#135b59", ["Indigo"] = "#384698", ["Berry"] = "#902b59"
+    };
+    private static readonly string[] Fonts = ["System", "Serif", "Monospace"];
+    private string _font = Fonts[0];
+    private string _primary = Presets["Pine"];
+    private string _foreground = "#ffffff";
+    private string _filter = "";
+    private bool _dark;
+    private bool _sent;
+    private int _radius = 10;
+    private int _height = 44;
+    private int _space = 4;
+    private int _limit = 24;
+    private Dictionary<string, string> _tokens = [];
+
+    private IEnumerable<KeyValuePair<string, string>> Matches => _tokens
+        .Where(pair => (pair.Key + " " + pair.Value).Contains(_filter.Trim(), StringComparison.OrdinalIgnoreCase))
+        .OrderBy(pair => pair.Key, StringComparer.Ordinal);
+
+    private string Primary => Color(_primary, Presets["Pine"]);
+    private string Foreground => Color(_foreground, "#ffffff");
+    private string Family => _font switch
+    {
+        "Serif" => "Georgia, serif",
+        "Monospace" => "ui-monospace, monospace",
+        _ => "system-ui, sans-serif"
+    };
+
+    private string Declarations => $"""
+        --craft-color-primary: {Primary};
+        --craft-color-on-primary: {Foreground};
+        --craft-font-family: {Family};
+        --craft-space-unit: {_space}px;
+        --craft-control-height: {_height}px;
+        --craft-radius-base: {_radius}px;
+        --craft-control-radius: var(--craft-radius-base);
+        --craft-card-radius: var(--craft-radius-base);
+        """;
+
+    private string Config => "@layer craft.configuration {\n    :root {\n        "
+        + Declarations.ReplaceLineEndings("\n        ") + "\n    }\n}\n";
+
+    private string Download => "data:text/css;charset=utf-8," + Uri.EscapeDataString(Config);
+
+    private static string Color(string value, string fallback)
+        => Regex.IsMatch(value, @"\A#[0-9a-fA-F]{6}\z") ? value : fallback;
+
+    private static double Luminance(string color)
+    {
+        double Channel(int start)
+        {
+            double value = int.Parse(color.AsSpan(start, 2), NumberStyles.HexNumber, CultureInfo.InvariantCulture) / 255d;
+            return value <= .04045 ? value / 12.92 : Math.Pow((value + .055) / 1.055, 2.4);
+        }
+
+        return .2126 * Channel(1) + .7152 * Channel(3) + .0722 * Channel(5);
+    }
+
+    private double Ratio
+    {
+        get
+        {
+            double first = Luminance(Primary);
+            double second = Luminance(Foreground);
+            return (Math.Max(first, second) + .05) / (Math.Min(first, second) + .05);
+        }
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender)
+            return;
+
+        try
+        {
+            await using IJSObjectReference module = await JavaScript.InvokeAsync<IJSObjectReference>("import", "./craft-docs.js");
+            _tokens = await module.InvokeAsync<Dictionary<string, string>>("tokens");
+            StateHasChanged();
+        }
+        catch (JSException)
+        {
+            // Custom asset paths may omit the optional token catalogue.
+        }
+    }
+
+    private void Reset()
+    {
+        _primary = Presets["Pine"];
+        _foreground = "#ffffff";
+        _font = Fonts[0];
+        _radius = 10;
+        _height = 44;
+        _space = 4;
+        _dark = _sent = false;
+    }
+}

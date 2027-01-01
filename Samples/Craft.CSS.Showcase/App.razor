@@ -1,3 +1,5 @@
+@page "/docs"
+@page "/docs/{Section}"
 @page "/shell"
 @page "/layouts"
 @page "/layouts/workbench"
@@ -53,7 +55,11 @@
     </style>
 </head>
 <body>
-    @if (PathName.StartsWith("layouts/", StringComparison.Ordinal))
+    @if (PathName == "docs" || PathName.StartsWith("docs/", StringComparison.Ordinal))
+    {
+        <CraftDocs.DeveloperPortal Section="@Section" Showcase @rendermode="InteractiveServer" />
+    }
+    else if (PathName.StartsWith("layouts/", StringComparison.Ordinal))
     {
         <LayoutPreview Path="@PathName" @rendermode="InteractiveServer" />
     }
@@ -80,10 +86,12 @@
 
 
 @code {
+    private string? Section => PathName.Split('/').ElementAtOrDefault(1);
     private string PathName => new Uri(Location.Uri).AbsolutePath.Trim('/');
     private string Heading => PathName switch
     {
         "layouts" or "layouts/review" or "layouts/reader" or "layouts/workbench" => "Layout guide",
+        var path when path.StartsWith("docs", StringComparison.Ordinal) => "Developer portal",
         "shell" => "Enterprise shell",
         "starters" => "Starter layouts",
         "everyday" => "Everyday controls",

@@ -15,7 +15,7 @@ from urllib.error import HTTPError
 from urllib.parse import urlencode
 from urllib.request import build_opener, HTTPCookieProcessor
 
-from check_host import get, running
+from check_host import get, running, verify_docs
 from verify_modules import api, exercise_api, exercise_inventory, exercise_sharing
 
 
@@ -46,6 +46,7 @@ def exercise(port, root, aspire, app, settings):
         require("/Account/Login" in headers["Location"], f"Unprotected route {path}")
     get(port, "/_content/Craft.CSS/craft.css", 200)
     get(port, "/health/live", 200)
+    verify_docs(port)
     get(port, "/api/modules/product", 401)
     get(port, "/App_Data/accounts.db", 404)
 

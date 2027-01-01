@@ -1,3 +1,4 @@
+@inject Microsoft.Extensions.Hosting.IHostEnvironment Host
 @inject IOptions<ApplicationOptions> Settings
 @inherits LayoutComponentBase
 
@@ -6,6 +7,10 @@
         <NavLink href="" Match="NavLinkMatch.All">@@HOME@@</NavLink>
 @@NEWLINK@@        <NavLink href="requests">History</NavLink>
         <NavLink href="shell">Enterprise shell</NavLink>
+            @if (Host.EnvironmentName == "Development")
+            {
+                <a href="docs" data-enhance-nav="false">Developer portal</a>
+            }
     </Navigation>
     <ChildContent>
         <Craft.Blazor.Application.ApplicationBoundary>@Body</Craft.Blazor.Application.ApplicationBoundary>

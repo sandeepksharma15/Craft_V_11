@@ -46,6 +46,17 @@ def get(port, path, status):
         client.close()
 
 
+def verify_docs(port):
+    for path, title in (("", "Build with Craft"), ("/components", "Component explorer"),
+                        ("/design", "Design tokens"), ("/guides", "Application guides"),
+                        ("/infrastructure", "Infrastructure"), ("/reference", "API and CLI")):
+        _, body = get(port, "/docs" + path, 200)
+        if f"<h1>{title}</h1>" not in body:
+            raise RuntimeError(f"Missing developer page {path}, headings {re.findall(r'<h1>.*?</h1>', body)}")
+    for asset in ("css", "js"):
+        get(port, "/craft-docs." + asset, 200)
+
+
 def verify_host(app: Path, env, full):
     settings = dict(env, Application__Name="Test workspace", Application__Dark="true",
                     Application__Compact="true", DOTNET_ENVIRONMENT="Development",
@@ -57,6 +68,7 @@ def verify_host(app: Path, env, full):
                 raise RuntimeError(f"Missing configuration override {value}")
         if get(port, "/health/live", 200)[1] != "Healthy":
             raise RuntimeError("Unexpected liveness response")
+        verify_docs(port)
         get(port, "/requests", 200)
         if "View work orders" not in get(port, "/shell", 200)[1]:
             raise RuntimeError("Workspace preview missing")

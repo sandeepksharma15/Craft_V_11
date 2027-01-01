@@ -1,0 +1,101 @@
+<p>In Identity and Aspire, the UI owns the account database and generated records. The Aspire API serves a separate catalogue. Register each service in the process that owns its work.</p>
+<p>These C# fragments assume the named packages and your own application types. Combine the relevant features in one registration for each context.</p>
+@foreach (Recipe recipe in Recipes)
+{
+    <details>
+        <summary>@recipe.Title · @recipe.Package</summary>
+        <p>@recipe.Setup</p>
+        <Snippet Language="C#" Text="@recipe.Code" />
+        <p><strong>Check</strong> · @recipe.Check</p>
+        <a href="@($"https://github.com/sandeepksharma15/Craft_V_11/tree/master/Source/{recipe.Folder}/{recipe.Package}")">Read the @recipe.Package guide →</a>
+    </details>
+}
+<h2>Before you deploy</h2>
+<p>Test account recovery, migration rollback and tenant isolation against your real provider. Measure concurrent reads and writes with representative data. Protect connection strings, signing keys and mail credentials in host configuration.</p>
+<a href="https://github.com/sandeepksharma15/Craft_V_11/blob/master/docs/Readiness.md">Open the deployment checklist →</a>
+
+@code {
+    private sealed record Recipe(string Title, string Folder, string Package, string Setup, string Code, string Check);
+
+    internal static bool HasMatch(string term) => Recipes.Any(item =>
+        $"{item.Title} {item.Setup} {item.Code} {item.Package} {item.Check}".Contains(term, StringComparison.OrdinalIgnoreCase));
+
+    private static readonly Recipe[] Recipes =
+    [
+        new("Data and repositories", "Data", "Craft.Repositories",
+            "Reference Craft.Data, Craft.Repositories and the EF Core SQLite provider. Use your own CraftDbContext and entity. Apply the application migration before serving traffic.",
+            """
+            services.AddCraftDbContext<LibraryContext>(
+                options => options.UseSqlite(connection),
+                features => features.UseSoftDelete().UseConcurrency());
+            services.AddCraftRepositories<LibraryContext>(
+                repositories => repositories.AddQuery<Book>());
+            """,
+            "Save one record, edit it from two contexts and confirm that the stale write fails. The complete example is in Samples/Craft.Quickstart."),
+        new("Permissions", "Web", "Craft.Permissions.AspNetCore",
+            "Register your permission evaluator first. For a tenant-specific minimal API, enforce a permission on the endpoint and check resource ownership in the handler.",
+            """
+            services.AddCraftPermissionAuthorization();
+
+            app.MapPost("/orders/{id}/approve", ApproveOrder)
+                .RequireTenant()
+                .RequirePermission(OrderPermissions.Approve);
+            """,
+            "A user without approval permission must be denied even when calling the endpoint directly. The Identity starter uses its own capability policies in Administration."),
+        new("Tenant membership", "Security", "Craft.MultiTenant",
+            "Use this pipeline with your registered tenant directory and membership services. Resolve the claim only after authenticating the caller.",
+            """
+            builder.Services.AddCraftHttpTenancy<long>("tenant_id");
+
+            app.UseAuthentication();
+            app.UseCraftMultiTenant<long>();
+            app.UseAuthorization();
+            """,
+            "A caller with no active membership must not see another tenant's data. Use a separate scope per background operation."),
+        new("Audit records", "Security", "Craft.Auditing",
+            "Supply a trusted IAuditContext implementation and mark tracked entities with [Audit]. Apply the audit schema migration. Generated module activity is a separate feature.",
+            """
+            services.AddScoped<IAuditContext, ApplicationAuditContext>();
+            services.AddCraftAuditing();
+            services.AddCraftDbContext<AppDbContext>(
+                options => options.UseSqlite(connection),
+                features => features.UseAuditing());
+            """,
+            "Roll back a transaction and confirm that neither the record nor its audit row persists. Define retention and omit sensitive fields."),
+        new("Durable jobs", "Infrastructure", "Craft.Jobs",
+            "Add Craft.Outbox and Craft.Jobs. Migrate the outbox before enabling a worker. Implement IBackgroundJob<RefreshProductArguments> and keep the name stable across releases.",
+            """
+            services.AddCraftDbContext<AppDbContext>(
+                options => options.UseSqlite(connection),
+                features => features.UseOutbox());
+            services.AddCraftJobs<AppDbContext>(jobs => jobs
+                .Add<RefreshProductJob, RefreshProductArguments>("products.refresh.v1"));
+            services.AddCraftJobWorker<AppDbContext>();
+            """,
+            "Restart the worker after a side effect but before acknowledgement. Deduplicate at the destination with context.JobId and monitor dead letters."),
+        new("Notification channels", "Infrastructure", "Craft.Notifications",
+            "Implement an in-app delivery channel and a preference reader for the same recipient key type. Resolve recipients from the authenticated scope.",
+            """
+            services.AddCraftNotifications(channels =>
+                channels.Add<MyInAppChannel>(NotificationChannel.InApp));
+            services.AddScoped<INotificationPreferenceReader<long>, MyRecipientPreferences>();
+            """,
+            "Opt out of a category and check that delivery respects that preference. Add Craft.Notifications.Jobs for queued delivery."),
+        new("Transactional email", "Infrastructure", "Craft.Emails",
+            "Configure SMTP using trusted options. Inject IMailService as mail and use an address verified for the intended account.",
+            """
+            MailRequest message = new([recipient], "Order ready")
+            {
+                TextBody = "Your order is ready."
+            };
+            Result<Guid> result = await mail.SendAsync(message, cancellationToken: cancellationToken);
+            """,
+            "Use the starter's Development pickup folder for confirmation tests. Inspect failures and plan for duplicate delivery when retrying SMTP."),
+        new("Application caching", "Infrastructure", "Craft.Cache",
+            "Choose a distinct namespace for each environment. Use tenant or user cache adapters for private data.",
+            """
+            builder.Services.AddCraftMemoryCache("library-development");
+            """,
+            "Invalidate entries on writes. For multiple instances register a distributed provider and use AddCraftDistributedCache instead.")
+    ];
+}

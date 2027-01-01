@@ -1,0 +1,95 @@
+
+<h2>1. Start from a blank app</h2>
+<p>Run these commands at the repository root. They create a sibling project with interactive server rendering.</p>
+<Snippet Language="Terminal" Text="@Create" />
+<p>Add this inside the head of Components/App.razor, before app.css.</p>
+<Snippet Language="HTML" Text="@Styles" />
+<p>Replace Components/Pages/Home.razor with the example below. Run <code>dotnet run --project ../MyDesk</code>.
+    Press Add request and confirm the count changes. Refreshing starts a new circuit.</p>
+<Snippet Text="@Home" />
+@if (Showcase)
+{
+    <a href="layouts">Try three complete layouts and copy their source →</a>
+}
+<h2>2. Choose a starter</h2>
+<p>For a complete application, install the kit from <a href="docs">Get started</a>. Create a separate project at the kit root.</p>
+<label>Starter
+    <select class="craft-input" @bind="_starter">
+        @foreach (string kind in Starters.Keys)
+        {
+            <option>@kind</option>
+        }
+    </select>
+</label>
+<p role="status">@Starters[_starter]</p>
+<Snippet Language="Terminal" Text="@Start" />
+@if (Showcase)
+{
+    <a href="starters">Compare starter layouts →</a>
+}
+<h2>3. Add a business module</h2>
+<p>Stop the app. From the kit root, install the matching tool and generate an inventory module in the project from step 2.
+    Inspect the dry run before writing files. Keep Modules/Inventory/.craft-files in source control and place your own extensions in separate files.</p>
+<Snippet Language="Terminal" Text="@Generate" />
+<p>Restart @RunTarget. @Access Open Records → Inventory. Add a category, supplier and warehouse. Expand Related Product on the category, add a product and select the supplier.</p>
+<h2>4. Verify stock rules</h2>
+<p>Post a receipt of 10, then an issue of −3 for the same warehouse and product. The balance should be 7. Try −8 and check the field error. Activity history should contain only the successful writes.</p>
+@if (Showcase)
+{
+    <a href="shell">Practice in the temporary workspace →</a>
+}
+<h2>5. Move to shared data</h2>
+<p>Use Identity or Aspire for this step. Sign in with a second confirmed account and copy its account ID. In the owner's warehouse, open Share, grant Read and check Review access. In the other account, enter the owner's ID under Warehouse access. Verify the warehouse is visible and posting is unavailable. Revoke access and verify the next read is denied.</p>
+<p>Before deploying, review <a href="docs/infrastructure">service boundaries</a> and the <a href="docs/reference?q=migrate">migration checklist</a>.</p>
+
+@code {
+    [Parameter] public bool Showcase { get; set; }
+
+    private static readonly Dictionary<string, string> Starters = new()
+    {
+        ["Dashboard"] = "A sidebar, team metrics and a request list. Data resets on reload.",
+        ["Portal"] = "Top navigation and a searchable service catalogue. Data resets on reload.",
+        ["Focus"] = "A single intake form with fewer distractions. Data resets on reload.",
+        ["Identity"] = "Confirmed accounts, passkeys, protected workspaces and SQLite. Trust your local HTTPS certificate first.",
+        ["Aspire"] = "A UI, API, Domain, Infrastructure and ServiceDefaults coordinated by AppHost. Open the UI in the Aspire dashboard."
+    };
+
+    private string _starter = "Identity";
+    private string RunTarget => _starter == "Aspire" ? "TrailDesk/AppHost" : "TrailDesk";
+    private string Start => $"dotnet new craft-{_starter.ToLowerInvariant()} -n TrailDesk\ndotnet run --project {RunTarget}";
+    private string Access => _starter is "Identity" or "Aspire"
+        ? "Register, confirm the link in the UI project's Development App_Data/mail directory, sign in and open /workspace."
+        : "Open /shell. Data lasts for the current circuit.";
+
+    private const string Create = """
+        dotnet new blazor --empty --interactivity Server --all-interactive -o ../MyDesk
+        dotnet add ../MyDesk/MyDesk.csproj reference Source/UI/Craft.Blazor.CSS/Craft.Blazor.CSS.csproj
+        """;
+    private const string Styles = """
+        <link rel="stylesheet" href="_content/Craft.CSS/craft.css" />
+        """;
+    private const string Home = """
+        @page "/"
+        @using Craft.Blazor.CSS
+
+        <CraftScope>
+            <CraftPanel>
+                <CraftStack>
+                    <h1>Service requests</h1>
+                    <CraftKpi Label="Open requests" Value="_open" />
+                    <CraftButton OnClick="() => _open++">Add request</CraftButton>
+                </CraftStack>
+            </CraftPanel>
+        </CraftScope>
+
+        @code {
+            private int _open;
+        }
+        """;
+    private const string Generate = """
+        dotnet tool install --global Craft.Cli --source ./Tools --prerelease
+        craft generate module Inventory --project TrailDesk --inventory --dry-run
+        craft generate module Inventory --project TrailDesk --inventory
+        dotnet build TrailDesk
+        """;
+}

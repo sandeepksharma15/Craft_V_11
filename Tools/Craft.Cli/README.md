@@ -204,4 +204,11 @@ Configure retention and external archival separately if your deployment requires
 
 ## Enterprise solution
 
-In a craft-enterprise solution run `craft generate module Supplier --dry-run` and inspect the eight target paths. Run again without the flag to create the definition, contracts, application service, repository, API registration, client, module and Razor page. The command accepts the solution root or UI directory. It refuses existing modules and does not regenerate edited code. Only the standard record layout is supported. See the [solution guide](../../Templates/Enterprise/README.md) for permissions, HTTP routes and database deployment.
+In a craft-enterprise solution run `craft generate module Supplier --dry-run` and inspect the eight target paths. Run again without the flag to create the definition, contracts, application service, repository, API registration, client, module and Razor page. The command accepts the solution root or UI directory. It refuses existing modules and does not regenerate edited code. For a custom layout put a dedicated annotated model in Domain. Use the matching CLI and Enterprise starter from Milestone 28 or later.
+
+```sh
+craft generate module Invoice --entity Domain/Invoice.cs --detail Domain/InvoiceLine.cs
+craft generate module Invoice --entity Domain/Invoice.cs --detail Domain/InvoiceLine.cs --regenerate --dry-run
+```
+
+Omit --detail for a standalone model. Use one direct child collection per master. The child grid and lookup live inside the selected master. Commit the UI module's .craft-files manifest and the generated EF migration. Use separate partial classes for application rules and editor validation. Regeneration protects generated edits and rejects storage layout changes. See the [solution guide](../../Templates/Enterprise/README.md) for permissions, HTTP routes and database deployment.

@@ -87,6 +87,7 @@ with TemporaryDirectory() as temp, sync_playwright() as engine:
     main.get_by_role("combobox", name="Starter", exact=True).select_option(label="Enterprise")
     expect(main.get_by_text("dotnet new craft-enterprise", exact=False)).to_be_visible()
     expect(main.get_by_text("craft generate module Supplier", exact=False)).to_be_visible()
+    expect(main.get_by_text("--detail Domain/Purchasing/OrderLine.cs", exact=False)).to_be_visible()
     check("Application guide")
     visit("/infrastructure")
     main.locator("summary").first.click()

@@ -9,6 +9,11 @@ public sealed class RecordsDb(DbContextOptions<RecordsDb> options) : DbContext(o
 {
     public DbSet<BusinessRecord> Records => Set<BusinessRecord>();
 
+    public static bool IsForeignKeyConflict(DbUpdateException error)
+        => error.InnerException is Microsoft.Data.Sqlite.SqliteException { SqliteExtendedErrorCode: 787 }
+            or Microsoft.Data.SqlClient.SqlException { Number: 547 }
+            or Npgsql.PostgresException { SqlState: "23503" };
+
     public static void Configure(DbContextOptionsBuilder options, string provider, string connection)
     {
         switch (provider)
@@ -29,6 +34,7 @@ public sealed class RecordsDb(DbContextOptions<RecordsDb> options) : DbContext(o
 
     protected override void OnModelCreating(ModelBuilder model)
     {
+        model.ApplyConfigurationsFromAssembly(typeof(RecordsDb).Assembly);
         var row = model.Entity<BusinessRecord>();
         row.Property(x => x.Id).ValueGeneratedNever();
         row.Property(x => x.Module).HasMaxLength(48);

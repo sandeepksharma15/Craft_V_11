@@ -1,6 +1,6 @@
 using Craft.Cli;
 
-const string Usage = "craft generate module Product [--project <starter-directory>] [--entity <file.cs> | --schema <file.json> | --inventory] [--templates <dir>] [--regenerate] [--dry-run]";
+const string Usage = "craft generate module Product [--project <starter-directory>] [--entity <file.cs> [--detail <child.cs>] | --schema <file.json> | --inventory] [--templates <dir>] [--regenerate] [--dry-run]";
 if (args is ["--help"] or ["-h"])
 {
     Console.WriteLine(Usage);
@@ -15,6 +15,7 @@ try
     Schema.CheckName(name);
     string? project = null;
     string? entity = null;
+    string? detail = null;
     string? blueprint = null;
     bool regenerate = false;
     bool preview = false;
@@ -27,6 +28,9 @@ try
                 break;
             case "--entity" when entity is null && blueprint is null && index + 1 < args.Length:
                 entity = Path.GetFullPath(args[++index]);
+                break;
+            case "--detail" when detail is null && index + 1 < args.Length:
+                detail = Path.GetFullPath(args[++index]);
                 break;
             case "--inventory" when entity is null && blueprint is null:
                 blueprint = "";
@@ -72,12 +76,15 @@ try
     if (aspire && (File.Exists(Path.Combine(root, "..", "Api", "RecordApi.cs"))
         || File.Exists(Path.Combine(root, "..", "Application", "Application.csproj"))))
     {
-        if (entity is not null || blueprint is not null || regenerate || Generator.Overrides is not null)
-            throw new ArgumentException("Enterprise modules use the standard record layout. Use --project and optionally --dry-run.");
+        if (blueprint is not null || Generator.Overrides is not null || detail is not null && entity is null)
+            throw new ArgumentException("Use --entity and optionally --detail for Enterprise modules.");
 
-        Enterprise.Write(Path.GetFullPath(Path.Combine(root, "..")), name, preview);
+        Enterprise.Write(Path.GetFullPath(Path.Combine(root, "..")), name, preview, regenerate, entity, detail);
         return 0;
     }
+
+    if (detail is not null)
+        throw new ArgumentException("--detail requires the Enterprise starter.");
 
     if (entity is not null)
     {

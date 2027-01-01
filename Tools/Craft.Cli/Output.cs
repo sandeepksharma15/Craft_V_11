@@ -10,11 +10,11 @@ internal static class Output
     private static string Digest(string content)
         => Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(content.ReplaceLineEndings("\n"))));
 
-    private static string Inventory(Dictionary<string, string> files)
+    internal static string Inventory(Dictionary<string, string> files)
         => string.Concat(files.OrderBy(pair => pair.Key, StringComparer.Ordinal)
             .Select(pair => $"{Digest(pair.Value)} {pair.Key}\n"));
 
-    private static string Read(string directory, string file)
+    internal static string Read(string directory, string file)
     {
         var info = new FileInfo(Path.Combine(directory, file));
         if (!info.Exists || info.LinkTarget is not null)

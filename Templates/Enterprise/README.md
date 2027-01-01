@@ -41,7 +41,36 @@ dotnet run --project AppHost
 
 Open /workspace?view=supplier. The CLI creates eight files under Modules/Supplier across six projects. The API discovers endpoint classes and the UI discovers StarterModule classes. Review the new permissions in UI/Administration/AccessPolicy.cs before deployment. Members and administrators can manage their own records. Auditors can only read their own records.
 
-The Enterprise generator supports the standard Name, Category, UnitPrice and Active fields. All modules use the same Records table with a server-selected module key. Keep keys stable. Changing one hides existing rows. For different business fields, define a domain model, DTO, repository, migration and UI editor explicitly. Use the Identity or Aspire starters for --entity, --inventory, --schema, --templates or --regenerate.
+Without an entity file the CLI uses Name, Category, UnitPrice and Active with the shared Records table. The UI module directory also holds .craft-files, a manifest of generated files across the solution. Commit this file. Use Identity or Aspire for --inventory, --schema or --templates.
+
+## Purchase orders and lines
+
+Open **Workspace → PurchaseOrder**, save a reference and vendor, then search for the reference using the lookup. Open the order and add an OrderLine. Try quantity 2 and price 30000. The line total exceeds the 50,000 limit. Change the price to 25 and save. Reload and search again. Delete lines before deleting the order. Each save commits independently.
+
+The starter includes both input models in Domain/Purchasing. The CLI generates this module when building the template. Use the following command from the solution directory to preview a refresh.
+
+```sh
+craft generate module PurchaseOrder --entity Domain/Purchasing/PurchaseOrder.cs --detail Domain/Purchasing/OrderLine.cs --regenerate --dry-run
+```
+
+For a new module, copy the two models into Domain, change their class names and filenames to Invoice and InvoiceLine, then run
+
+```sh
+craft generate module Invoice --entity Domain/Invoice.cs --detail Domain/InvoiceLine.cs --dry-run
+craft generate module Invoice --entity Domain/Invoice.cs --detail Domain/InvoiceLine.cs
+dotnet build
+dotnet run --project AppHost
+```
+
+Omit --detail for a single entity. Use one public class per file, public get/set long Id and Revision, and Display(AutoGenerateField = true) on every business property. Include at least one string. Strings require Required and StringLength. Supported types are string, bool, int, long, decimal, DateOnly and DateTime. Scope, Account and ParentId are reserved. Each model belongs to one module. Use separate model classes for other modules.
+
+The generated API uses /api/modules/purchaseorder and /api/modules/purchaseorder/{parentId}/details. Both routes require purchaseorder.read or purchaseorder.write according to the action. The server takes the parent from the route. The foreign key includes the account and tenant scope. An order with lines returns 409 on deletion. Queries accept search and one sortable property. Decimal values round-trip as text for portability and have no database ordering. DateTime values use a text conversion. Prefer DateOnly for calendar dates.
+
+### Customize and regenerate
+
+- Put shared form and API validation in a separate partial draft class. See Contracts/Purchasing/OrderLineRules.cs. Implement the generated CheckRules partial method in a separate application service file for a server-only veto.
+- Run the original command with --regenerate --dry-run, then remove --dry-run to refresh clean files. You can change display labels and validation rules. An edited generated file, a missing manifest, a changed field layout or a changed migration stops regeneration. Keep custom code in separate files.
+- Each typed module creates its own migration in Infrastructure. Review the migration before applying it. Table changes, renames and data transfers require a new reviewed migration. Never rewrite a deployed migration. Test upgrades on a restored copy before deployment.
 
 ## HTTP contract
 

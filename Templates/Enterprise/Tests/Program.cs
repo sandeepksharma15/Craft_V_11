@@ -1,6 +1,7 @@
 using Application;
 using Contracts;
 using CraftModules.Asset;
+using CraftModules.PurchaseOrder;
 using Infrastructure;
 using Domain;
 using Microsoft.EntityFrameworkCore;
@@ -64,3 +65,21 @@ Check((await service.SaveAsync(owner, row.Id, 1, null, default)).Status == Outco
 Check((await service.SaveAsync(owner, row.Id, 2, null, default)).Status == Outcome.Saved);
 Check((await service.ListAsync(owner, new(), default)).Total == 0);
 Console.WriteLine($"{provider} records verified.");
+
+var orders = new PurchaseOrderService(new PurchaseOrderRepository(db));
+var lines = new OrderLineService(new OrderLineRepository(db));
+var order = new PurchaseOrderDraft { Reference = "PO-202", Vendor = "Workshop" };
+PurchaseOrderDto saved = (await orders.SaveAsync(owner, 0, 0, order, default)).Item!;
+Owner parent = owner with { ParentId = saved.Id };
+var line = new OrderLineDraft { Item = "Clamp", Quantity = 2, Price = 30000m };
+Check((await lines.SaveAsync(parent, 0, 0, line, default)).Status == Outcome.Invalid);
+line.Price = 12.50m;
+Check((await lines.SaveAsync(parent with { Account = "other" }, 0, 0, line, default)).Status == Outcome.Missing);
+OrderLineDto item = (await lines.SaveAsync(parent, 0, 0, line, default)).Item!;
+db.ChangeTracker.Clear();
+Check((await lines.ListAsync(parent, new(Search: "clamp"), default)).Items.Single() == item);
+Check((await lines.ListAsync(parent with { Scope = "tenant:east" }, new(), default)).Total == 0);
+Check((await orders.SaveAsync(owner, saved.Id, 1, null, default)).Status == Outcome.Conflict);
+Check((await lines.SaveAsync(parent, item.Id, 1, null, default)).Status == Outcome.Saved);
+Check((await orders.SaveAsync(owner, saved.Id, 1, null, default)).Status == Outcome.Saved);
+Console.WriteLine($"{provider} purchasing verified.");

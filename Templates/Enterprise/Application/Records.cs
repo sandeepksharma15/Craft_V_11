@@ -4,7 +4,7 @@ using Domain;
 
 namespace Application;
 
-public sealed record Owner(string Scope, string Account);
+public sealed record Owner(string Scope, string Account, long? ParentId = null);
 
 public interface IRecordRepository
 {
@@ -15,10 +15,12 @@ public interface IRecordRepository
 
 public enum Outcome { Saved, Invalid, Missing, Conflict }
 
-public abstract class RecordService<TDto, TDraft>(string module, IRecordRepository repository)
-    where TDraft : class, IRecordDraft
+public abstract class ModuleService<TDto, TDraft> where TDraft : class
 {
-    protected abstract TDto Project(BusinessRecord row);
+    public abstract bool Supports(RecordQuery query);
+    public abstract Task<RecordPage<TDto>> ListAsync(Owner owner, RecordQuery query, CancellationToken token);
+    public abstract Task<(Outcome Status, TDto? Item)> SaveAsync(Owner owner, long id, long revision,
+        TDraft? draft, CancellationToken token);
 
     public static Dictionary<string, string[]> Validate(TDraft draft)
     {
@@ -29,14 +31,23 @@ public abstract class RecordService<TDto, TDraft>(string module, IRecordReposito
             .GroupBy(item => item.field)
             .ToDictionary(group => group.Key, group => group.Select(item => item.message).ToArray());
     }
+}
 
-    public async Task<RecordPage<TDto>> ListAsync(Owner owner, RecordQuery query, CancellationToken token)
+public abstract class RecordService<TDto, TDraft>(string module, IRecordRepository repository)
+    : ModuleService<TDto, TDraft>
+    where TDraft : class, IRecordDraft
+{
+    protected abstract TDto Project(BusinessRecord row);
+
+    public override bool Supports(RecordQuery query) => query.Sort is null or "Name" or "Category" or "Active";
+
+    public override async Task<RecordPage<TDto>> ListAsync(Owner owner, RecordQuery query, CancellationToken token)
     {
         RecordPage<BusinessRecord> page = await repository.ListAsync(owner, query, token);
         return new(page.Items.Select(Project).ToArray(), page.Total);
     }
 
-    public async Task<(Outcome Status, TDto? Item)> SaveAsync(Owner owner, long id, long revision,
+    public override async Task<(Outcome Status, TDto? Item)> SaveAsync(Owner owner, long id, long revision,
         TDraft? draft, CancellationToken token)
     {
         if (id < 0 || revision < 0 || (id == 0) != (revision == 0) || (draft is null && id == 0))

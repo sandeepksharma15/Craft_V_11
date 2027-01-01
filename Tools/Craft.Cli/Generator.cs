@@ -32,7 +32,7 @@ internal sealed class Generator(Schema schema, bool accounts)
         ["Map"] = accounts ? $"\n\n    public override void Map(WebApplication app) => {name}Api.Map(app);" : ""
     };
 
-    internal Dictionary<string, string> Generate(bool enterprise = false)
+    internal Dictionary<string, string> Tokens()
     {
         string name = schema.Name;
         Field[] fields = schema.Fields;
@@ -69,6 +69,13 @@ internal sealed class Generator(Schema schema, bool accounts)
         foreach ((string key, string value) in Common(name, accounts))
             values[key] = value;
 
+        return values;
+    }
+
+    internal Dictionary<string, string> Generate(bool enterprise = false)
+    {
+        string name = schema.Name;
+        Dictionary<string, string> values = Tokens();
         string Render(string file) => Generator.Render(file, values);
         if (enterprise)
         {

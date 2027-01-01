@@ -60,3 +60,6 @@ RecordApi.Map(app);""")
 var ui =""")
     cli = HERE.parent / "Tools/Craft.Cli/bin/Release/net11.0/Craft.Cli.dll"
     subprocess.run(["dotnet", str(cli), "generate", "module", "Asset", "--project", str(root)], check=True)
+    subprocess.run(["dotnet", str(cli), "generate", "module", "PurchaseOrder",
+                    "--entity", "Domain/Purchasing/PurchaseOrder.cs",
+                    "--detail", "Domain/Purchasing/OrderLine.cs"], cwd=root, check=True)

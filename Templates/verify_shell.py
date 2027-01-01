@@ -244,6 +244,14 @@ def verify_shell(origin, email, password, database, account):
         click("Confirm deletion")
         saved.wait_for()
         expect(temporary).to_have_count(0)
+        click("Work order report")
+        preview = page.get_by_role("region", name="Report preview")
+        expect(preview).to_contain_text("Check exit lights")
+        with page.expect_download() as report:
+            click("Download print layout")
+        contents = report.value.path().read_text()
+        assert "Check exit lights" in contents and "Temporary inspection" not in contents
+        click("Back to work orders")
 
         def add_messages(numbers):
             with sqlite3.connect(database) as db:

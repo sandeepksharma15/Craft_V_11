@@ -1,0 +1,140 @@
+@namespace CraftWorkspace
+@using Craft.Blazor.Application
+@using Craft.Blazor.CSS
+@using Craft.Reporting
+@using Microsoft.JSInterop
+@inject ApplicationText Text
+@inject IJSRuntime JS
+@implements IDisposable
+
+<CraftPanel>
+    <CraftStack>
+        <h2>Work order report</h2>
+        <p>Each preview and download reads your latest work orders. Choose a status to narrow the report.</p>
+        <CraftCluster>
+            <label>
+                Report status
+                <select class="craft-input" @bind="_status" @bind:after="PreviewAsync" disabled="@_busy">
+                    <option value="all">All orders</option>
+                    <option value="open">Open</option>
+                    <option value="complete">Complete</option>
+                </select>
+            </label>
+            <CraftSwitch Label="Group by team" @bind-Value="_group" @bind-Value:after="PreviewAsync" Disabled="_busy" />
+            <CraftButton Secondary OnClick="Close">Back to work orders</CraftButton>
+        </CraftCluster>
+        @if (_error is not null)
+        {
+            <p role="alert">@_error</p>
+        }
+        @if (_document is ReportDocument report)
+        {
+            <CraftCluster>
+                <CraftButton Disabled="_busy" OnClick="() => RunAsync(ReportFormat.Pdf)">Download PDF</CraftButton>
+                <CraftButton Disabled="_busy" OnClick="() => RunAsync(ReportFormat.Excel)">Download Excel</CraftButton>
+                <CraftButton Disabled="_busy" OnClick="() => RunAsync(ReportFormat.Html)">Download print layout</CraftButton>
+            </CraftCluster>
+            <div style="overflow:auto" tabindex="0" role="region" aria-label="Report preview">
+                <table class="craft-table" style="width:100%">
+                    <caption>@report.Title · @report.RecordCount records</caption>
+                    <thead><tr>
+                        @foreach (string label in report.Headers)
+                        {
+                            <th scope="col">@label</th>
+                        }
+                    </tr></thead>
+                    <tbody>
+                        @foreach (ReportRow row in report.Rows)
+                        {
+                            <tr>
+                                @if (row.Kind == ReportRowKind.Detail)
+                                {
+                                    @foreach (ReportCell cell in row.Cells)
+                                    {
+                                        <td>@cell.Text</td>
+                                    }
+                                }
+                                else
+                                {
+                                    <th colspan="@report.Headers.Count" style="text-align:start">@string.Join("  ", row.Cells.Select(cell => cell.Text))</th>
+                                }
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </CraftStack>
+</CraftPanel>
+
+@code {
+    private const int Limit = 500;
+    private readonly CancellationTokenSource _lifetime = new();
+    private ReportDocument? _document;
+    private string _status = "all";
+    private bool _group = true;
+    private bool _busy;
+    private string? _error;
+
+    [Parameter, EditorRequired] public IOrderStore Orders { get; set; } = default!;
+    [Parameter, EditorRequired] public EventCallback Close { get; set; }
+
+    protected override Task OnInitializedAsync() => PreviewAsync();
+
+    private Task PreviewAsync() => RunAsync(null);
+
+    private async Task RunAsync(ReportFormat? format)
+    {
+        if (_busy)
+            return;
+
+        _busy = true;
+        _error = null;
+        _document = null;
+        CancellationToken token = _lifetime.Token;
+        try
+        {
+            bool? completed = _status switch { "open" => false, "complete" => true, _ => null };
+            WorkOrder[] rows = await Orders.ReportAsync(completed, Limit + 1, token);
+            if (rows.Length > Limit)
+            {
+                _error = "More than 500 records match. Choose a narrower status.";
+                return;
+            }
+
+            var definition = new ReportDefinition<WorkOrder>($"Work orders ({_status})",
+                [new("Number", item => item.Number), new("Subject", item => item.Subject),
+                 new("Team", item => item.Team), new("Status", item => item.Completed ? "Complete" : "Open")],
+                [new("Orders", ReportAggregate.Count), new("Completed", ReportAggregate.Sum, item => item.Completed ? 1 : 0)]);
+            _document = definition.Run(rows, groupBy: _group ? item => item.Team : null,
+                culture: Text.Culture, maxRecords: Limit, cancellationToken: token);
+            if (format is not ReportFormat target)
+                return;
+
+            ReportFile file = new ReportWriter().Write(_document, target, token);
+            using var stream = new DotNetStreamReference(new MemoryStream(file.Content, writable: false));
+            await using IJSObjectReference module = await JS.InvokeAsync<IJSObjectReference>(
+                "import", token, "./_content/Craft.Blazor.CSS/grid.js");
+            await module.InvokeVoidAsync("download", token, $"work-orders.{file.Extension}", file.ContentType, stream);
+        }
+        catch (OperationCanceledException) when (token.IsCancellationRequested) { }
+        catch (UnauthorizedAccessException)
+        {
+            _error = "Access has changed. Refresh the workspace.";
+        }
+        catch (Exception)
+        {
+            _error = "The report could not be prepared. Refresh or try the print layout.";
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    public void Dispose()
+    {
+        _lifetime.Cancel();
+        _lifetime.Dispose();
+    }
+}

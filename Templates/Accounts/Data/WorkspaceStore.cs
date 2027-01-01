@@ -102,6 +102,16 @@ internal sealed class WorkspaceStore : IOrderStore, IPagedInboxStore, IDisposabl
         return Owned(services.GetRequiredService<ApplicationDbContext>(), user.FindFirstValue(ClaimTypes.NameIdentifier)!);
     }
 
+    public async Task<WorkOrder[]> ReportAsync(bool? completed, int limit, CancellationToken token)
+    {
+        await using AsyncServiceScope scope = _scopes.CreateAsyncScope();
+        IQueryable<WorkOrder> orders = await AuthorizedOrdersAsync(scope.ServiceProvider, token);
+        if (completed.HasValue)
+            orders = orders.Where(order => order.Completed == completed.Value);
+
+        return await orders.OrderByDescending(order => order.Number).Take(limit).ToArrayAsync(token);
+    }
+
     public async Task<WorkOrder?> FindAsync(long number, CancellationToken token)
     {
         await using AsyncServiceScope scope = _scopes.CreateAsyncScope();

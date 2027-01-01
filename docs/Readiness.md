@@ -1,4 +1,8 @@
-# Craft readiness after Phase D
+# Craft readiness after Phase E
+
+## Reporting
+
+Verify report permissions again on download. Exercise the record limit and test PDF glyphs for your data. Use the HTML print layout for complex scripts. For scheduled delivery test revocation, tenant isolation, worker retries and attachment limits with a capture provider before enabling mail. See [delivery guidance](../Source/Infrastructure/Craft.Reporting.Jobs/README.md).
 
 ## Feature rollouts
 

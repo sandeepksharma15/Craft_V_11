@@ -12,6 +12,7 @@
     <PackageReference Include="Craft.Blazor.CSS" Version="[@@VERSION@@]" />
     <PackageReference Include="Craft.Blazor.Application" Version="[@@VERSION@@]" />
     <PackageReference Include="Craft.FeatureManagement" Version="[@@VERSION@@]" />
+    <PackageReference Include="Craft.Reporting" Version="[@@VERSION@@]" />
     <PackageReference Include="Craft.IdentityEF" Version="[@@VERSION@@]" />
     <PackageReference Include="Craft.Permissions" Version="[@@VERSION@@]" />
     <PackageReference Include="Craft.Emails" Version="[@@VERSION@@]" />

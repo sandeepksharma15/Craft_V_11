@@ -67,6 +67,7 @@
         new("generate module", "Create a typed CRUD module and commit its manifest.", "craft generate module Product"),
         new("--project", "Point at the application or Aspire solution root.", "craft generate module Product --project MyDesk"),
         new("--entity", "Read an annotated C# model inside the starter or Aspire Domain project.", "craft generate module Asset --entity Domain/Asset.cs"),
+        new("--detail", "Generate a child grid under an Enterprise master. The relationship uses the current account and tenant.", "craft generate module Invoice --entity Domain/Invoice.cs --detail Domain/InvoiceLine.cs"),
         new("--inventory", "Generate related records, warehouse access and stock checks.", "craft generate module Inventory --inventory"),
         new("--schema", "Use a custom collection description copied from Tools/Inventory.json.", "craft generate module Purchasing --schema purchasing.json"),
         new("--templates", "Use a trusted local directory of source overrides.", "craft generate module Product --templates ./overrides --dry-run"),

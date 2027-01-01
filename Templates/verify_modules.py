@@ -76,7 +76,46 @@ def install(kit, version, home, env):
             invoke("Asset", ok=False)
             invoke("Supplier")
             invoke("SUPPLIER", ok=False)
-            assert len(list(project.glob("*/Modules/Supplier/*"))) == 8
+            assert len(list(project.glob("*/Modules/Supplier/*"))) == 9
+            invoke("Supplier", "--regenerate")
+            purchasing = project / "Domain/Purchasing"
+            options = ["--entity", str(purchasing / "PurchaseOrder.cs"),
+                       "--detail", str(purchasing / "OrderLine.cs"), "--regenerate"]
+            invoke("PurchaseOrder", *options, "--dry-run")
+            extension = project / "Contracts/Purchasing/OrderLineRules.cs"
+            original = extension.read_bytes()
+            invoke("PurchaseOrder", *options)
+            assert extension.read_bytes() == original
+
+            def snapshot():
+                return {path: path.read_bytes() for path in project.glob("*/Modules/PurchaseOrder/*")}
+
+            edited = project / "Infrastructure/Modules/PurchaseOrder/OrderLineRepository.cs"
+            content = edited.read_bytes()
+            edited.write_bytes(content + b"// local changes")
+            expected = snapshot()
+            invoke("PurchaseOrder", *options, ok=False)
+            assert snapshot() == expected
+            edited.write_bytes(content)
+            model = purchasing / "OrderLine.cs"
+            source = model.read_text()
+            model.write_text(source.replace("int Quantity", "long Quantity"))
+            expected = snapshot()
+            invoke("PurchaseOrder", *options, ok=False)
+            assert snapshot() == expected
+            model.write_text(source.replace("10000)", "9999)"))
+            invoke("PurchaseOrder", *options)
+            assert "9999)" in (project / "Contracts/Modules/PurchaseOrder/OrderLineContracts.cs").read_text()
+            model.write_text(source)
+            invoke("PurchaseOrder", *options)
+            assert snapshot() == expected
+
+            part = project / "Domain/Part.cs"
+            part.write_text((purchasing / "PurchaseOrder.cs").read_text().replace("PurchaseOrder", "Part"))
+            assert "already mapped" in invoke("Part", "--entity", str(part), "--detail",
+                                              str(purchasing / "OrderLine.cs"), ok=False)
+            invoke("Part", "--entity", str(part))
+            invoke("Part", "--entity", str(part), "--regenerate")
             return
 
         inventory = ui / "Modules/Inventory"

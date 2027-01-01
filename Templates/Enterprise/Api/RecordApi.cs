@@ -52,38 +52,39 @@ internal static class RecordApi
             module.Map(app);
     }
 
-    private static Owner Current(ClaimsPrincipal user)
-        => new(user.FindFirstValue("scope")!, user.FindFirstValue("sub")!);
+    private static Owner Current(HttpContext context)
+        => new(context.User.FindFirstValue("scope")!, context.User.FindFirstValue("sub")!,
+            context.Request.RouteValues["parentId"] is string id ? long.Parse(id) : null);
 
-    public static void MapRecords<TService, TDto, TDraft>(this WebApplication app, string module)
-        where TService : RecordService<TDto, TDraft> where TDraft : class, IRecordDraft
+    public static void MapRecords<TService, TDto, TDraft>(this WebApplication app, string module, bool detail = false)
+        where TService : ModuleService<TDto, TDraft> where TDraft : class
     {
         string scope = app.Configuration["Tenant"] is string tenant ? $"tenant:{tenant}" : "application";
-        RouteGroupBuilder group = app.MapGroup("/api/modules/" + module)
+        RouteGroupBuilder group = app.MapGroup("/api/modules/" + module + (detail ? "/{parentId:long:min(1)}/details" : ""))
             .RequireAuthorization(policy => policy.RequireAuthenticatedUser().RequireClaim("scope", scope)
                 .RequireAssertion(context => context.User.FindFirstValue("sub") is { Length: > 0 and <= 128 }));
 
-        group.MapGet("", async ([AsParameters] RecordQuery query, ClaimsPrincipal user,
+        group.MapGet("", async ([AsParameters] RecordQuery query, HttpContext context,
             TService service, CancellationToken token) =>
         {
             if (query.Page is < 1 or > 1000000 || query.Size is < 1 or > 100 ||
                 query.Search?.Length > 200 || query.Name?.Length > 200 || query.Category?.Length > 200 ||
-                query.Sort is not (null or "Name" or "Category" or "Active"))
+                !service.Supports(query))
                 return Results.Problem(statusCode: 400, title: "Invalid page, filter or sort.");
 
-            return Results.Ok(await service.ListAsync(Current(user), query, token));
+            return Results.Ok(await service.ListAsync(Current(context), query, token));
         }).RequireAuthorization(policy => policy.RequireClaim("permission", module + ".read"));
 
-        async Task<IResult> Save(ClaimsPrincipal user, TService service, long id, long revision,
+        async Task<IResult> Save(HttpContext context, TService service, long id, long revision,
             TDraft? draft, CancellationToken token)
         {
-            (Outcome status, TDto? item) = await service.SaveAsync(Current(user), id, revision, draft, token);
+            (Outcome status, TDto? item) = await service.SaveAsync(Current(context), id, revision, draft, token);
             return status switch
             {
-                Outcome.Invalid when draft is not null && RecordService<TDto, TDraft>.Validate(draft) is { Count: > 0 } errors
+                Outcome.Invalid when draft is not null && ModuleService<TDto, TDraft>.Validate(draft) is { Count: > 0 } errors
                     => Results.ValidationProblem(errors),
                 Outcome.Invalid => Results.Problem(statusCode: 400, title: "Check record fields and revision."),
-                Outcome.Conflict => Results.Problem(statusCode: 409, title: "Refresh the stale revision."),
+                Outcome.Conflict => Results.Problem(statusCode: 409, title: "Refresh the revision and check for dependent records."),
                 Outcome.Missing => Results.Problem(statusCode: 404, title: "Record unavailable."),
                 _ => draft is null ? Results.NoContent() : Results.Ok(item)
             };
@@ -91,11 +92,11 @@ internal static class RecordApi
 
         RouteGroupBuilder writes = group.MapGroup("")
             .RequireAuthorization(policy => policy.RequireClaim("permission", module + ".write"));
-        writes.MapPost("", (ClaimsPrincipal user, TService service, TDraft draft, CancellationToken token)
-            => Save(user, service, 0, 0, draft, token));
-        writes.MapPut("/{id:long:min(1)}", (ClaimsPrincipal user, TService service, long id, long revision,
-            TDraft draft, CancellationToken token) => Save(user, service, id, revision, draft, token));
-        writes.MapDelete("/{id:long:min(1)}", (ClaimsPrincipal user, TService service, long id, long revision,
-            CancellationToken token) => Save(user, service, id, revision, null, token));
+        writes.MapPost("", (HttpContext context, TService service, TDraft draft, CancellationToken token)
+            => Save(context, service, 0, 0, draft, token));
+        writes.MapPut("/{id:long:min(1)}", (HttpContext context, TService service, long id, long revision,
+            TDraft draft, CancellationToken token) => Save(context, service, id, revision, draft, token));
+        writes.MapDelete("/{id:long:min(1)}", (HttpContext context, TService service, long id, long revision,
+            CancellationToken token) => Save(context, service, id, revision, null, token));
     }
 }

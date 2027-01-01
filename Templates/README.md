@@ -63,7 +63,7 @@ For the first example, run `dotnet run --project TrailDesk`. Open the localhost 
 
 Run `dotnet run --project TrailOffice/AppHost` and open the UI from Aspire. Register, confirm the development email and try Workspace → Asset. The nine projects separate UI accounts from API business records. The generated README covers migrations, permissions, SQL Server, PostgreSQL and local SQLite. Run `dotnet run --project TrailOffice/Tests` for the database checks.
 
-With the matching tool installed, run `craft generate module Supplier --project TrailOffice --dry-run`. Remove `--dry-run` to create a standard module across six projects. Enterprise supports only this standard layout. The custom schema, inventory and regeneration examples below apply to the other starters.
+With the matching tool installed, run `craft generate module Supplier --project TrailOffice --dry-run`. Remove `--dry-run` to create a standard module across six projects. Enterprise also includes PurchaseOrder with a child grid, database migration and line validation. See the generated README for --entity, --detail and protected regeneration. The JSON schema and inventory examples below apply to the other starters.
 
 ## Generate a CRUD module
 

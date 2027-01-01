@@ -5,7 +5,7 @@ using System.Text.RegularExpressions;
 
 namespace Craft.Cli;
 
-internal sealed record Field(string Name, string Type, string Validation)
+internal sealed record Field(string Name, string Type, string Validation, int? Length = null)
 {
     public bool Text => Type == "string";
     public string SqlType => Type is "string" or "decimal" or "DateOnly" or "DateTime" ? "TEXT" : "INTEGER";
@@ -20,7 +20,7 @@ internal sealed record Schema(string Name, string Namespace, Field[] Fields)
             throw new ArgumentException($"Invalid name '{name}'. Use a PascalCase identifier of at most 48 characters.");
     }
 
-    public static Schema Parse(string name, string source)
+    public static Schema Parse(string name, string source, bool persistence = false)
     {
         CheckName(name);
         CompilationUnitSyntax root = SyntaxFactory.ParseCompilationUnit(source);
@@ -32,6 +32,9 @@ internal sealed record Schema(string Name, string Namespace, Field[] Fields)
             || entity.Modifiers.Any(SyntaxKind.AbstractKeyword) || entity.BaseList is not null
             || entity.Members.Any(member => member is not PropertyDeclarationSyntax))
             throw new ArgumentException($"Expected one namespaced public {name} class containing auto-properties.");
+
+        if (persistence && (entity.AttributeLists.Count != 0 || entity.Modifiers.Any(SyntaxKind.PartialKeyword)))
+            throw new ArgumentException("Use a single persistent entity without class-level mapping attributes.");
 
         var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         List<Field> fields = [];
@@ -45,9 +48,13 @@ internal sealed record Schema(string Name, string Namespace, Field[] Fields)
                 || property.AccessorList.Accessors.Any(a => a.Modifiers.Count > 0 || a.Body is not null || a.ExpressionBody is not null))
                 throw new ArgumentException($"Expected a unique public get/set property for {key}.");
 
+            if (persistence && (key.ToLowerInvariant() is "scope" or "account" or "parentid"
+                || key is not ("Id" or "Revision") && key.ToLowerInvariant() is "id" or "revision"))
+                throw new ArgumentException($"Reserved persistence property {key}.");
+
             if (key is "Id" or "Revision")
             {
-                if (type != "long")
+                if (type != "long" || persistence && property.AttributeLists.Count != 0)
                     throw new ArgumentException($"{key} must be long.");
 
                 continue;
@@ -56,7 +63,12 @@ internal sealed record Schema(string Name, string Namespace, Field[] Fields)
             AttributeSyntax[] attributes = property.AttributeLists.SelectMany(list => list.Attributes).ToArray();
             if (!attributes.Any(a => a.Name.ToString() == "Display" && a.ArgumentList?.Arguments.Any(arg =>
                 arg.NameEquals?.Name.Identifier.Text == "AutoGenerateField" && arg.Expression.IsKind(SyntaxKind.TrueLiteralExpression)) == true))
+            {
+                if (persistence)
+                    throw new ArgumentException($"Use a dedicated persistent model with Display(AutoGenerateField = true) on {key}.");
+
                 continue;
+            }
 
             if (key is "Edit" or "ToEntity" or "Valid" || key == name + "Dto" || key == name + "Draft")
                 throw new ArgumentException($"Field {key} conflicts with a generated member.");
@@ -77,7 +89,19 @@ internal sealed record Schema(string Name, string Namespace, Field[] Fields)
                 || !attributes.Any(a => a.Name.ToString() == "StringLength")))
                 throw new ArgumentException($"Specify Required and StringLength on {key}.");
 
-            fields.Add(new Field(key, type, string.Join(", ", attributes.Select(a => a.WithoutTrivia().ToString()))));
+            int? length = null;
+            if (persistence && type == "string")
+            {
+                AttributeSyntax limit = attributes.First(a => a.Name.ToString() == "StringLength");
+                if (limit.ArgumentList?.Arguments.FirstOrDefault()?.Expression is not LiteralExpressionSyntax literal
+                    || literal.Token.Value is not int size || size < 1)
+                    throw new ArgumentException($"Specify a positive integer length for {key}.");
+
+                length = size;
+            }
+
+            string validation = string.Join(", ", attributes.Select(a => a.WithoutTrivia().ToString()));
+            fields.Add(new Field(key, type, validation, length));
         }
 
         if (!entity.Members.OfType<PropertyDeclarationSyntax>().Any(p => p.Identifier.Text == "Id")

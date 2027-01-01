@@ -56,6 +56,27 @@ def exercise_api(port, private, key):
         request("PUT", 200, "asset.write", dict(draft, name="Saw"), path)
         request("DELETE", 409, "asset.write", suffix=path)
         request("DELETE", 204, "asset.write", suffix=path[:-1] + "2")
+        order = dict(reference="PO-100", vendor="Workshop")
+        master = request("POST", 200, "purchaseorder.write", order, module="purchaseorder")
+        path = f"/{master['id']}/details"
+        line = dict(item="Wrench", quantity=2, price=12.5)
+
+        def lines(method, status, permission="purchaseorder.write", data=None, suffix="", user="one"):
+            return request(method, status, permission, data, path + suffix, user=user, module="purchaseorder")
+
+        lines("POST", 403, "purchaseorder.read", line)
+        lines("POST", 404, data=line, user="two")
+        assert "Quantity" in lines("POST", 400, data=dict(line, quantity=5000))["errors"]
+        saved = lines("POST", 200, data=line)
+        assert lines("GET", 200, "purchaseorder.read", user="two")["total"] == 0
+        assert lines("GET", 200, "purchaseorder.read", suffix="?search=wrench&sort=Quantity")["items"] == [saved]
+        item = f"/{saved['id']}?revision=1"
+        lines("PUT", 200, data=dict(line, quantity=3), suffix=item)
+        lines("DELETE", 409, suffix=item)
+        parent = f"/{master['id']}?revision=1"
+        request("DELETE", 409, "purchaseorder.write", suffix=parent, module="purchaseorder")
+        lines("DELETE", 204, suffix=item[:-1] + "2")
+        request("DELETE", 204, "purchaseorder.write", suffix=parent, module="purchaseorder")
     finally:
         key.unlink()
 
@@ -94,6 +115,35 @@ def exercise_browser(port, ui):
         page.get_by_role("button", name="View Northwind").wait_for()
         page.reload()
         page.get_by_role("button", name="View Northwind").wait_for()
+        page.goto(origin + "/workspace?view=purchaseorder")
+        page.locator(".workbench[data-ready=true]").wait_for()
+
+        def click(label):
+            page.get_by_role("button", name=label, exact=True).click()
+
+        click("New PurchaseOrder")
+        page.get_by_role("textbox", name="Reference", exact=True).fill("PO-123")
+        page.get_by_role("textbox", name="Vendor", exact=True).fill("Workshop")
+        click("Save")
+        page.get_by_role("textbox", name="Find in PurchaseOrder records").fill("PO-123")
+        page.get_by_role("list", name="Find in PurchaseOrder records").get_by_role("button").click()
+        click("New OrderLine")
+        page.get_by_role("textbox", name="Item", exact=True).fill("Milling bit")
+        page.locator("input").and_(page.get_by_label("Quantity", exact=True)).filter(visible=True).fill("2")
+        page.locator("input").and_(page.get_by_label("Price", exact=True)).filter(visible=True).fill("30000")
+        click("Save")
+        page.get_by_text("Line total cannot exceed 50,000.", exact=False).first.wait_for()
+        page.locator("input").and_(page.get_by_label("Price", exact=True)).filter(visible=True).fill("25")
+        click("Save")
+        click("Edit Milling bit")
+        page.get_by_role("textbox", name="Item", exact=True).fill("New milling bit")
+        click("Save")
+        page.get_by_role("button", name="View New milling bit").wait_for()
+        page.reload()
+        page.locator(".workbench[data-ready=true]").wait_for()
+        click("View PO-123")
+        click("View New milling bit")
+        page.get_by_role("heading", name="OrderLine details").wait_for()
         browser.close()
 
 

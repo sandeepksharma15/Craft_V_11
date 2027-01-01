@@ -34,8 +34,12 @@
     <Snippet Language="Terminal" Text="@Enterprise" />
     <h2>4. Verify a write through the API</h2>
     <p>Restart TrailDesk/AppHost. @Access Open Records → Supplier. Save a name and category, refresh the page and search for the saved name. Sign in with another account and confirm the record is private.</p>
-    <h2>5. Prepare for deployment</h2>
-    <p>The UI owns accounts. The API owns Asset and Supplier. Use the generated README to configure the records provider, migrate each database and check API readiness. Enterprise supports the standard fields only.</p>
+    <h2>5. Work with related records</h2>
+    <p>Open PurchaseOrder. Create a reference and vendor, then use Find in PurchaseOrder records to open the saved order. Add an OrderLine with quantity 2 and price 30000. Check the validation message, change the price to 25 and save. Reload and open the order to check the saved line.</p>
+    <p>From TrailDesk, preview regeneration of the included module. For a new pair, copy the Domain classes under new names, match the filenames and omit the regeneration flag.</p>
+    <Snippet Language="Terminal" Text="@Purchasing" />
+    <h2>6. Prepare for deployment</h2>
+    <p>The UI owns accounts. The API owns Asset and Supplier. Use the generated README to configure the records provider, migrate each database and check API readiness. Keep the generated migration and the UI module manifest in source control.</p>
 }
 else
 {
@@ -98,6 +102,9 @@ else
         @code {
             private int _open;
         }
+        """;
+    private const string Purchasing = """
+        craft generate module PurchaseOrder --entity Domain/Purchasing/PurchaseOrder.cs --detail Domain/Purchasing/OrderLine.cs --regenerate --dry-run
         """;
     private const string Enterprise = """
         dotnet tool install --global Craft.Cli --source ./Tools --prerelease

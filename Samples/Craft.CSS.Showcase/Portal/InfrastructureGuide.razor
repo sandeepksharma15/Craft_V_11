@@ -17,6 +17,9 @@
 @code {
     private sealed record Recipe(string Title, string Folder, string Package, string Setup, string Code, string Check);
 
+    internal static bool HasMatch(string term) => Recipes.Any(item =>
+        $"{item.Title} {item.Setup} {item.Code} {item.Package} {item.Check}".Contains(term, StringComparison.OrdinalIgnoreCase));
+
     private static readonly Recipe[] Recipes =
     [
         new("Data and repositories", "Data", "Craft.Repositories",

@@ -90,6 +90,8 @@
         ["CraftAvatar"] = "Jordan Davis"
     };
 
+    internal static bool Supports(string name) => Labels.ContainsKey(name);
+
     private string _component = "CraftButton";
     private string _label = "";
     private int _count;

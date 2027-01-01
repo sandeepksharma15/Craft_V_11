@@ -31,7 +31,7 @@
                 <p role="status">@matches.Length matching sections for “@Term”</p>
                 @foreach (Topic item in matches)
                 {
-                    <a class="cd-result" href="@item.Url"><strong>@item.Title →</strong>@item.Summary</a>
+                    <a class="cd-result" href="@ResultUrl(item)"><strong>@item.Title →</strong>@item.Summary</a>
                 }
                 <button class="craft-button" @onclick="() => _query = string.Empty">Clear search</button>
             }
@@ -84,6 +84,9 @@
                     <p>@Current.Summary</p>
                     @switch (Current.Id)
                     {
+                        case "reference":
+                            <ReferenceGuide />
+                            break;
                         case "infrastructure":
                             <InfrastructureGuide />
                             break;
@@ -118,7 +121,10 @@
         internal string Url => Id == "" ? "docs" : "docs/" + Id;
 
         internal bool Matches(string term)
-            => $"{Title} {Summary} {Keywords}".Contains(term, StringComparison.OrdinalIgnoreCase);
+            => $"{Title} {Summary} {Keywords}".Contains(term, StringComparison.OrdinalIgnoreCase)
+                || Id == "reference" && ReferenceGuide.HasMatch(term)
+                || Id == "infrastructure" && InfrastructureGuide.HasMatch(term)
+                || Id == "components" && ComponentLab.Supports(term);
     }
 
     private static readonly Topic[] Topics =
@@ -130,6 +136,10 @@
         new("infrastructure", "Infrastructure", "Connect data, permissions and background services.", "SQLite email jobs outbox authentication tenant auditing"),
         new("reference", "API and CLI", "Look up parameters, commands and migration steps.", "compatibility versions upgrade module schema generate")
     ];
+
+    private string ResultUrl(Topic item)
+        => item.Id == "reference" && ReferenceGuide.HasMatch(Term) || item.Id == "components" && ComponentLab.Supports(Term)
+            ? item.Url + "?q=" + Uri.EscapeDataString(Term) : item.Url;
 
     private string _query = "";
     private string Term => _query.Trim();

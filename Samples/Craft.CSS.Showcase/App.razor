@@ -86,7 +86,7 @@
 
 
 @code {
-    [Parameter] public string? Section { get; set; }
+    private string? Section => PathName.Split('/').ElementAtOrDefault(1);
     private string PathName => new Uri(Location.Uri).AbsolutePath.Trim('/');
     private string Heading => PathName switch
     {

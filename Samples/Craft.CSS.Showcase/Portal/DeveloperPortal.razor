@@ -84,6 +84,9 @@
                     <p>@Current.Summary</p>
                     @switch (Current.Id)
                     {
+                        case "guides":
+                            <AppGuides Showcase="Showcase" />
+                            break;
                         case "design":
                             <DesignLab />
                             break;

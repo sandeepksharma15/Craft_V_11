@@ -1,0 +1,144 @@
+@using System.Text.Json
+@inject NavigationManager Location
+
+<div class="cd-fields">
+    <label>Component
+        <select class="craft-input" @bind="_component" @bind:after="Reset">
+            @foreach (string name in Labels.Keys)
+            {
+                <option>@name</option>
+            }
+        </select>
+    </label>
+    <label>Label <input class="craft-input" maxlength="72" @bind="_label" @bind:event="oninput" /></label>
+    @if (_component == "CraftBadge")
+    {
+        <label>Tone
+            <select class="craft-input" @bind="_tone">
+                @foreach (CraftTone tone in Enum.GetValues<CraftTone>())
+                {
+                    <option>@tone</option>
+                }
+            </select>
+        </label>
+    }
+    @if (_component is "CraftProgress" or "CraftKpi")
+    {
+        <label>Value · @_value <input type="range" min="0" max="100" @bind="_value" @bind:event="oninput" /></label>
+    }
+</div>
+<div class="cd-row">
+    @if (_component == "CraftButton")
+    {
+        <CraftSwitch Label="Secondary" @bind-Value="_secondary" />
+        <CraftSwitch Label="Disabled" @bind-Value="_disabled" />
+    }
+    <CraftSwitch Label="Dark preview" @bind-Value="_dark" />
+    <CraftButton Secondary OnClick="Reset">Reset example</CraftButton>
+</div>
+<CraftScope Class="cd-preview cd-sample" Theme="@(_dark ? CraftTheme.Dark : CraftTheme.Light)">
+    @switch (_component)
+    {
+        case "CraftButton":
+            <CraftButton Secondary="_secondary" Disabled="_disabled" OnClick="() => _count++">@Label</CraftButton>
+            <span role="status"> Clicks · @_count</span>
+            break;
+        case "CraftBadge":
+            <CraftBadge Tone="_tone">@Label</CraftBadge>
+            break;
+        case "CraftProgress":
+            <CraftProgress Label="@Label" Value="_value" />
+            break;
+        case "CraftKpi":
+            <CraftKpi Label="@Label" Value="_value" Previous="50" />
+            break;
+        case "CraftSwitch":
+            <CraftSwitch Label="@Label" @bind-Value="_checked" />
+            break;
+        case "CraftAvatar":
+            <CraftAvatar Label="@Label">@Initials</CraftAvatar>
+            break;
+    }
+</CraftScope>
+<p>Paste this into an interactive Razor component with Craft.CSS loaded. The preview theme comes from the surrounding CraftScope.</p>
+<Snippet Text="@Example" />
+<a href="@($"docs/reference?q={_component}")">Inspect @_component parameters →</a>
+@if (Showcase)
+{
+    <h2>Explore working examples</h2>
+    <div class="cd-row">
+        <a href="forms">Inputs and validation</a>
+        <a href="grid">Data grid</a>
+        <a href="navigation">Navigation and overlays</a>
+        <a href="dashboard">Charts</a>
+        <a href="scheduler">Scheduler</a>
+        <a href="planning">Planning</a>
+        <a href="everyday">Everyday controls</a>
+    </div>
+}
+
+@code {
+    [Parameter] public bool Showcase { get; set; }
+
+    private static readonly Dictionary<string, string> Labels = new()
+    {
+        ["CraftButton"] = "Save changes",
+        ["CraftBadge"] = "Approved",
+        ["CraftProgress"] = "Orders dispatched",
+        ["CraftKpi"] = "Open requests",
+        ["CraftSwitch"] = "Send reminders",
+        ["CraftAvatar"] = "Jordan Davis"
+    };
+
+    private string _component = "CraftButton";
+    private string _label = "";
+    private int _count;
+    private int _value;
+    private CraftTone _tone;
+    private bool _secondary;
+    private bool _disabled;
+    private bool _checked;
+    private bool _dark;
+
+    private string Label => string.IsNullOrWhiteSpace(_label) ? Labels[_component] : _label;
+    private string Initials => string.Concat(Label.Split(' ', StringSplitOptions.RemoveEmptyEntries)
+        .Take(2).Select(word => System.Globalization.StringInfo.GetNextTextElement(word))).ToUpperInvariant();
+
+    protected override void OnInitialized()
+    {
+        string? requested = Microsoft.AspNetCore.WebUtilities.QueryHelpers.ParseQuery(new Uri(Location.Uri).Query)["q"];
+        if (requested is not null && Labels.ContainsKey(requested))
+            _component = requested;
+
+        Reset();
+    }
+
+    private void Reset()
+    {
+        _label = Labels[_component];
+        _value = 65;
+        _tone = CraftTone.Success;
+        _count = 0;
+        _dark = _secondary = _disabled = _checked = false;
+    }
+
+    private static string Expression(string value) => "@(" + JsonSerializer.Serialize(value) + ")";
+
+    private string Example
+    {
+        get
+        {
+            string label = Expression(Label);
+            string code = _component switch
+            {
+                "CraftButton" => $"<CraftButton Secondary=\"{_secondary.ToString().ToLowerInvariant()}\" Disabled=\"{_disabled.ToString().ToLowerInvariant()}\" OnClick=\"() => _count++\">{label}</CraftButton>\n<span role=\"status\"> Clicks · @_count</span>\n\n@code {{ private int _count; }}",
+                "CraftBadge" => $"<CraftBadge Tone=\"CraftTone.{_tone}\">{label}</CraftBadge>",
+                "CraftProgress" => $"<CraftProgress Label='{label}' Value=\"{_value}\" />",
+                "CraftKpi" => $"<CraftKpi Label='{label}' Value=\"{_value}\" Previous=\"50\" />",
+                "CraftSwitch" => $"<CraftSwitch Label='{label}' @bind-Value=\"_enabled\" />\n\n@code {{ private bool _enabled = {_checked.ToString().ToLowerInvariant()}; }}",
+                _ => $"<CraftAvatar Label='{label}'>{Expression(Initials)}</CraftAvatar>"
+            };
+            return "@using Craft.Blazor.CSS\n\n" + code;
+        }
+    }
+}

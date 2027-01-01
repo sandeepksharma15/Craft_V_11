@@ -60,3 +60,4 @@
     .cd-hero { grid-template-columns: 1fr; }
     .cd-hero svg { display: none; }
 }
+.cd .cd-sample { background: var(--craft-color-surface); }

@@ -1,0 +1,28 @@
+@inject IJSRuntime JavaScript
+
+<div class="cd-snippet">
+    <div><span>@Language</span><button type="button" @onclick="CopyAsync">Copy code</button></div>
+    <pre tabindex="0"><code>@Text</code></pre>
+    <span role="status">@_message</span>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public string Text { get; set; } = "";
+    [Parameter] public string Language { get; set; } = "Razor";
+    private string? _message;
+
+    protected override void OnParametersSet() => _message = null;
+
+    private async Task CopyAsync()
+    {
+        try
+        {
+            await JavaScript.InvokeVoidAsync("navigator.clipboard.writeText", Text);
+            _message = "Copied";
+        }
+        catch (JSException)
+        {
+            _message = "Clipboard unavailable. Select and copy the code above.";
+        }
+    }
+}

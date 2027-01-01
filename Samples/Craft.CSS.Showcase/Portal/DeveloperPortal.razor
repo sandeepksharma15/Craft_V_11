@@ -1,0 +1,125 @@
+<link rel="stylesheet" href="craft-docs.css" />
+<CraftScope Class="cd" Theme="CraftTheme.Light" data-ready="@RendererInfo.IsInteractive.ToString().ToLowerInvariant()">
+    <a class="craft-skip" href="#cd-main">Skip to documentation</a>
+    <header>
+        <a class="cd-brand" href="docs" data-enhance-nav="false">
+            <svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true">
+                <path fill="#98ebc4" d="M16 1 31 9 16 17 1 9Z" />
+                <path fill="#48bf9d" d="m1 15 4-2 11 6 11-6 4 2-15 8Z" />
+                <path fill="#fff" d="m1 21 4-2 11 6 11-6 4 2-15 8Z" />
+            </svg>
+            Craft <span>Developer portal</span>
+        </a>
+        <input class="craft-input" type="search" aria-label="Search documentation" placeholder="Search guides, components and commands"
+               @bind="_query" @bind:event="oninput" maxlength="100" />
+        <a href="" data-enhance-nav="false">@(Showcase ? "Showcase" : "My application") ↗</a>
+    </header>
+    <div class="cd-frame" data-enhance-nav="false">
+        <nav aria-label="Documentation">
+            <strong>Craft V11</strong>
+            @foreach (Topic item in Topics)
+            {
+                <a href="@item.Url" aria-current="@(Current == item ? "page" : null)">@item.Title</a>
+            }
+            <a href="https://github.com/sandeepksharma15/Craft_V_11">GitHub ↗</a>
+        </nav>
+        <main id="cd-main" tabindex="-1">
+            @if (Term.Length > 0)
+            {
+                <h1>Search results</h1>
+                Topic[] matches = Topics.Where(item => item.Matches(Term)).ToArray();
+                <p role="status">@matches.Length matching sections for “@Term”</p>
+                @foreach (Topic item in matches)
+                {
+                    <a class="cd-result" href="@item.Url"><strong>@item.Title →</strong>@item.Summary</a>
+                }
+                <button class="craft-button" @onclick="() => _query = string.Empty">Clear search</button>
+            }
+            else if (Current is null)
+            {
+                <h1>Page unavailable</h1>
+                <a href="docs">Open the developer portal</a>
+            }
+            else
+            {
+                <div class="cd-eyebrow">Craft / @Current.Title</div>
+                @if (Current.Id == "")
+                {
+                    <section class="cd-hero">
+                        <div>
+                            <h1>Build with Craft</h1>
+                            <p>From a single HTML control to a Blazor workspace. Try a component, tune its design and take the code into your project.</p>
+                            <a class="craft-button" href="docs/components">Explore components →</a>
+                        </div>
+                        <svg viewBox="0 0 260 216" aria-hidden="true">
+                            <g stroke="#14665e" stroke-width="2" stroke-linejoin="round">
+                                @foreach (int y in new[] { 92, 52, 12 })
+                                {
+                                    <g transform="translate(0 @y)">
+                                        <path d="M21 59 130 3 239 59V70L130 126 21 70Z" fill="#228473" />
+                                        <path d="M21 59 130 3 239 59 130 115Z" fill="@(y == 12 ? "#fff" : "#8bdac0")" />
+                                        <path d="M130 115V126" />
+                                    </g>
+                                }
+                                <path fill="#154c47" d="M52 65 125 28 148 40 75 77Z" />
+                                <path fill="#f7c269" d="M89 84 162 47 205 69 132 106Z" />
+                                <path d="m119 82 17 8 40-21" fill="none" stroke-width="5" />
+                            </g>
+                        </svg>
+                    </section>
+                    <h2>Start a project</h2>
+                    <p>Install the .NET 11 SDK and extract the <a href="https://github.com/sandeepksharma15/Craft_V_11/actions/workflows/solution.yml">craft-starters artifact</a> from a successful run. In a terminal at the kit root, replace VERSION with the value in the VERSION file.</p>
+                    <Snippet Language="Terminal" Text="@Install" />
+                    <p>Open the printed address. In Development, append <code>/docs</code> for this guide. For plain HTML, copy <code>craft.css</code> from Source/UI/Craft.CSS/wwwroot and wrap your markup in <code>class="craft"</code>.</p>
+                    <div class="cd-cards">
+                        @foreach (Topic item in Topics.Skip(1))
+                        {
+                            <a class="cd-result" href="@item.Url"><strong>@item.Title →</strong>@item.Summary</a>
+                        }
+                    </div>
+                }
+                else
+                {
+                    <h1>@Current.Title</h1>
+                    <p>@Current.Summary</p>
+                    @switch (Current.Id)
+                    {
+                    }
+                }
+            }
+        </main>
+    </div>
+</CraftScope>
+
+@code {
+    [Parameter] public string? Section { get; set; }
+    [Parameter] public bool Showcase { get; set; }
+
+    private const string Install = """
+        dotnet new install ./Craft.Templates.VERSION.nupkg
+        dotnet new craft-dashboard -n FieldDesk
+        dotnet run --project FieldDesk
+        """;
+
+    private sealed record Topic(string Id, string Title, string Summary, string Keywords)
+    {
+        internal string Url => Id == "" ? "docs" : "docs/" + Id;
+
+        internal bool Matches(string term)
+            => $"{Title} {Summary} {Keywords}".Contains(term, StringComparison.OrdinalIgnoreCase);
+    }
+
+    private static readonly Topic[] Topics =
+    [
+        new("", "Get started", "Install the kit and start a Blazor app.", "dotnet new SDK CSS HTML setup"),
+        new("components", "Component explorer", "Change parameters and copy working Razor.", "button badge progress KPI controls grid"),
+        new("design", "Design tokens", "Preview a theme and download craft.config.css.", "colour color typography spacing radius dark contrast"),
+        new("guides", "Application guides", "Build a layout, add records and secure a workspace.", "Identity Aspire dashboard portal focus CRUD shell inventory"),
+        new("infrastructure", "Infrastructure", "Connect data, permissions and background services.", "SQLite email jobs outbox authentication tenant auditing"),
+        new("reference", "API and CLI", "Look up parameters, commands and migration steps.", "compatibility versions upgrade module schema generate")
+    ];
+
+    private string _query = "";
+    private string Term => _query.Trim();
+    private Topic? Current => Topics.FirstOrDefault(item => string.Equals(item.Id, Section ?? "", StringComparison.OrdinalIgnoreCase));
+}

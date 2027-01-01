@@ -1,3 +1,4 @@
+@inject Microsoft.Extensions.Hosting.IHostEnvironment Host
 @inherits LayoutComponentBase
 @inject NavigationManager Location
 
@@ -6,6 +7,10 @@
         <a class="craft-skip" href="@(Location.Uri.Split('#')[0] + "#main")">Skip to content</a>
         <a href=""><strong>CraftStarter</strong></a>
         <nav aria-label="Account">
+            @if (Host.EnvironmentName == "Development")
+            {
+                <a href="docs" data-enhance-nav="false">Developer portal</a>
+            }
             <AuthorizeView>
                 <Authorized>
                     <NavLink href="workspace">Workspace</NavLink>

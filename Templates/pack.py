@@ -11,6 +11,7 @@ import tempfile
 import xml.etree.ElementTree as ET
 from zipfile import ZipFile, ZIP_DEFLATED
 
+from enterprise import stage_enterprise
 from accounts import scaffold, stage_accounts
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -168,11 +169,14 @@ def pack(feed, version, output):
             cli(folder, kind, LAYOUTS[kind][0])
         source = work / "scaffold"
         scaffold(source)
-        for kind in ("Identity", "Aspire"):
+        for kind in ("Identity", "Aspire", "Enterprise"):
             folder = work / "content" / kind
-            stage_accounts(folder, source, feed, version, PACKAGES, kind == "Aspire")
-            stage_shell(folder / "UI" if kind == "Aspire" else folder, preview=False)
-            if kind == "Aspire":
+            stage_accounts(folder, source, feed, version, PACKAGES, kind != "Identity")
+            stage_shell(folder / "UI" if kind != "Identity" else folder, preview=False)
+            if kind == "Enterprise":
+                stage_enterprise(folder)
+                cli(folder, kind, "Aspire with API-owned business modules and EF Core", "CraftStarter.slnx")
+            elif kind == "Aspire":
                 cli(folder, kind, "Aspire with Blazor Identity, API and shared services", "CraftStarter.slnx")
             else:
                 cli(folder, kind, "Blazor with Craft Identity, passkeys and account management")

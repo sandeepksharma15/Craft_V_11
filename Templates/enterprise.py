@@ -1,0 +1,62 @@
+"""Compose the enterprise solution with the same CLI that consumers install."""
+
+from pathlib import Path
+import shutil
+import subprocess
+
+from accounts import replace
+
+HERE = Path(__file__).resolve().parent
+
+
+def stage_enterprise(root):
+    source = HERE / "Enterprise"
+    for file in source.rglob("*"):
+        if file.is_file() and not {"bin", "obj", ".vs"}.intersection(file.parts):
+            target = root / str(file.relative_to(source)).removesuffix(".in")
+            target.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(file, target)
+
+    ui_guide = root / "UI/README.md"
+    intro = ui_guide.read_text().split("## Generate a module")[0]
+    ui_guide.write_text(intro + "See the [solution guide](../README.md) for API-owned modules.\n")
+    projects = ("Contracts", "Application", "Tests")
+    replace(root / "CraftStarter.slnx", "</Solution>",
+            "".join(f'  <Project Path="{name}/{name}.csproj" />\n' for name in projects) + "</Solution>")
+    for original in (HERE / "Aspire/Domain").glob("*.cs"):
+        file = root / "Domain" / original.name
+        target = root / "Contracts" / file.name
+        file.rename(target)
+        replace(target, "namespace Domain;", "namespace Contracts;")
+    for name in ("UI/CatalogClient.cs", "UI/Components/Pages/Catalog.razor",
+                 "Api/Program.cs", "Infrastructure/ServiceCatalog.cs"):
+        replace(root / name, "using Domain", "using Contracts")
+    for name in ("UI", "Api"):
+        replace(root / name / f"{name}.csproj", "../Domain/Domain.csproj", "../Contracts/Contracts.csproj")
+
+    program = root / "Api/Program.cs"
+    replace(program, "string publicKey =", """RecordApi.Register(builder);
+if (args is ["--migrate"])
+{
+    await using WebApplication migration = builder.Build();
+    await RecordApi.MigrateAsync(migration.Services);
+    return;
+}
+
+string publicKey =""")
+    replace(program, "app.UseExceptionHandler();", """if (app.Environment.IsDevelopment())
+    await RecordApi.MigrateAsync(app.Services);
+
+app.UseExceptionHandler();
+app.UseStatusCodePages();
+RecordApi.Map(app);""")
+    replace(root / "AppHost/Program.cs", '/health/live', '/health/ready')
+    replace(root / "AppHost/Program.cs", "var ui =", """if (builder.Configuration["Records:Provider"] is string provider)
+{
+    var records = builder.AddConnectionString("Records");
+    api.WithEnvironment("Records__Provider", provider).WithReference(records);
+}
+
+var ui =""")
+    cli = HERE.parent / "Tools/Craft.Cli/bin/Release/net11.0/Craft.Cli.dll"
+    subprocess.run(["dotnet", str(cli), "generate", "module", "Asset", "--project", str(root)], check=True)

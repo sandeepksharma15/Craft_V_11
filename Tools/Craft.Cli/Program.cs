@@ -69,6 +69,16 @@ try
 
     bool accounts = File.Exists(Path.Combine(root, "Administration", "AccessPolicy.cs"));
     bool aspire = File.Exists(Path.Combine(root, "..", "Domain", "Domain.csproj")) && File.Exists(Path.Combine(root, "UI.csproj"));
+    if (aspire && (File.Exists(Path.Combine(root, "..", "Api", "RecordApi.cs"))
+        || File.Exists(Path.Combine(root, "..", "Application", "Application.csproj"))))
+    {
+        if (entity is not null || blueprint is not null || regenerate || Generator.Overrides is not null)
+            throw new ArgumentException("Enterprise modules use the standard record layout. Use --project and optionally --dry-run.");
+
+        Enterprise.Write(Path.GetFullPath(Path.Combine(root, "..")), name, preview);
+        return 0;
+    }
+
     if (entity is not null)
     {
         string domain = aspire ? Path.GetFullPath(Path.Combine(root, "..", "Domain")) : root;

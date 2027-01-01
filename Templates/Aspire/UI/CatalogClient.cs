@@ -39,7 +39,16 @@ internal sealed class CatalogClient(IHttpClientFactory clients, IAuthorizationSe
 
     public async Task<ServiceOffering[]> ListAsync(ClaimsPrincipal user, CancellationToken cancellationToken)
     {
-        AuthorizationResult result = await authorization.AuthorizeAsync(user, CatalogContract.Permission);
+        using var request = new HttpRequestMessage(HttpMethod.Get, "api/services");
+        using HttpResponseMessage response = await SendAsync(user, CatalogContract.Permission, request, cancellationToken);
+        response.EnsureSuccessStatusCode();
+        return await response.Content.ReadFromJsonAsync<ServiceOffering[]>(cancellationToken) ?? [];
+    }
+
+    internal async Task<HttpResponseMessage> SendAsync(ClaimsPrincipal user, string permission,
+        HttpRequestMessage request, CancellationToken cancellationToken)
+    {
+        AuthorizationResult result = await authorization.AuthorizeAsync(user, permission);
         if (!result.Succeeded)
             throw new UnauthorizedAccessException();
 
@@ -53,17 +62,14 @@ internal sealed class CatalogClient(IHttpClientFactory clients, IAuthorizationSe
             Claims = new Dictionary<string, object>
             {
                 ["sub"] = user.FindFirstValue(ClaimTypes.NameIdentifier)!,
-                ["permission"] = CatalogContract.Permission,
+                ["permission"] = permission,
                 ["scope"] = access.Scope
             }
         };
 
         string token = new JsonWebTokenHandler().CreateToken(descriptor);
         using HttpClient client = clients.CreateClient("catalog");
-        using var request = new HttpRequestMessage(HttpMethod.Get, "api/services");
         request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
-        using HttpResponseMessage response = await client.SendAsync(request, cancellationToken);
-        response.EnsureSuccessStatusCode();
-        return await response.Content.ReadFromJsonAsync<ServiceOffering[]>(cancellationToken) ?? [];
+        return await client.SendAsync(request, cancellationToken);
     }
 }

@@ -1,0 +1,74 @@
+# CraftStarter
+
+## Build and run
+
+Use .NET 11 and a trusted local HTTPS development certificate. Open CraftStarter.slnx in Visual Studio with AppHost as startup project, or run these commands.
+
+```sh
+dotnet build
+dotnet run --project Tests
+dotnet run --project AppHost
+```
+
+Open the dashboard's UI endpoint. Register, follow the confirmation link from UI/App_Data/mail, sign in and open **Workspace → Records → Asset**. Save a name, category and price. Reload and search by category. Sign in with a second account to verify isolation. In Development, open /docs/guides and select Enterprise for a walkthrough.
+
+## Where code lives
+
+| Project | Responsibility |
+| --- | --- |
+| Domain | BusinessRecord invariants, revision and integer cents storage, module keys |
+| Contracts | Transport records, validated editor drafts and catalog types. No EF Core or UI dependencies |
+| Application | Use cases, owner context, repository interfaces and projection into DTOs |
+| Infrastructure | EF Core providers, migration, account and tenant predicates, paging and optimistic concurrency |
+| Api | Validates signed permissions, derives owner from claims and maps HTTP results |
+| UI | Interactive Server, Craft.CSS, Identity and typed clients. References Contracts and ServiceDefaults |
+| ServiceDefaults | Discovery, health checks, and OTLP tracing and metrics via OTEL_EXPORTER_OTLP_ENDPOINT |
+| AppHost | Local service references, ephemeral credentials and API readiness |
+| Tests | Executable database integration checks. A failed check exits with a nonzero status |
+
+Accounts, preferences and sample work orders stay in the UI database. Asset and new module records live in a separate API database. The service catalog remains an in-memory example. Do not use UI database queries to join across services.
+
+## Add a module
+
+Install Craft.Cli from the same starter kit. From the solution directory run
+
+```sh
+craft generate module Supplier --dry-run
+craft generate module Supplier
+dotnet build
+dotnet run --project AppHost
+```
+
+Open /workspace?view=supplier. The CLI creates eight files under Modules/Supplier across six projects. The API discovers endpoint classes and the UI discovers StarterModule classes. Review the new permissions in UI/Administration/AccessPolicy.cs before deployment. Members and administrators can manage their own records. Auditors can only read their own records.
+
+The Enterprise generator supports the standard Name, Category, UnitPrice and Active fields. All modules use the same Records table with a server-selected module key. Keep keys stable. Changing one hides existing rows. For different business fields, define a domain model, DTO, repository, migration and UI editor explicitly. Use the Identity or Aspire starters for --entity, --inventory, --schema, --templates or --regenerate.
+
+## HTTP contract
+
+GET /api/modules/asset accepts page (one-based), size (1–100), search, name, category, sort (Name, Category or Active) and descending. The result contains items and total. POST accepts a draft such as `{"name":"Lathe","category":"Tools","unitPrice":150,"active":true}`. PUT /api/modules/asset/{id}?revision=1 replaces the draft fields. DELETE at the same URL permanently removes the record. Use the current revision on every update and delete. Treat IDs as 64-bit integers.
+
+Read requires asset.read and writes require asset.write. The server accepts only the configured scope. Expect Problem Details for 400 invalid input, 401 missing or invalid token, 403 insufficient permission, 404 absent or unowned record and 409 stale revision. On a conflict reload and compare before reapplying changes. After a network failure check the list before retrying a create. Writes are not automatically retried.
+
+## Persistence and deployment
+
+Development defaults to Api/App_Data/records.db and migrates at startup. To test another engine set Records__Provider to SqlServer or PostgreSQL and ConnectionStrings__Records to a secret connection string on AppHost. When launching services independently, supply both to the API. Use a dedicated database per deployment. Provider changes require a separate data transfer. The initial migration is hand-authored and provider-neutral. Review additional migrations for each engine and establish a provider-specific snapshot before using EF scaffolding.
+
+Run Tests with no overrides for isolated SQLite and SQL script generation checks. For live integration set TEST_PROVIDER and TEST_CONNECTION to a disposable existing database. The checks apply migrations and write records.
+
+1. Publish Api and UI separately. Follow [UI deployment](UI/README.md#before-deployment) for SMTP, account storage and data protection keys. Use the same optional Tenant on both hosts.
+2. Supply Records__Provider and ConnectionStrings__Records to the API. Production requires explicit configuration. Use managed secrets and encrypted database connections.
+3. Stop writers, back up both databases and rehearse restoration. Run `dotnet Api.dll --migrate` and `dotnet UI.dll --migrate` once from their respective publish directories with migration credentials. Use restricted runtime credentials for normal startup.
+4. Keep the API internal. Check /health/live for process liveness and /health/ready for a database query. Verify anonymous access to /api/modules/asset returns 401. Sign in through the UI and save a test asset.
+5. Monitor request failures and latency. Protect telemetry and redact sensitive query strings at ingress. For rollback stop writers and restore matching binaries and database backups together.
+
+## API trust boundary
+
+The Blazor server checks the current account and requested permission before issuing a one-minute, RS256-signed access token. It sends the token only to the named catalog client. The API checks the public key, issuer, audience, token type, expiry, permission and scope. A token can remain usable for up to 65 seconds including clock tolerance. No browser cookie or signing key is forwarded. The example uses one trusted issuer and one resource server. Use a dedicated authorization server and key rotation for a broader service ecosystem.
+
+AppHost creates an ephemeral key pair for local development. Restarting it replaces the keys. Keep the dashboard and process environment private. See [UI administration](UI/README.md#administration) for operator commands and optional tenant configuration.
+
+## Independent hosting
+
+Publish Api and UI separately. Use a secure secret store to supply a base64-encoded PKCS#8 RSA private key to UI via `Catalog__SigningKey` and the matching base64-encoded DER SubjectPublicKeyInfo to Api via `Catalog__PublicKey`. Use a distinct key pair per deployment and at least 2048 bits. Configure both hosts with the same optional Tenant value. Keep private keys out of the API, source control and logs.
+
+Set `Services__api__https__0` on the production UI to the trusted HTTPS API origin. Expose the API only behind HTTPS and restrict ingress to trusted services. Development uses loopback HTTP with `Services__api__http__0=http://localhost:5245` when running independently. Check /health/live and verify /api/services returns 401 without credentials, then sign in and verify Workspace loads the catalog.

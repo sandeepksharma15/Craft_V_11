@@ -201,3 +201,7 @@ then repeat without `--dry-run`. Use the original schema for custom modules. Bui
 Existing records have no retroactive history. Roll back by restoring the matching database backup and binaries.
 History contains account IDs and operational metadata. It is removed when the owning account is deleted.
 Configure retention and external archival separately if your deployment requires tamper-resistant records.
+
+## Enterprise solution
+
+In a craft-enterprise solution run `craft generate module Supplier --dry-run` and inspect the eight target paths. Run again without the flag to create the definition, contracts, application service, repository, API registration, client, module and Razor page. The command accepts the solution root or UI directory. It refuses existing modules and does not regenerate edited code. Only the standard record layout is supported. See the [solution guide](../../Templates/Enterprise/README.md) for permissions, HTTP routes and database deployment.

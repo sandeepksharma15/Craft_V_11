@@ -4,7 +4,7 @@
     <PackageType>Template</PackageType>
     <PackageId>Craft.Templates</PackageId>
     <Authors>Sandeep SHARMA</Authors>
-    <Description>Craft Blazor dashboard, portal, intake, Identity and Aspire starters.</Description>
+    <Description>Craft Blazor dashboard, portal, intake, Identity, Aspire and Enterprise starters.</Description>
     <RepositoryUrl>https://github.com/sandeepksharma15/Craft_V_11</RepositoryUrl>
     <PackageLicenseFile>LICENSE.txt</PackageLicenseFile>
     <PackageReadmeFile>README.md</PackageReadmeFile>

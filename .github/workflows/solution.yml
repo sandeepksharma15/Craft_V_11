@@ -580,6 +580,19 @@ jobs:
       - name: Verify clean external package consumption
         run: python3 .github/scripts/verify-package-consumer.py artifacts/packages "$CRAFT_PACKAGE_VERSION"
 
+      - name: Prepare disposable Enterprise databases
+        run: |
+          password="Craft1!$(openssl rand -hex 16)"
+          echo "::add-mask::$password"
+          docker run -d --name records-pg -p 127.0.0.1:5432:5432 -e POSTGRES_PASSWORD="$password" -e POSTGRES_DB=records postgres:17
+          docker run -d --name records-sql -p 127.0.0.1:1433:1433 -e ACCEPT_EULA=Y -e MSSQL_SA_PASSWORD="$password" mcr.microsoft.com/mssql/server:2022-latest
+          for attempt in {1..60}; do
+            if docker exec records-sql /opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P "$password" -C -b -Q 'CREATE DATABASE records'; then break; fi
+            sleep 2
+          done
+          echo "CRAFT_RECORDS_POSTGRESQL=Host=127.0.0.1;Database=records;Username=postgres;Password=$password;SSL Mode=Disable" >> "$GITHUB_ENV"
+          echo "CRAFT_RECORDS_SQLSERVER=Server=127.0.0.1;Database=records;User Id=sa;Password=$password;TrustServerCertificate=True" >> "$GITHUB_ENV"
+
       - name: Build and verify Visual Studio and CLI starters
         env:
           CRAFT_SHELL_BROWSER: '1'

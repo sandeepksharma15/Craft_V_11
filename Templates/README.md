@@ -10,7 +10,7 @@ after Craft.CSS in App.razor. Review any brand.css overrides. Preview changes ar
 The portal uses the application's existing Blazor circuit. Its content and navigation link are gated by the Development
 environment. The source is included in Portal for customization. Keep production hosts in Production.
 
-Choose a working .NET 11 Blazor Web App with Interactive Server rendering. The generated Razor, C# and CSS belong to your project. You can run the app outside this repository without Node.js or a global Craft feed. The three layout starters need no database. Identity and Aspire use a local SQLite file for accounts.
+Choose a working .NET 11 Blazor Web App with Interactive Server rendering. The generated Razor, C# and CSS belong to your project. You can run the app outside this repository without Node.js or a global Craft feed. The three layout starters need no database. Identity, Aspire and Enterprise use a local SQLite file for accounts.
 
 | [Dashboard](Previews/Dashboard.png) | [Portal](Previews/Portal.png) | [Focus](Previews/Focus.png) |
 | --- | --- | --- |
@@ -54,9 +54,16 @@ dotnet new craft-portal -n TrailPortal
 dotnet new craft-focus -n TrailIntake
 dotnet new craft-identity -n TrailAccounts
 dotnet new craft-aspire -n TrailSuite
+dotnet new craft-enterprise -n TrailOffice
 ```
 
 For the first example, run `dotnet run --project TrailDesk`. Open the localhost address in the output. Use `dotnet new list craft-` to check installation. Run `dotnet new uninstall Craft.Templates` before installing another build. Removing templates does not affect existing apps.
+
+## Enterprise starter
+
+Run `dotnet run --project TrailOffice/AppHost` and open the UI from Aspire. Register, confirm the development email and try Workspace → Asset. The nine projects separate UI accounts from API business records. The generated README covers migrations, permissions, SQL Server, PostgreSQL and local SQLite. Run `dotnet run --project TrailOffice/Tests` for the database checks.
+
+With the matching tool installed, run `craft generate module Supplier --project TrailOffice --dry-run`. Remove `--dry-run` to create a standard module across six projects. Enterprise supports only this standard layout. The custom schema, inventory and regeneration examples below apply to the other starters.
 
 ## Generate a CRUD module
 

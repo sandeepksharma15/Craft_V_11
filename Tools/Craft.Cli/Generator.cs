@@ -32,7 +32,7 @@ internal sealed class Generator(Schema schema, bool accounts)
         ["Map"] = accounts ? $"\n\n    public override void Map(WebApplication app) => {name}Api.Map(app);" : ""
     };
 
-    internal Dictionary<string, string> Generate()
+    internal Dictionary<string, string> Generate(bool enterprise = false)
     {
         string name = schema.Name;
         Field[] fields = schema.Fields;
@@ -70,6 +70,23 @@ internal sealed class Generator(Schema schema, bool accounts)
             values[key] = value;
 
         string Render(string file) => Generator.Render(file, values);
+        if (enterprise)
+        {
+            values["Map"] = "";
+            string Client(string template) => Render(template).Replace(name + "Service", name + "Client");
+            return new()
+            {
+                [$"Domain/Modules/{name}/{name}Definition.cs"] = Render("EnterpriseDomain"),
+                [$"Contracts/Modules/{name}/{name}Contracts.cs"] = Render("EnterpriseContracts"),
+                [$"Application/Modules/{name}/{name}Service.cs"] = Render("EnterpriseApplication"),
+                [$"Infrastructure/Modules/{name}/{name}Repository.cs"] = Render("EnterpriseInfrastructure"),
+                [$"Api/Modules/{name}/{name}Endpoints.cs"] = Render("EnterpriseApi"),
+                [$"UI/Modules/{name}/{name}Client.cs"] = Render("EnterpriseClient"),
+                [$"UI/Modules/{name}/{name}Module.cs"] = Client("Module"),
+                [$"UI/Modules/{name}/{name}Page.razor"] = Client("Page")
+            };
+        }
+
         var files = new Dictionary<string, string>
         {
             [name + "Contracts.cs"] = Render("Contracts"),

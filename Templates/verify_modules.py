@@ -69,6 +69,16 @@ def install(kit, version, home, env):
             return result.stderr
 
         ui = project / "UI" if (project / "UI/UI.csproj").exists() else project
+        if (project / "Api/RecordApi.cs").exists():
+            invoke("Supplier", "--dry-run")
+            assert not list(project.glob("*/Modules/Supplier"))
+            invoke("Supplier", "--inventory", ok=False)
+            invoke("Asset", ok=False)
+            invoke("Supplier")
+            invoke("SUPPLIER", ok=False)
+            assert len(list(project.glob("*/Modules/Supplier/*"))) == 8
+            return
+
         inventory = ui / "Modules/Inventory"
         invoke("Inventory", "--inventory", "--dry-run")
         assert not inventory.exists()

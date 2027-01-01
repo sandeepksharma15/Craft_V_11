@@ -12,6 +12,7 @@ from zipfile import ZipFile
 
 from check_host import verify_host
 from verify_accounts import verify_accounts
+from verify_enterprise import verify_enterprise
 from verify_modules import install
 
 
@@ -74,6 +75,7 @@ def verify(kit, version):
 
         dotnet("new", "install", str(kit / f"Craft.Templates.{version}.nupkg"))
         generate = install(kit, version, home, env)
+        verify_enterprise(home, dotnet, env, generate)
         for aspire in (False, True):
             verify_accounts(home, dotnet, env, aspire, generate)
         for kind in ("Dashboard", "Portal", "Focus"):

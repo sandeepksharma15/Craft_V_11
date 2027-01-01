@@ -28,6 +28,17 @@
     <a href="starters">Compare starter layouts →</a>
 }
 <h2>3. Add a business module</h2>
+@if (_starter == "Enterprise")
+{
+    <p>Stop AppHost. Install the tool from the same kit and inspect the eight files that Supplier will add across six projects.</p>
+    <Snippet Language="Terminal" Text="@Enterprise" />
+    <h2>4. Verify a write through the API</h2>
+    <p>Restart TrailDesk/AppHost. @Access Open Records → Supplier. Save a name and category, refresh the page and search for the saved name. Sign in with another account and confirm the record is private.</p>
+    <h2>5. Prepare for deployment</h2>
+    <p>The UI owns accounts. The API owns Asset and Supplier. Use the generated README to configure the records provider, migrate each database and check API readiness. Enterprise supports the standard fields only.</p>
+}
+else
+{
 <p>Stop the app. From the kit root, install the matching tool and generate an inventory module in the project from step 2.
     Inspect the dry run before writing files. Keep Modules/Inventory/.craft-files in source control and place your own extensions in separate files.</p>
 <Snippet Language="Terminal" Text="@Generate" />
@@ -40,6 +51,7 @@
 }
 <h2>5. Move to shared data</h2>
 <p>Use Identity or Aspire for this step. Sign in with a second confirmed account and copy its account ID. In the owner's warehouse, open Share, grant Read and check Review access. In the other account, enter the owner's ID under Warehouse access. Verify the warehouse is visible and posting is unavailable. Revoke access and verify the next read is denied.</p>
+}
 <p>Before deploying, review <a href="docs/infrastructure">service boundaries</a> and the <a href="docs/reference?q=migrate">migration checklist</a>.</p>
 
 @code {
@@ -51,13 +63,14 @@
         ["Portal"] = "Top navigation and a searchable service catalogue. Data resets on reload.",
         ["Focus"] = "A single intake form with fewer distractions. Data resets on reload.",
         ["Identity"] = "Confirmed accounts, passkeys, protected workspaces and SQLite. Trust your local HTTPS certificate first.",
-        ["Aspire"] = "A UI, API, Domain, Infrastructure and ServiceDefaults coordinated by AppHost. Open the UI in the Aspire dashboard."
+        ["Aspire"] = "A UI, API, Domain, Infrastructure and ServiceDefaults coordinated by AppHost. Open the UI in the Aspire dashboard.",
+        ["Enterprise"] = "A nine-project Aspire solution with an authenticated records API, typed clients and an Asset editor. Open the UI in the Aspire dashboard."
     };
 
     private string _starter = "Identity";
-    private string RunTarget => _starter == "Aspire" ? "TrailDesk/AppHost" : "TrailDesk";
+    private string RunTarget => _starter is "Aspire" or "Enterprise" ? "TrailDesk/AppHost" : "TrailDesk";
     private string Start => $"dotnet new craft-{_starter.ToLowerInvariant()} -n TrailDesk\ndotnet run --project {RunTarget}";
-    private string Access => _starter is "Identity" or "Aspire"
+    private string Access => _starter is "Identity" or "Aspire" or "Enterprise"
         ? "Register, confirm the link in the UI project's Development App_Data/mail directory, sign in and open /workspace."
         : "Open /shell. Data lasts for the current circuit.";
 
@@ -85,6 +98,13 @@
         @code {
             private int _open;
         }
+        """;
+    private const string Enterprise = """
+        dotnet tool install --global Craft.Cli --source ./Tools --prerelease
+        craft generate module Supplier --project TrailDesk --dry-run
+        craft generate module Supplier --project TrailDesk
+        dotnet build TrailDesk
+        dotnet run --project TrailDesk/Tests
         """;
     private const string Generate = """
         dotnet tool install --global Craft.Cli --source ./Tools --prerelease

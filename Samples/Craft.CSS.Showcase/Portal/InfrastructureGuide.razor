@@ -1,4 +1,4 @@
-<p>In Identity and Aspire, the UI owns the account database and generated records. The Aspire API serves a separate catalogue. Register each service in the process that owns its work.</p>
+<p>In Identity and Aspire, the UI owns the account database and generated records. The Aspire API serves a separate catalogue. In Enterprise, the API owns generated records and the UI calls it with a short-lived permission token. Register each service in the process that owns its work.</p>
 <p>These C# fragments assume the named packages and your own application types. Combine the relevant features in one registration for each context.</p>
 @foreach (Recipe recipe in Recipes)
 {

@@ -6,6 +6,8 @@
 
 [Start a Blazor app with Visual Studio or the .NET CLI](Templates/README.md) · [Preview the layouts](Samples/Craft.CSS.Showcase/StarterGallery.razor) · [Enterprise workspace](docs/Application-Foundation.md#milestone-18--enterprise-shell)
 
+[Enterprise Aspire starter and deployment guide](Templates/Enterprise/README.md) · Create with `dotnet new craft-enterprise -n TrailOffice` after installing the kit.
+
 [Application foundation and hosting decisions](docs/Application-Foundation.md) · [Build your own layout](Samples/Craft.CSS.Showcase/LayoutGuide.razor)
 
 [Library review and deployment gaps](docs/Library-Review.md)

@@ -96,6 +96,19 @@
             """
             builder.Services.AddCraftMemoryCache("library-development");
             """,
-            "Invalidate entries on writes. For multiple instances register a distributed provider and use AddCraftDistributedCache instead.")
+            "Invalidate entries on writes. For multiple instances register a distributed provider and use AddCraftDistributedCache instead."),
+        new("Retry a create safely", "Infrastructure", "Craft.Idempotency",
+            "Add model.AddOperationReceipts() and migrate the database. Authorize each request. Reuse the draft UUID and the same serialized business fields for retries.",
+            """
+            var store = new IdempotencyStore(db, TimeProvider.System);
+            var key = new OperationKey(scope, userId, "orders.create", requestId);
+            var result = await store.ExecuteAsync(key, payload, TimeSpan.FromHours(24), async ct =>
+            {
+                db.Add(order);
+                await db.SaveChangesAsync(ct);
+                return order.Id.ToString();
+            }, cancellationToken);
+            """,
+            "Resolve a replayed reference under current permissions. Try changing the payload with the same key and check for Conflict. Schedule cleanup with PurgeExpiredAsync.")
     ];
 }

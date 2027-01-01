@@ -9,6 +9,12 @@ public sealed partial class __Entity__Service(IEntityRepository<DomainRow> repos
 {
     private static __Entity__Dto Project(DomainRow row) => new(row.Id, row.Revision, __Values__);
 
+    public override async Task<__Entity__Dto?> FindAsync(Owner owner, long id, CancellationToken token)
+    {
+        DomainRow? row = await repository.FindAsync(owner, id, token);
+        return row is null ? null : Project(row);
+    }
+
     public override bool Supports(RecordQuery query)
         => query.Name is null && query.Category is null && query.Sort is null or __SortNames__;
 

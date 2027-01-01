@@ -1,3 +1,4 @@
+using Craft.Idempotency;
 using CraftDesk;
 using System.Net;
 using System.Net.Http.Json;
@@ -58,13 +59,48 @@ var draft = new AssetDraft { Name = " Desk ", Category = "Office", UnitPrice = 2
 Check((await service.SaveAsync(owner, 0, 0, draft, default)).Status == Outcome.Invalid);
 draft.UnitPrice = 2.11m;
 int sends = 0;
-WriteResult lost = await WriteResult.SendAsync(async () =>
+var store = new IdempotencyStore(db, TimeProvider.System);
+var key = new OperationKey(owner.Scope, owner.Account, "asset.create", draft.RequestKey);
+var retention = TimeSpan.FromHours(1);
+async Task<string?> Save(CancellationToken token)
 {
     sends++;
-    Check((await service.SaveAsync(owner, 0, 0, draft, default)).Status == Outcome.Saved);
+    var result = await service.SaveAsync(owner, 0, 0, draft, token);
+    Check(result.Status == Outcome.Saved);
+    return result.Item!.Id.ToString();
+}
+WriteResult lost = await WriteResult.SendAsync(async () =>
+{
+    Check((await store.ExecuteAsync(key, "desk"u8.ToArray(), retention, Save)).Status == ReceiptStatus.Committed);
     throw new TaskCanceledException();
 }, default);
-Check(lost.Uncertain && sends == 1);
+Check(lost.Uncertain);
+Check((await store.ExecuteAsync(key, "desk"u8.ToArray(), retention, Save)).Status == ReceiptStatus.Replayed);
+Check((await store.ExecuteAsync(key, "changed"u8.ToArray(), retention, Save)).Status == ReceiptStatus.Conflict);
+Check(sends == 1 && await store.PurgeExpiredAsync() == 0);
+
+if (provider != "Sqlite")
+{
+    var competing = owner with { Account = Guid.NewGuid().ToString() };
+    async Task<ReceiptResult> AttemptAsync()
+    {
+        await using var context = new RecordsDb(options.Options);
+        var receipts = new IdempotencyStore(context, TimeProvider.System);
+        return await receipts.ExecuteAsync(key with { Actor = competing.Account }, "desk"u8.ToArray(), retention, async ct =>
+        {
+            var assets = new AssetService(new AssetRepository(context));
+            var saved = await assets.SaveAsync(competing, 0, 0, draft, ct);
+            await Task.Delay(100, ct);
+            return saved.Item!.Id.ToString();
+        });
+    }
+    var attempts = await Task.WhenAll(AttemptAsync(), AttemptAsync());
+    Check(attempts.Count(x => x.Status == ReceiptStatus.Committed) == 1 &&
+          attempts.Count(x => x.Status == ReceiptStatus.Replayed) == 1 &&
+          attempts[0].Reference == attempts[1].Reference);
+    Check((await service.ListAsync(competing, new(), default)).Total == 1);
+}
+
 AssetDto row = (await service.ListAsync(owner, new(), default)).Items.Single();
 Check(row.Name == "Desk" && row.Revision == 1);
 foreach (Owner other in new[] { owner with { Scope = "tenant:east" }, owner with { Account = "other" } })

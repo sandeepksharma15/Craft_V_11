@@ -48,7 +48,7 @@ internal sealed record Schema(string Name, string Namespace, Field[] Fields)
                 || property.AccessorList.Accessors.Any(a => a.Modifiers.Count > 0 || a.Body is not null || a.ExpressionBody is not null))
                 throw new ArgumentException($"Expected a unique public get/set property for {key}.");
 
-            if (persistence && (key.ToLowerInvariant() is "scope" or "account" or "parentid"
+            if (persistence && (key.ToLowerInvariant() is "scope" or "account" or "parentid" or "requestkey"
                 || key is not ("Id" or "Revision") && key.ToLowerInvariant() is "id" or "revision"))
                 throw new ArgumentException($"Reserved persistence property {key}.");
 

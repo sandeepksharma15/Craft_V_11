@@ -8,7 +8,8 @@ internal static class Enterprise
             !File.Exists(Path.Combine(root, "UI", "RecordClient.cs")))
             throw new ArgumentException("Incomplete Enterprise starter.");
 
-        if (!File.Exists(Path.Combine(root, "UI", "WriteResult.cs")))
+        if (!File.Exists(Path.Combine(root, "UI", "WriteResult.cs"))
+            || !File.Exists(Path.Combine(root, "Infrastructure", "CreateOperationReceipts.cs")))
             throw new ArgumentException("Upgrade the Enterprise starter first or use the CLI from its original kit.");
 
         Dictionary<string, string> files;

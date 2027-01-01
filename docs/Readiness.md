@@ -1,4 +1,8 @@
-# Craft readiness after Phase A
+# Craft readiness after Phase B
+
+## Enterprise create retries
+
+Run the [receipt migration and client upgrade](../Templates/Enterprise/README.md#upgrade-from-milestone-28). Send two simultaneous requests with one key, restore the same draft in a refreshed tab and check for a single record. Test changed fields (409), revoked write access (403) and deletion before replay (410). Verify retention and scheduled cleanup. Outside the configured window reconcile manually. The Phase A guidance on uncertain outcomes still applies to updates, deletes and older clients.
 
 ## Choose a starting point
 

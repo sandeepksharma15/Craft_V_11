@@ -40,7 +40,7 @@
     <Snippet Language="Terminal" Text="@Purchasing" />
     <h2>6. Prepare for deployment</h2>
     <p>The UI owns accounts. The API owns Asset and Supplier. Use the generated README to configure the records provider, migrate each database and check API readiness. Keep the generated migration and the UI module manifest in source control.</p>
-    <p>In Production, expect /health/ready to return 503 while a required migration is missing. After an uncertain save, check the list in another tab before creating another record. Account closure requires review by default because the API retains its own data.</p>
+    <p>In Production, expect /health/ready to return 503 while a required migration is missing. If a create times out, save the unchanged draft again within the retry window (24 hours by default). After a refresh, choose Restore draft to reuse its Idempotency-Key. Starting a new draft creates a new key. Account closure requires review by default because the API retains its own data.</p>
 }
 else
 {

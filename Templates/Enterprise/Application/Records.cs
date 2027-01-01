@@ -17,6 +17,7 @@ public enum Outcome { Saved, Invalid, Missing, Conflict }
 
 public abstract class ModuleService<TDto, TDraft> where TDraft : class
 {
+    public abstract Task<TDto?> FindAsync(Owner owner, long id, CancellationToken token);
     public abstract bool Supports(RecordQuery query);
     public abstract Task<RecordPage<TDto>> ListAsync(Owner owner, RecordQuery query, CancellationToken token);
     public abstract Task<(Outcome Status, TDto? Item)> SaveAsync(Owner owner, long id, long revision,
@@ -35,9 +36,16 @@ public abstract class ModuleService<TDto, TDraft> where TDraft : class
 
 public abstract class RecordService<TDto, TDraft>(string module, IRecordRepository repository)
     : ModuleService<TDto, TDraft>
+    where TDto : class
     where TDraft : class, IRecordDraft
 {
     protected abstract TDto Project(BusinessRecord row);
+
+    public override async Task<TDto?> FindAsync(Owner owner, long id, CancellationToken token)
+    {
+        BusinessRecord? row = await repository.FindAsync(owner, id, token);
+        return row is null ? null : Project(row);
+    }
 
     public override bool Supports(RecordQuery query) => query.Sort is null or "Name" or "Category" or "Active";
 

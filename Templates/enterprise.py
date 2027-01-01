@@ -9,7 +9,7 @@ from accounts import replace
 HERE = Path(__file__).resolve().parent
 
 
-def stage_enterprise(root):
+def stage_enterprise(root, feed, version):
     source = HERE / "Enterprise"
     for file in source.rglob("*"):
         if file.is_file() and not {"bin", "obj", ".vs"}.intersection(file.parts):
@@ -17,6 +17,8 @@ def stage_enterprise(root):
             target.parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(file, target)
 
+    shutil.copy(feed / f"Craft.Idempotency.{version}.nupkg", root / "UI/CraftPackages")
+    replace(root / "Infrastructure/Infrastructure.csproj", "@@VERSION@@", version)
     manage = root / "UI/Components/Account/Pages/Manage"
     replace(manage / "PersonalData.razor", "This page allows you to download or delete that data.",
             "This download covers your Identity profile. Contact your administrator about API business records.")
@@ -61,6 +63,15 @@ else
 
     program = root / "Api/Program.cs"
     replace(program, "string publicKey =", """RecordApi.Register(builder);
+if (args is ["--purge-receipts"])
+{
+    await using WebApplication maintenance = builder.Build();
+    await using AsyncServiceScope maintenanceScope = maintenance.Services.CreateAsyncScope();
+    var store = maintenanceScope.ServiceProvider.GetRequiredService<Craft.Idempotency.IdempotencyStore>();
+    Console.WriteLine($"Expired receipts removed: {await store.PurgeExpiredAsync()}");
+    return;
+}
+
 if (args is ["--migrate"])
 {
     await using WebApplication migration = builder.Build();

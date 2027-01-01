@@ -77,6 +77,23 @@ public sealed class ApplicationTests
     }
 
     [Fact]
+    public async Task PagedInboxMarksHiddenUnreadThroughSnapshotAndKeepsSourceCursorsIndependent()
+    {
+        var store = new TestStore();
+        var source = new TestSource();
+        var session = new WorkspaceSession(store, [source]);
+        WorkspaceSnapshot snapshot = Data with
+        {
+            Inbox = [new InboxItem(5, "Older", true), new InboxItem(12, "External", false) { Source = "extra" }],
+            Window = new InboxWindow(9, 30, null)
+        };
+        Assert.Equal(31, snapshot.UnreadCount);
+        Assert.True(await session.MarkReadAsync(snapshot, TestContext.Current.CancellationToken));
+        Assert.Equal(new MarkRead(9), store.Change);
+        Assert.Equal(12, source.Through);
+    }
+
+    [Fact]
     public async Task DeniedWorkspaceDoesNotQueryAdditionalSources()
     {
         var source = new TestSource();

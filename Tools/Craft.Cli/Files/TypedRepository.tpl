@@ -45,8 +45,9 @@ public sealed class __Entity__Repository(RecordsDb db) : IEntityRepository<Domai
 __Ordering__
             _ => rows.OrderByDescending(row => row.Id)
         };
-        return new(await order.ThenBy(row => row.Id).Skip((query.Page - 1) * query.Size)
-            .Take(query.Size).ToArrayAsync(token), total);
+        DomainRow[] items = await order.ThenBy(row => row.Id).Skip((query.Page - 1) * query.Size)
+            .Take(query.Size).ToArrayAsync(token);
+        return RecordPage<DomainRow>.FromWindow(items, total, query);
     }
 
     public async Task<Outcome> CommitAsync(Owner owner, DomainRow row, bool delete, CancellationToken token)

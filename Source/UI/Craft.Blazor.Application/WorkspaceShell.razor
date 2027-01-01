@@ -121,6 +121,13 @@ else
                                     <CraftCluster>
                                         <CraftButton Disabled="@(Unread == 0 || _busy)" OnClick="ReadAsync">@Text["Mark all as read"]</CraftButton>
                                     </CraftCluster>
+                                    @if (_olderInbox || _data.Window?.OlderThan is not null)
+                                    {
+                                        <CraftCluster>
+                                            <CraftButton Secondary Disabled="@(!_olderInbox || _busy)" OnClick="LatestAsync">@Text["Newest messages"]</CraftButton>
+                                            <CraftButton Secondary Disabled="@(_data.Window?.OlderThan is null || _busy)" OnClick="OlderAsync">@Text["Older messages"]</CraftButton>
+                                        </CraftCluster>
+                                    }
                                     @if (_data.Inbox.Length == 0)
                                     {
                                         <p>@Text["No notifications yet."]</p>

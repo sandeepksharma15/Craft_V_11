@@ -1,4 +1,8 @@
-# Craft V11 library review after Milestone 22
+# Craft V11 library review
+
+**Current status after Phase A.** [Readiness](Readiness.md) covers all six starters. Enterprise checks migration history, handles uncertain writes and bounds inconsistent page totals. Account-backed inboxes use bounded pages. See the [Enterprise guide](../Templates/Enterprise/README.md) for the two-store account lifecycle. Shared idempotency, snapshot pagination, automated data disposition and a full operational dashboard remain separate work.
+
+## Historical review after Milestone 22
 
 **Milestone 25 update.** See [current readiness and deployment checks](Readiness.md). The original findings below are historical. Related workflows now support database paging, grants, conflict review and scoped activity history. License placeholders have been replaced.
 

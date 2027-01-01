@@ -7,6 +7,7 @@ import json
 import os
 import re
 import secrets
+import sqlite3
 import subprocess
 import time
 
@@ -144,7 +145,39 @@ def exercise_browser(port, ui):
         click("View PO-123")
         click("View New milling bit")
         page.get_by_role("heading", name="OrderLine details").wait_for()
+        page.goto(origin + "/Account/Manage/DeletePersonalData")
+        page.get_by_text("Account closure requires review.", exact=False).wait_for()
+        assert not page.locator('form[name="delete-user"], button:has-text("Delete data and close")').count()
         browser.close()
+        return email, password
+
+
+def verify_retention(port, credentials, database, accounts):
+    from playwright.sync_api import sync_playwright
+
+    email, password = credentials
+    with sqlite3.connect(accounts) as db:
+        account = db.execute("SELECT Id FROM AspNetUsers WHERE Email = ?", (email,)).fetchone()[0]
+    with sync_playwright() as engine:
+        browser = engine.chromium.launch(executable_path=os.getenv("CHROMIUM_PATH"))
+        page = browser.new_page()
+        origin = f"http://127.0.0.1:{port}"
+        page.goto(origin + "/Account/Login")
+        page.locator('[name="Input.Email"]').fill(email)
+        page.locator('[name="Input.Password"]').fill(password)
+        page.locator("main button[type=submit]").first.click()
+        page.locator('a[href="workspace"]').first.wait_for()
+        page.goto(origin + "/Account/Manage/DeletePersonalData")
+        page.get_by_text("Business records remain", exact=False).wait_for()
+        page.locator('[name="Input.Password"]').fill(password)
+        page.get_by_role("button", name="Delete data and close my account").click()
+        page.wait_for_url("**/Account/Login**")
+        browser.close()
+    with sqlite3.connect(accounts) as db:
+        assert db.execute("SELECT COUNT(*) FROM AspNetUsers WHERE Id = ?", (account,)).fetchone()[0] == 0
+    with sqlite3.connect(database) as db:
+        for table in ("Records", "Craft_PurchaseOrder", "Craft_PurchaseOrder_Lines"):
+            assert db.execute(f"SELECT COUNT(*) FROM {table} WHERE Account = ?", (account,)).fetchone()[0] == 1
 
 
 def verify_enterprise(home, dotnet, env, generate):
@@ -166,13 +199,29 @@ def verify_enterprise(home, dotnet, env, generate):
     public = subprocess.check_output(["openssl", "pkey", "-pubout", "-outform", "DER"], input=private)
     settings = dict(env, ASPNETCORE_ENVIRONMENT="Development", DOTNET_ENVIRONMENT="Development")
     database = dict(Records__Provider="Sqlite", ConnectionStrings__Records=f"Data Source={home / 'records.db'}")
-    subprocess.run(["dotnet", "Api.dll", "--migrate"], env=dict(env, **database), cwd=api, check=True)
-    with running(api / "Api.dll", dict(settings, **database, Catalog__PublicKey=base64.b64encode(public).decode())) as port:
+    production = dict(env, **database, Catalog__PublicKey=base64.b64encode(public).decode(),
+                      DOTNET_ENVIRONMENT="Production", ASPNETCORE_ENVIRONMENT="Production")
+    migrate = ["dotnet", "Api.dll", "--migrate"]
+    subprocess.run(migrate, env=production, cwd=api, check=True)
+    # Simulate a previous deployment with only the standard records table.
+    with sqlite3.connect(home / "records.db") as db:
+        db.execute("DROP TABLE Craft_PurchaseOrder_Lines")
+        db.execute("DROP TABLE Craft_PurchaseOrder")
+        db.execute("DROP TABLE Craft_Part")
+        db.execute("DELETE FROM __EFMigrationsHistory WHERE MigrationId LIKE '20260102%'")
+    with running(api / "Api.dll", production) as port:
+        get(port, "/health/live", 200)
+        get(port, "/health/ready", 503)
+    subprocess.run(migrate, env=production, cwd=api, check=True)
+    with running(api / "Api.dll", production) as port:
         exercise_api(port, private, home / "development.pem")
         settings["Catalog__SigningKey"] = b"".join(private.splitlines()[1:-1]).decode()
         settings["Services__api__http__0"] = f"http://127.0.0.1:{port}"
         with running(ui / "UI.dll", settings) as ui_port:
             verify_docs(ui_port)
             if env.get("CRAFT_SHELL_BROWSER"):
-                exercise_browser(ui_port, ui)
+                credentials = exercise_browser(ui_port, ui)
+        if env.get("CRAFT_SHELL_BROWSER"):
+            with running(ui / "UI.dll", dict(settings, AccountClosure__Mode="Retain")) as ui_port:
+                verify_retention(ui_port, credentials, home / "records.db", ui / "App_Data/accounts.db")
     print("Enterprise verified", flush=True)

@@ -1,4 +1,4 @@
-# Craft readiness after Milestone 25
+# Craft readiness after Phase A
 
 ## Choose a starting point
 
@@ -9,6 +9,15 @@
 | Learn layouts | [Starter gallery](../Templates/README.md) | Dashboard, Portal and Focus use temporary circuit data |
 | Persist work | [Identity](../Templates/Accounts/README.md) | UI owns authentication, SQLite, migrations and generated business records |
 | Orchestrate services | [Aspire](../Templates/Aspire/README.md) | Same UI ownership plus a separate catalog API, Domain, Infrastructure and ServiceDefaults |
+| Generate API-owned records | [Enterprise](../Templates/Enterprise/README.md) | Separate UI accounts and records API. SQLite locally, SQL Server or PostgreSQL for business records. Includes a typed purchase order example. |
+
+## Phase A release checks
+
+1. Use matching packages, templates and CLI. Generated applications are source copies. Updating a package alone will not update their code. See the [Enterprise upgrade checklist](../Templates/Enterprise/README.md#upgrade-from-milestone-28).
+2. With production settings, run the new API against a disposable copy of the previous records database. If a required migration is absent, expect /health/live to return 200 and /health/ready to return 503. Run the migration command once, check readiness again and exercise each deployed module. A migration history check cannot detect every manual schema change.
+3. Submit invalid data, revoke access and edit a stale revision in separate tests. A lost response after commit must leave the outcome uncertain. Check the stored record before trying a new create. There is no cross-request deduplication guarantee.
+4. Open a populated inbox. Verify the unread badge counts older messages. After opening the page, insert a message and mark all as read. The new message must remain unread.
+5. Confirm the [account closure policy](../Templates/Enterprise/README.md#account-closure) and the restore procedure for both stores. Verify authentication, ownership and retention after closure. Test restores only on isolated infrastructure.
 
 The generated SQLite app is a single-host starting point. Validate hosting, backup, availability and recovery requirements before taking live data. Keep business transactions under one owner. For an independent API deployment, move the use case and authorization with the transaction. Repository provider tests alone do not establish generated module compatibility with other databases.
 
@@ -20,6 +29,7 @@ The generated SQLite app is a single-host starting point. Validate hosting, back
 | Library, CLI and templates | Match the kit VERSION across all inputs |
 | Related documents | Format 2, V3 adds activity storage |
 | Related API | GET /api/modules/inventory/?table=Product&page=1&size=20 returns items, more and labels |
+| Enterprise | Apply API and UI migrations independently. Keep the generated module manifest and immutable migration files. |
 | Upgrade | [Rehearse regeneration and migration](../Tools/Craft.Cli/README.md#milestone-25-operations) on a restored copy |
 
 1. Use a clean checkout and an empty kit directory. [Build and verify the packages](NuGet-Packaging.md), then run the [starter verifier](../Templates/README.md). Keep the exact source commit, kit and checksums with the deployment. Checksums detect changes relative to a trusted manifest. CI downloads expire in 30 days. Archive approved releases separately.

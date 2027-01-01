@@ -2,7 +2,7 @@
 
 From the repository root, run `dotnet run --project Samples/Craft.CSS.Showcase` with the .NET 11 SDK.
 Open the printed address and append `/docs`. Existing showcase routes keep their original URLs.
-The five generated starters include this portal in Development. In Aspire use the UI address.
+The six generated starters include this portal in Development. In Aspire and Enterprise use the UI address.
 
 | Route | Try this |
 | --- | --- |
@@ -32,4 +32,4 @@ Showcase flag. Include public documentation only since the source and static ass
 
 The showcase CI job runs .github/scripts/verify-craft-portal.py against the live showcase with Chromium and axe-core.
 It checks responsive layouts, search, copy, token export and the generated Razor in an independent project.
-Templates/verify.py checks each route and asset against the five published starter applications.
+Templates/verify.py checks each route and asset against the six published starter applications.

@@ -23,6 +23,7 @@ public sealed class ApplicationText(IConfiguration configuration)
         ["Workspace name"] = "اسم مساحة العمل", ["Announcement"] = "إعلان", ["Save settings"] = "حفظ الإعدادات",
         ["Accept new work orders"] = "قبول طلبات العمل الجديدة", ["Recent work"] = "أحدث الأعمال",
         ["Unread notifications"] = "إشعارات غير مقروءة", ["Mark all as read"] = "قراءة الكل",
+        ["Newest messages"] = "أحدث الرسائل", ["Older messages"] = "رسائل أقدم",
         ["Read"] = "مقروء", ["New"] = "جديد", ["No notifications yet."] = "لا إشعارات حتى الآن.",
         ["Changes saved."] = "تم حفظ التغييرات.", ["Notifications read."] = "تمت قراءة الإشعارات.",
         ["This page is unavailable."] = "هذه الصفحة غير متاحة.", ["Retry"] = "إعادة المحاولة",

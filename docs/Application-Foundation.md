@@ -56,7 +56,7 @@ The [Aspire solution](../Templates/Aspire/README.md) separates UI and API trust.
 
 ## Milestone 18 · Enterprise shell
 
-Run the showcase and open [the shell](../Source/UI/Craft.Blazor.Application/WorkspaceShell.razor) at `/shell`. All five starters consume the same application package. Dashboard, Portal and Focus add a preview alongside their original layouts. Identity and Aspire use the shell as `/workspace`. Static Identity and administration routes retain their HTTP form and antiforgery behavior.
+Run the showcase and open [the shell](../Source/UI/Craft.Blazor.Application/WorkspaceShell.razor) at `/shell`. All six starters consume the same application package. Dashboard, Portal and Focus add a preview alongside their original layouts. Identity, Aspire and Enterprise use the shell as `/workspace`. Static Identity and administration routes retain their HTTP form and antiforgery behavior.
 
 | Concern | Extension point |
 | --- | --- |
@@ -95,8 +95,8 @@ Run the showcase at `/shell` or generate an Identity or Aspire starter for the d
 
 ## Milestone 21 · Module scaffolding
 
-[Craft.Cli](../Tools/Craft.Cli/README.md) produces editable C# and Razor from an annotated entity. [Product](../Samples/Craft.CSS.Showcase/Modules/Product) is the generated reference. Open /starters for commands and /shell for the running example. All five starters include [ModuleHost](../Samples/Craft.CSS.Showcase/Modules/ModuleHost.cs), which discovers modules in the compiled UI assembly. Adding a new folder requires a rebuild.
+[Craft.Cli](../Tools/Craft.Cli/README.md) produces editable C# and Razor from an annotated entity. [Product](../Samples/Craft.CSS.Showcase/Modules/Product) is the generated reference. Open /starters for commands and /shell for the running example. All six starters include [ModuleHost](../Samples/Craft.CSS.Showcase/Modules/ModuleHost.cs), which discovers modules in the compiled UI assembly. Adding a new folder requires a rebuild.
 
-The authenticated starters keep module data and endpoints with the UI host's account store. Aspire can reference an entity from Domain. Its catalog service retains its independent authorization model. Each generated module has separate read and write capabilities. Review the grants in AccessPolicy.cs, test unauthenticated and cross-account requests and apply the generated SQLite migration before deployment.
+Identity and Aspire keep module data and endpoints with the UI host's account store. [Enterprise](../Templates/Enterprise/README.md) uses separate API storage and migrations for generated records. Aspire can reference an entity from Domain. Its catalog service retains its independent authorization model. Each generated module has separate read and write capabilities. Review the grants in AccessPolicy.cs, test unauthenticated and cross-account requests and apply the generated SQLite migration before deployment.
 
 [Integration checks](../Templates/verify_modules.py) install the kit tool, exercise dry runs and name conflicts, check the Visual Studio item template, build a custom entity, compare Product output, and test authorized HTTP requests. [Browser checks](../Templates/verify_shell.py) exercise generated fields and durable CRUD.

@@ -72,11 +72,29 @@ The generated API uses /api/modules/purchaseorder and /api/modules/purchaseorder
 - Run the original command with --regenerate --dry-run, then remove --dry-run to refresh clean files. You can change display labels and validation rules. An edited generated file, a missing manifest, a changed field layout or a changed migration stops regeneration. Keep custom code in separate files.
 - Each typed module creates its own migration in Infrastructure. Review the migration before applying it. Table changes, renames and data transfers require a new reviewed migration. Never rewrite a deployed migration. Test upgrades on a restored copy before deployment.
 
+## Account closure
+
+The UI owns local work orders, preferences, inbox and Identity. The API owns business rows keyed by scope and immutable account ID. An Identity export excludes API records. Configure the UI with the policy appropriate to your deployment.
+
+| AccountClosure__Mode | Behavior |
+| --- | --- |
+| Review (default, including unrecognized values) | Self-service deletion is blocked. The account stays active until an operator acts. Provide a support contact and a review process. |
+| Retain | A confirmed self-service deletion removes the Identity account and dependent local data. API records remain under the original ID. Registering the same email creates no access to them. |
+
+Before enabling Retain, document a legal basis, retention deadline, business owner and access controls. During review, verify the request and capture the immutable account ID and all affected scopes. Suspend access, revoke sessions and allow issued API credentials to expire before moving data. Check legal holds. Inventory standard and typed tables and dependent rows. Record the approved decision and verify completion separately for each store. Use a reviewed maintenance procedure for transfer, anonymization or erasure. Never assign records by email or rely on UI deletion for API erasure. If interrupted, check the current state in each store before continuing. Preserve the closure register separately and reconcile it before reopening any restored backup.
+
+## Upgrade from Milestone 28
+
+1. Back up both stores, generated code and manifests. Create a fresh Enterprise starter with the matching kit. Compare its API readiness handler, Contracts/Records.cs, UI/RecordClient.cs, UI/WriteResult.cs, account management pages, workspace store and tests with your app. Merge changes and choose the account policy explicitly.
+2. Update Craft.Blazor.Application and related packages together. Regenerate each clean module with the original arguments plus --regenerate --dry-run, then run without --dry-run. Resolve local edits manually and preserve existing migration files. Migrate the shared and generated client code together.
+3. Verify /health/live independently of /health/ready. The latter checks applied migrations and access to Records. Verify module tables with representative reads after migration. Development runs migrations automatically. Use Production to rehearse the deployment sequence.
+4. After a timeout or unexpected server failure, keep the draft and check for a committed result from a new tab. The current editor blocks another write until closed. Reloading or starting another editor is not a duplicate-prevention guarantee. Preserve any unsaved values before cancelling. The API does not replay requests.
+
 ## HTTP contract
 
 GET /api/modules/asset accepts page (one-based), size (1–100), search, name, category, sort (Name, Category or Active) and descending. The result contains items and total. POST accepts a draft such as `{"name":"Lathe","category":"Tools","unitPrice":150,"active":true}`. PUT /api/modules/asset/{id}?revision=1 replaces the draft fields. DELETE at the same URL permanently removes the record. Use the current revision on every update and delete. Treat IDs as 64-bit integers.
 
-Read requires asset.read and writes require asset.write. The server accepts only the configured scope. Expect Problem Details for 400 invalid input, 401 missing or invalid token, 403 insufficient permission, 404 absent or unowned record and 409 stale revision. On a conflict reload and compare before reapplying changes. After a network failure check the list before retrying a create. Writes are not automatically retried.
+Read requires asset.read and writes require asset.write. The server accepts only the configured scope. Expect Problem Details for 400 invalid input, 401 missing or invalid token, 403 insufficient permission, 404 absent or unowned record and 409 stale revision or dependent records. On a conflict reload and compare before reapplying changes. After a network failure check the list before retrying a create. Writes are not automatically retried.
 
 ## Persistence and deployment
 

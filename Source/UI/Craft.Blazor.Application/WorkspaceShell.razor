@@ -140,7 +140,7 @@ else
                                 case "preferences":
                                     <CraftPanel>
                                         <CraftStack>
-                                            <WorkspaceLanguage Value="_data.Appearance.Language" ValueChanged="SetLanguageAsync" Disabled="_busy" />
+                                            <WorkspaceLanguage Value="@_data.Appearance.Language" ValueChanged="SetLanguageAsync" Disabled="_busy" />
                                             <p>@Text["Format preview"] · <bdi>@Text.Format(new DateOnly(2026, 12, 31), "D")</bdi> · <bdi>@Text.Format(12345.67m, "N2")</bdi></p>
                                             <CraftSwitch Label='@Text["Dark theme"]' Value="_data.Appearance.Dark" ValueChanged="SetDarkAsync" />
                                             <CraftSwitch Label='@Text["Compact layout"]' Value="_data.Appearance.Compact" ValueChanged="SetCompactAsync" />

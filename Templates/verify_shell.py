@@ -202,7 +202,8 @@ def verify_shell(origin, email, password, database, account):
         with sqlite3.connect(database) as db:
             assert db.execute("SELECT Actor, Percentage FROM FeatureHistory WHERE Scope='application' "
                               "AND Code='orders.batch' ORDER BY Revision").fetchall() == [(account, 0), (account, None)]
-        page.reload()
+        # The earlier command search deep-linked an editor. Reopen the collection explicitly.
+        page.goto(origin + "/workspace?view=orders")
         ready()
         select_orders()
         second = page.context.new_page()

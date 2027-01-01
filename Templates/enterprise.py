@@ -66,8 +66,8 @@ else
 if (args is ["--purge-receipts"])
 {
     await using WebApplication maintenance = builder.Build();
-    await using AsyncServiceScope scope = maintenance.Services.CreateAsyncScope();
-    var store = scope.ServiceProvider.GetRequiredService<Craft.Idempotency.IdempotencyStore>();
+    await using AsyncServiceScope maintenanceScope = maintenance.Services.CreateAsyncScope();
+    var store = maintenanceScope.ServiceProvider.GetRequiredService<Craft.Idempotency.IdempotencyStore>();
     Console.WriteLine($"Expired receipts removed: {await store.PurgeExpiredAsync()}");
     return;
 }

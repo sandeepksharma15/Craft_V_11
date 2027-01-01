@@ -27,6 +27,7 @@ LAYOUTS = {
 def stage_shell(folder, preview):
     shutil.copytree(SHOWCASE / "Portal", folder / "Portal")
     shutil.copyfile(SHOWCASE / "wwwroot/craft-docs.css", folder / "wwwroot/craft-docs.css")
+    shutil.copyfile(SHOWCASE / "wwwroot/craft-docs.js", folder / "wwwroot/craft-docs.js")
     pages = folder / "Pages" if preview else folder / "Components/Pages"
     shutil.copyfile(ROOT / "Templates/Docs.razor.in", pages / "Docs.razor")
     (folder / "Modules").mkdir()

@@ -5,6 +5,7 @@
     <CraftStack>
         <CraftTextInput Label='@Text["Workspace name"]' Required @bind-Value="_draft.Name" />
         <CraftTextInput Label='@Text["Announcement"]' Multiline @bind-Value="_draft.Announcement" />
+        <WorkspaceLanguage TenantDefault @bind-Value="_draft.Language" />
         @if (IntakeLabel is not null)
         {
             <CraftSwitch Label="@Text[IntakeLabel]" @bind-Value="_draft.Intake" />
@@ -25,9 +26,10 @@
         _draft.Name = Settings.Name;
         _draft.Announcement = Settings.Announcement;
         _draft.Intake = Settings.Intake;
+        _draft.Language = Text.Defaults.Allows(Settings.Language) ? Settings.Language : null;
     }
 
     private Task SaveAsync()
         => Save.InvokeAsync(new SaveSettings(new WorkspaceSettings(_draft.Name!.Trim(),
-            _draft.Announcement?.Trim() ?? "", _draft.Intake, Settings.Revision)));
+            _draft.Announcement?.Trim() ?? "", _draft.Intake, Settings.Revision) { Language = _draft.Language }));
 }

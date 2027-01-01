@@ -100,6 +100,7 @@ def exercise(port, root, aspire, app, settings):
         require("Check exit lights" not in member and "Check exit lights" not in visit("/workspace?view=inbox"),
                 "Another account saw a private order or notification")
         require('data-craft-theme="dark"' not in member, "Appearance crossed accounts")
+        require('lang="en-US"' in member, "Workspace language missing on second account")
     require(api(browser, origin, "GET")["totalCount"] == 0, "Generated records crossed accounts")
     require(api(browser, origin, "GET", "?table=Product", module="inventory")["items"] == [], "Inventory crossed accounts")
     exercise_sharing(owner, browser, origin, operator, target, fixture)

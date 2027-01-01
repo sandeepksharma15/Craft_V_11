@@ -19,6 +19,7 @@ public sealed class CraftGridColumn<TEntity> : ComponentBase where TEntity : cla
     [Parameter] public Expression<Func<TEntity, object?>>? PropertyExpression { get; set; }
     [Parameter] public string? Field { get; set; }
     [Parameter] public string? Title { get; set; }
+    [Parameter] public CultureInfo? Culture { get; set; }
     [Parameter] public string? Format { get; set; }
     [Parameter] public RenderFragment<TEntity>? Template { get; set; }
     [Parameter] public bool Visible { get; set; } = true;
@@ -101,7 +102,7 @@ public sealed class CraftGridColumn<TEntity> : ComponentBase where TEntity : cla
 
     internal string Text(TEntity item) => Value(item) switch
     {
-        IFormattable value => value.ToString(Format, CultureInfo.CurrentCulture),
+        IFormattable value => value.ToString(Format, Culture ?? CultureInfo.CurrentCulture),
         object value => value.ToString() ?? string.Empty,
         _ => string.Empty
     };

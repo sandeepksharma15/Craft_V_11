@@ -1,5 +1,7 @@
 # Craft.Cli
 
+Generated CRUD pages inject ApplicationText as Localizer for column titles, details and regional formatting. Update custom Page.tpl overrides and both Craft.Blazor packages together before regenerating.
+
 Generate editable source for a Craft Blazor starter with the .NET 11 SDK. Install the CLI from the extracted starter kit. Use a local tool manifest for a team project or install the command globally on your development machine.
 
 Enterprise generation requires the matching receipt-enabled host. Merge the [Enterprise upgrade](../../Templates/Enterprise/README.md#upgrade-from-milestone-28) before regenerating. RequestKey is reserved for protected draft recovery.

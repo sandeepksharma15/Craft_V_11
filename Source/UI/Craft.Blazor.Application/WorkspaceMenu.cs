@@ -132,6 +132,7 @@ public static class ApplicationRegistration
         var builder = new ApplicationBuilder();
         configure?.Invoke(builder);
         services.AddSingleton(builder.Build());
+        services.AddScoped<WorkspaceDefaults>();
         services.AddScoped<ApplicationText>();
         services.AddScoped<WorkspaceEdits>();
         services.AddScoped<Microsoft.AspNetCore.Components.Server.ProtectedBrowserStorage.ProtectedSessionStorage>();

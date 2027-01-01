@@ -1,4 +1,8 @@
-# Craft readiness after Phase B
+# Craft readiness after Phase C
+
+## Regional settings
+
+Migrate the UI account store and follow the [settings checklist](../Source/UI/Craft.Blazor.Application/README.md#regional-settings). Confirm French date and decimal formatting, Arabic direction, account isolation and default inheritance after refresh. Review untranslated business pages and validation before advertising support for a locale.
 
 ## Enterprise create retries
 

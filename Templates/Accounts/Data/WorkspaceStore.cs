@@ -15,12 +15,15 @@ internal sealed class WorkspaceStore : IOrderStore, IPagedInboxStore, IDisposabl
     private readonly IServiceScopeFactory _scopes;
     private readonly AuthenticationStateProvider _authentication;
     private readonly AccessPolicy _access;
+    private readonly WorkspaceDefaults _defaults;
     private Task<AuthenticationState> _state;
 
-    public WorkspaceStore(IServiceScopeFactory scopes, AuthenticationStateProvider authentication, AccessPolicy access)
+    public WorkspaceStore(IServiceScopeFactory scopes, AuthenticationStateProvider authentication,
+        AccessPolicy access, WorkspaceDefaults defaults)
     {
         _scopes = scopes;
         _access = access;
+        _defaults = defaults;
         _authentication = authentication;
         _state = authentication.GetAuthenticationStateAsync();
         authentication.AuthenticationStateChanged += UpdateIdentity;
@@ -50,8 +53,10 @@ internal sealed class WorkspaceStore : IOrderStore, IPagedInboxStore, IDisposabl
         ApplicationDbContext db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
         WorkspaceSettings settings = await SettingsAsync(db, token);
         Appearance appearance = await db.Database.SqlQuery<Appearance>($"""
-            SELECT Dark, Compact FROM Appearance WHERE Scope = {_access.Scope} AND Account = {id}
+            SELECT Dark, Compact, Language FROM Appearance WHERE Scope = {_access.Scope} AND Account = {id}
             """).SingleOrDefaultAsync(token) ?? new Appearance();
+        if (!_defaults.Allows(appearance.Language))
+            appearance = appearance with { Language = null };
         IQueryable<WorkOrder> orders = Owned(db, id);
         WorkOrder[] recent = await orders.OrderByDescending(order => order.Number).Take(25).ToArrayAsync(token);
         const int limit = 25;
@@ -122,11 +127,12 @@ internal sealed class WorkspaceStore : IOrderStore, IPagedInboxStore, IDisposabl
         string id = state.User.FindFirstValue(ClaimTypes.NameIdentifier)!;
         switch (change)
         {
-            case SaveAppearance preferences:
+            case SaveAppearance preferences when _defaults.Allows(preferences.Value.Language):
                 await db.Database.ExecuteSqlAsync($"""
-                    INSERT INTO Appearance (Scope, Account, Dark, Compact)
-                    VALUES ({_access.Scope}, {id}, {preferences.Value.Dark}, {preferences.Value.Compact})
-                    ON CONFLICT (Scope, Account) DO UPDATE SET Dark = excluded.Dark, Compact = excluded.Compact
+                    INSERT INTO Appearance (Scope, Account, Dark, Compact, Language)
+                    VALUES ({_access.Scope}, {id}, {preferences.Value.Dark}, {preferences.Value.Compact}, {preferences.Value.Language})
+                    ON CONFLICT (Scope, Account) DO UPDATE SET Dark = excluded.Dark, Compact = excluded.Compact,
+                        Language = excluded.Language
                     """, token);
                 break;
             case MarkRead read:
@@ -134,7 +140,8 @@ internal sealed class WorkspaceStore : IOrderStore, IPagedInboxStore, IDisposabl
                     UPDATE Inbox SET Seen = 1 WHERE Scope = {_access.Scope} AND Account = {id} AND Id <= {read.Through}
                     """, token);
                 break;
-            case SaveSettings configuration when SettingsDraft.Valid(configuration.Value):
+            case SaveSettings configuration when SettingsDraft.Valid(configuration.Value)
+                && _defaults.Allows(configuration.Value.Language):
                 if (!await directory.CanAsync(state.User, AccessPolicy.Configure, token))
                     return false;
 
@@ -144,10 +151,10 @@ internal sealed class WorkspaceStore : IOrderStore, IPagedInboxStore, IDisposabl
                     return false;
 
                 await db.Database.ExecuteSqlAsync($"""
-                    INSERT INTO WorkspaceSettings (Scope, Name, Announcement, Intake, Revision)
-                    VALUES ({_access.Scope}, {settings.Name}, {settings.Announcement}, {settings.Intake}, 1)
+                    INSERT INTO WorkspaceSettings (Scope, Name, Announcement, Intake, Revision, Language)
+                    VALUES ({_access.Scope}, {settings.Name}, {settings.Announcement}, {settings.Intake}, 1, {settings.Language})
                     ON CONFLICT (Scope) DO UPDATE SET Name = excluded.Name, Announcement = excluded.Announcement,
-                        Intake = excluded.Intake, Revision = WorkspaceSettings.Revision + 1
+                        Intake = excluded.Intake, Language = excluded.Language, Revision = WorkspaceSettings.Revision + 1
                     """, token);
                 break;
             case CompleteOrders batch when batch.Valid:
@@ -192,8 +199,8 @@ internal sealed class WorkspaceStore : IOrderStore, IPagedInboxStore, IDisposabl
 
     private async Task<WorkspaceSettings> SettingsAsync(ApplicationDbContext db, CancellationToken token)
         => await db.Database.SqlQuery<WorkspaceSettings>($"""
-            SELECT Name, Announcement, Intake, Revision FROM WorkspaceSettings WHERE Scope = {_access.Scope}
-            """).SingleOrDefaultAsync(token) ?? new WorkspaceSettings("CraftStarter");
+            SELECT Name, Announcement, Intake, Revision, Language FROM WorkspaceSettings WHERE Scope = {_access.Scope}
+            """).SingleOrDefaultAsync(token) ?? _defaults.CreateSettings("CraftStarter");
 
     private async Task<bool> SaveOrderAsync(ApplicationDbContext db, string id, WorkOrder order, CancellationToken token)
     {

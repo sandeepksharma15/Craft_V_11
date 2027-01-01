@@ -24,7 +24,7 @@ Use `@layout Craft.Blazor.Application.ApplicationLayout` and render `<WorkspaceS
 - For large inboxes implement IPagedInboxStore. Fill WorkspaceSnapshot.Window with the latest local ID, full local unread count and an exclusive cursor for the next older page. Return a null cursor on the last page. MarkRead applies through the captured latest ID, including older pages. Scope both reads and updates to the authenticated owner. Plain IWorkspaceStore implementations retain their existing behavior.
 - Register additional scoped INotificationSource implementations with unique names and monotonically increasing IDs per source. Leave Source null on host rows. Mark-read uses a separate high-water mark per source. Make writes idempotent because sources commit independently.
 - Module pages receive a cascading WorkspaceContext. Use CrudPageBase and CrudPage for validated drafts, optional confirmed deletion and a GridProvider. Apply search to the authorized query before counting. Map allowed sort fields to GridQuery.Sort, append a unique tie-breaker and call Window with PageInfo. The maximum window is 250 rows.
-- Set Workspace:Language or supply the UI culture. Arabic shell strings and direction are built in. Workspace:Translations:fr:Overview overrides a key for French. Module strings, validation and data formatting belong to the host. Workspace:Navigation:orders accepts Title, Group and Position. Configuration cannot grant permissions.
+- See [regional settings](#regional-settings) for workspace language, direction and formatting. Workspace:Navigation:orders accepts Title, Group and Position. Configuration cannot grant permissions.
 - ApplicationBoundary offers retry for rendering failures. Keep server exception handling and structured operational logging in the host.
 
 See [the work-order module](https://github.com/sandeepksharma15/Craft_V_11/tree/master/Samples/Craft.CSS.Showcase/Shell) and [the authenticated store](https://github.com/sandeepksharma15/Craft_V_11/blob/master/Templates/Accounts/Data/WorkspaceStore.cs).
@@ -63,3 +63,29 @@ app.AddCommand(new WorkspaceCommand("Toggle density", "Alt+Shift+d",
     data => new SaveAppearance(data.Appearance with { Compact = !data.Appearance.Compact }),
     "workspace.use", "compact layout"));
 ```
+
+## Regional settings
+
+AddCraftApplication registers WorkspaceDefaults and ApplicationText per scope. In an interactive server app each circuit has its own culture. Configure the UI host in appsettings.json.
+
+```json
+{
+  "Workspace": {
+    "Name": "Service desk",
+    "Announcement": "Welcome",
+    "Intake": true,
+    "Language": "en-US",
+    "SupportedCultures": ["en-US", "fr-FR", "ar-EG"],
+    "Translations": {
+      "fr": { "Category": "Catégorie", "UnitPrice": "Prix unitaire" },
+      "fr-FR": { "Overview": "Accueil" }
+    }
+  }
+}
+```
+
+- CreateSettings(fallbackName) supplies typed initial values for a workspace without a saved settings row. Persisted name, announcement and intake take precedence after the first save. Names are limited to 50 characters and announcements to 180.
+- The account language overrides the workspace language. Null means inherit. The workspace inherits Workspace:Language or the circuit’s initial UI culture. SupportedCultures controls the selectable overrides (1–64 installed cultures). Removed choices fall through to the next level. Invalid configuration fails when the scope resolves WorkspaceDefaults. Deploy with globalization data.
+- The shell tries an exact translation, then parent cultures, built-in French or Arabic and finally the English key. Add translations for your module, including display names from annotations. User content is never translated automatically.
+- Implement IWorkspaceStore using a trusted scope and account. Validate Language with WorkspaceDefaults.Allows before saving. Authorize workspace settings changes separately and compare Revision. Store nullable Language on both Appearance and WorkspaceSettings. Apply the snapshot with ApplicationText.Apply when using the services without WorkspaceShell.
+- Inject ApplicationText as Text. Use Text["Overview"], Text.Display(date), Text.Format(amount, "N2") and Culture="Text.Culture" on CraftGridColumn. The workspace sets lang and dir on its own container. This does not mutate CurrentCulture, convert currencies or time zones, or change JSON and database representations. Translate business rules, validation and pages outside the shell separately.

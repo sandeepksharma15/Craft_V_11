@@ -39,8 +39,8 @@ else
                 <strong>@_data.Settings.Name</strong>
                 <CraftCommandPalette Commands="_commands" Label='@Text["Search and commands"]' Shortcut="Control+k Meta+k"
                                      SearchLabel='@Text["Find a page, record or action"]' />
-                <button type="button" @onclick='() => OpenAsync("inbox")'>@Text["Inbox"] (@Unread)</button>
-                @if (Demo)
+                <button type="button" @onclick='() => OpenAsync("inbox")'>@Text["Inbox"] (@Text.Format(Unread, "N0"))</button>
+                @if (Demo && Text.Defaults.Allows("ar-EG") && Text.Defaults.Allows("en-US"))
                 {
                     <button type="button" @onclick="ToggleLanguage">@(Text.Direction == "rtl" ? "English" : "العربية")</button>
                 }
@@ -81,7 +81,7 @@ else
                             <CraftButton Secondary OnClick="RefreshAsync" Disabled="_busy">@Text["Refresh"]</CraftButton>
                         </Actions>
                         <ChildContent>
-                            <span role="status">@_notice</span>
+                            <span role="status">@(_notice is null ? null : Text[_notice])</span>
                             @if (_error is not null)
                             {
                                 <p role="alert">@_error</p>
@@ -96,9 +96,9 @@ else
                                     <CraftDashboard>
                                         @foreach (WorkspaceMetric metric in _data.Metrics)
                                         {
-                                            <CraftMetric Label="@Text[metric.Label]" Value="@metric.Value.ToString(Text.Culture)" />
+                                            <CraftMetric Label="@Text[metric.Label]" Value="@Text.Format(metric.Value, "N0")" />
                                         }
-                                        <CraftMetric Label='@Text["Unread notifications"]' Value="@Unread.ToString()" />
+                                        <CraftMetric Label='@Text["Unread notifications"]' Value="@Text.Format(Unread, "N0")" />
                                     </CraftDashboard>
                                     <CraftPanel>
                                         <h2>@Text["Recent work"]</h2>
@@ -140,6 +140,8 @@ else
                                 case "preferences":
                                     <CraftPanel>
                                         <CraftStack>
+                                            <WorkspaceLanguage Value="@_data.Appearance.Language" ValueChanged="SetLanguageAsync" Disabled="_busy" />
+                                            <p>@Text["Format preview"] · <bdi>@Text.Format(new DateOnly(2026, 12, 31), "D")</bdi> · <bdi>@Text.Format(12345.67m, "N2")</bdi></p>
                                             <CraftSwitch Label='@Text["Dark theme"]' Value="_data.Appearance.Dark" ValueChanged="SetDarkAsync" />
                                             <CraftSwitch Label='@Text["Compact layout"]' Value="_data.Appearance.Compact" ValueChanged="SetCompactAsync" />
                                             <p>@(Demo ? Text["These choices last for this preview."] : Text["Changes are saved to your account."])</p>

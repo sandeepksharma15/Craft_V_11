@@ -115,11 +115,17 @@ public partial class WorkspaceShell
     private IEnumerable<WorkspaceLink> VisibleLinks
         => _data!.Links.Where(link => _menu.Any(page => page.Section == link.Section && page.Component is not null));
 
-    private void ToggleLanguage()
+    private async Task ToggleLanguage()
     {
-        Text.UseCulture(Text.Direction == "rtl" ? "en" : "ar");
-        BuildCommands(_data!);
+        if (_busy || !await MayLeaveAsync())
+            return;
+
+        string language = Text.Direction == "rtl" ? "en-US" : "ar-EG";
+        await UpdateAsync(new SaveAppearance(_data!.Appearance with { Language = language }), notify: false);
     }
+
+    private Task SetLanguageAsync(string? language)
+        => SaveAsync(new SaveAppearance(_data!.Appearance with { Language = language }));
 
     private Task SetDarkAsync(bool value)
         => SaveAsync(new SaveAppearance(_data!.Appearance with { Dark = value }));
@@ -147,7 +153,7 @@ public partial class WorkspaceShell
 
     private Task LatestAsync() => UpdateAsync(null);
 
-    private async Task UpdateAsync(WorkspaceChange? change, long? before = null)
+    private async Task UpdateAsync(WorkspaceChange? change, long? before = null, bool notify = true)
     {
         if (_busy)
             return;
@@ -165,7 +171,9 @@ public partial class WorkspaceShell
                     if (change is EditorChange)
                         await Edits.DiscardAsync();
 
-                    _notice = change is MarkRead ? Text["Notifications read."] : Text["Changes saved."];
+                    if (notify)
+                        _notice = change is MarkRead ? "Notifications read." : "Changes saved.";
+
                     _selected = null;
                 }
                 else
@@ -175,7 +183,10 @@ public partial class WorkspaceShell
             _data = await Store.LoadAsync(before, _lifetime.Token);
             _olderInbox = before.HasValue;
             if (_data is not null)
+            {
+                Text.Apply(_data.Settings, _data.Appearance);
                 BuildCommands(_data);
+            }
         }
         catch (OperationCanceledException) when (_lifetime.IsCancellationRequested)
         {

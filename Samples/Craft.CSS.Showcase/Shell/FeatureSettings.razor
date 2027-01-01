@@ -1,0 +1,23 @@
+@namespace CraftWorkspace
+@using Craft.Blazor.Application
+@using Craft.Blazor.CSS
+@using Craft.FeatureManagement
+@inject IWorkspaceStore Store
+
+@if (Context.Data.Can("workspace.configure") && Store is IOrderStore orders)
+{
+    <CraftPanel>
+        <CraftStack>
+            <h2>Feature availability</h2>
+            <p>Limit each rollout for this workspace. Deployment rules, subscription and permissions still apply.</p>
+            @foreach (OrderFlag flag in new[] { orders.Features.Create, orders.Features.Batch })
+            {
+                <FeatureLimitForm @key="flag.Limit" Flag="flag" Save="Context.Save" />
+            }
+        </CraftStack>
+    </CraftPanel>
+}
+
+@code {
+    [Parameter, EditorRequired] public WorkspaceContext Context { get; set; } = default!;
+}

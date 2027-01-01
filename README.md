@@ -32,6 +32,8 @@
 
 [Craft.Logging: optional Serilog and native logging](Source/Infrastructure/Craft.Logging/README.md)
 
+[Craft.FeatureManagement for tenant and subscription rollouts](Source/Infrastructure/Craft.FeatureManagement/README.md)
+
 [Craft.Idempotency for safe retries of relational writes](Source/Data/Craft.Idempotency/README.md)
 
 [Craft.Outbox: transactional delivery foundation](Source/Data/Craft.Outbox/README.md)

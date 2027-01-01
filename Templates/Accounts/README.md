@@ -138,3 +138,11 @@ then repeat without `--dry-run`. Use the original schema for custom modules. Bui
 Existing records have no retroactive history. Roll back by restoring the matching database backup and binaries.
 History contains account IDs and operational metadata. It is removed when the owning account is deleted.
 Configure retention and external archival separately if your deployment requires tamper-resistant records.
+
+## Feature controls
+
+Apply the FeatureHistory migration to the accounts database. Only workspace.configure can change rollout limits under Application settings. Choose zero to disable Create work orders or Complete in bulk. Select Inherit deployment to clear a limit. The server checks workspace.use and reads current limits in the write transaction. Refresh open tabs after changes. Intake remains an independent control.
+
+Workspace:Features:orders.batch:Enabled and Workspace:Features:orders.create:Enabled default to true. Set Percentage between 0 and 100 under either feature. Optional Plans and Scopes arrays match Workspace:Plan and the authenticated scope. Configure the same trusted plan on every instance of this single-scope UI. See the starter guide for an example.
+
+FeatureHistory stores the operator ID, UTC time, scope, code and nullable limit. Include it in privacy and retention reviews. Keep the latest revision for each scope and code when archiving history. Losing that row can restore broader deployment defaults.

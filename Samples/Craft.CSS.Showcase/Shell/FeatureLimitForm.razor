@@ -1,0 +1,42 @@
+@namespace CraftWorkspace
+@using Craft.Blazor.Application
+@using Craft.Blazor.CSS
+@using Craft.FeatureManagement
+
+<fieldset>
+    <legend>@Flag.Label</legend>
+    <CraftStack>
+        <label>
+            @Flag.Label rollout
+            <select class="craft-input" @bind="_limit">
+                <option value="">Inherit deployment</option>
+                @for (int percent = 0; percent <= 100; percent++)
+                {
+                    <option value="@percent">@percent%@(percent == 0 ? " (off)" : "")</option>
+                }
+            </select>
+        </label>
+        <span>Effective rollout @Flag.Decision.EffectivePercentage% · @Reason</span>
+        <CraftButton Disabled="@(_limit == Flag.Limit.Percentage)" OnClick="SaveAsync" aria-label="@($"Save rollout for {Flag.Label}")">Save rollout</CraftButton>
+    </CraftStack>
+</fieldset>
+
+@code {
+    [Parameter, EditorRequired] public OrderFlag Flag { get; set; } = default!;
+    [Parameter, EditorRequired] public EventCallback<WorkspaceChange> Save { get; set; }
+
+    private int? _limit;
+    private string Reason => Flag.Decision.Status switch
+    {
+        FeatureStatus.Available => "Available to your account",
+        FeatureStatus.Disabled => "Disabled by deployment",
+        FeatureStatus.ScopeExcluded => "Workspace excluded",
+        FeatureStatus.PlanExcluded => "Not included in the subscription",
+        FeatureStatus.OutsideRollout => "Your account is outside the rollout",
+        _ => "Unavailable"
+    };
+
+    protected override void OnInitialized() => _limit = Flag.Limit.Percentage;
+
+    private Task SaveAsync() => Save.InvokeAsync(new SetFeatureLimit(Flag.Limit with { Percentage = _limit }));
+}

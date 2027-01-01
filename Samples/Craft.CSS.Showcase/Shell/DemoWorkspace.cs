@@ -5,8 +5,13 @@ using Craft.Core.Pagination;
 namespace CraftWorkspace;
 
 // Circuit-local data for the public gallery and anonymous starters.
-public sealed class DemoWorkspace(WorkspaceDefaults defaults) : IOrderStore
+public sealed class DemoWorkspace(WorkspaceDefaults defaults, Microsoft.Extensions.Configuration.IConfiguration configurationRoot) : IOrderStore
 {
+    private readonly Dictionary<string, FeatureLimit> _limits = [];
+
+    public OrderFeatures Features => OrderFeatures.Resolve(configurationRoot, "application", "preview",
+        _state.Can("workspace.use"), _limits.Values.ToArray());
+
     private WorkspaceSnapshot _state = new(
         defaults.CreateSettings("Fieldwork") with
         {
@@ -47,6 +52,9 @@ public sealed class DemoWorkspace(WorkspaceDefaults defaults) : IOrderStore
     {
         switch (change)
         {
+            case SetFeatureLimit update when _state.Can("workspace.configure") && Features.Accepts(update.Value):
+                _limits[update.Value.Code] = update.Value with { Revision = update.Value.Revision + 1 };
+                break;
             case SaveAppearance preferences when defaults.Allows(preferences.Value.Language):
                 _state = _state with { Appearance = preferences.Value };
                 break;
@@ -60,7 +68,7 @@ public sealed class DemoWorkspace(WorkspaceDefaults defaults) : IOrderStore
                     Inbox = _state.Inbox.Select(item => item.Id <= read.Through ? item with { Seen = true } : item).ToArray()
                 };
                 break;
-            case CompleteOrders batch when batch.Valid:
+            case CompleteOrders batch when batch.Valid && Features.Batch.Decision.Available:
                 if (!batch.Keys.All(key => _orders.Any(item => item.Number == key.Number && item.Revision == key.Revision)))
                     return Task.FromResult(false);
 
@@ -77,7 +85,7 @@ public sealed class DemoWorkspace(WorkspaceDefaults defaults) : IOrderStore
             case SaveOrder save when OrderDraft.Valid(save.Value):
                 WorkOrder order = save.Value;
                 bool create = order.Number == 0;
-                if (create && !_state.Settings.Intake)
+                if (create && (!_state.Settings.Intake || !Features.Create.Decision.Available))
                     return Task.FromResult(false);
 
                 if (create)

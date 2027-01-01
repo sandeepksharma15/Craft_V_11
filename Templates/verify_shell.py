@@ -179,6 +179,33 @@ def verify_shell(origin, email, password, database, account):
             click("Complete selected (2)")
 
         select_orders()
+        admin = page.context.new_page()
+        admin.goto(origin + "/workspace?view=settings")
+        admin.locator(".workbench[data-ready=true]").wait_for()
+        limit = admin.get_by_role("combobox", name="Complete in bulk rollout")
+        save_limit = admin.get_by_role("button", name="Save rollout for Complete in bulk")
+        limit.select_option("0")
+        save_limit.click()
+        expect(save_limit).to_be_disabled()
+        admin.reload()
+        admin.locator(".workbench[data-ready=true]").wait_for()
+        expect(limit).to_have_value("0")
+        # A previously authorized confirmation must be rejected by the server after a change.
+        click("Confirm Complete selected")
+        page.get_by_text("Changes were not saved.", exact=False).wait_for()
+        expect(page.get_by_role("checkbox", name="Select Temporary inspection")).to_have_count(0)
+        expect(page.get_by_role("button", name="Reopen order")).to_have_count(1)
+        limit.select_option("")
+        save_limit.click()
+        expect(save_limit).to_be_disabled()
+        admin.close()
+        with sqlite3.connect(database) as db:
+            assert db.execute("SELECT Actor, Percentage FROM FeatureHistory WHERE Scope='application' "
+                              "AND Code='orders.batch' ORDER BY Revision").fetchall() == [(account, 0), (account, None)]
+        # The earlier command search deep-linked an editor. Reopen the collection explicitly.
+        page.goto(origin + "/workspace?view=orders")
+        ready()
+        select_orders()
         second = page.context.new_page()
         second.goto(origin + "/workspace?view=orders")
         second.locator(".workbench[data-ready=true]").wait_for()

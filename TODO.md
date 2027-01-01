@@ -1,5 +1,10 @@
 # Craft integration TODOs
 
+## Phase D status
+
+- [x] Craft.FeatureManagement, stable account rollouts, plan and scope allowlists, permission checks, audited workspace limits and stale-tab verification.
+- [ ] Connect each production host to its own trusted subscription source and set feature history retention.
+
 ## Phase C status
 
 - [x] Typed workspace defaults, scoped account and tenant language, French and Arabic shell resources, generated display formatting and migration.

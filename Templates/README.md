@@ -59,6 +59,34 @@ dotnet new craft-enterprise -n TrailOffice
 
 For the first example, run `dotnet run --project TrailDesk`. Open the localhost address in the output. Use `dotnet new list craft-` to check installation. Run `dotnet new uninstall Craft.Templates` before installing another build. Removing templates does not affect existing apps.
 
+## Phase D upgrade
+
+All starters use [Craft.FeatureManagement](../Source/Infrastructure/Craft.FeatureManagement/README.md) in the UI host. Update the bundled packages and shared Shell files together. Merge the workspace page, WorkspaceStore and FeatureHistory migration for Identity, Aspire and Enterprise. Migrate the accounts database before serving traffic. The Enterprise records API has no new schema requirement.
+
+In Application settings open Feature availability. Each capability has an independent rollout limit. Zero disables it and Inherit deployment clears the override. A limit of 100 cannot bypass a deployment restriction. Work-order creation also requires intake to be open. Bulk completion can be disabled without blocking individual edits. Existing starters keep both capabilities enabled by default.
+
+Merge this example into UI appsettings.json for a dedicated tenant deployment.
+
+```json
+{
+  "Tenant": "west",
+  "Workspace": {
+    "Plan": "pro",
+    "Features": {
+      "orders.create": { "Enabled": true },
+      "orders.batch": {
+        "Enabled": true,
+        "Plans": ["pro", "enterprise"],
+        "Scopes": ["tenant:west"],
+        "Percentage": 50
+      }
+    }
+  }
+}
+```
+
+The account hosts use the configured scope (application or tenant followed by a colon and code). Anonymous previews always use application and a temporary preview identity. Omit Plans or Scopes for unrestricted matching. Use exact case for identifiers. Plan is a trusted deployment setting. For shared hosts resolve the active subscription by authenticated scope before evaluation. Billing and payment processing belong to the host.
+
 ## Phase C upgrade
 
 All six starters include the [workspace language and settings guide](../Source/UI/Craft.Blazor.Application/README.md#regional-settings). Anonymous previews keep choices in the current circuit. For Identity, Aspire and Enterprise, update the bundled Craft packages and CLI together, merge the UI WorkspaceStore and WorkspaceLanguages migration, then migrate the accounts database before starting the UI. Existing rows inherit defaults. Keep deployed migrations intact. Regenerate untouched module pages to use translated headings and regional display formats. Update custom Page.tpl overrides to inject ApplicationText as Localizer.

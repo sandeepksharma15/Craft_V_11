@@ -12,7 +12,17 @@ public sealed record RecordPage<T>(T[] Items, long Total)
     }
 }
 
-public interface IRecordDraft
+public interface ICreateDraft
+{
+    Guid RequestKey { get; set; }
+}
+
+public interface IRecordReference
+{
+    long Id { get; }
+}
+
+public interface IRecordDraft : ICreateDraft
 {
     string Name { get; }
     string Category { get; }

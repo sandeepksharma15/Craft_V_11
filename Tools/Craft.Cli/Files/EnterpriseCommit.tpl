@@ -18,7 +18,9 @@
             CraftDesk.WriteResult result = await Records.SaveAsync(await UserAsync(), _original?.Id ?? 0, _original?.Revision ?? 0,
                 draft, _lifetime.Token);
             _error = result.Error;
-            _uncertain = result.Uncertain;
+            _uncertain = result.Uncertain && _original is not null;
+            if (result.Uncertain && _original is null)
+                _error = "Creation could not be confirmed. Save this unchanged draft again within the retry window to check the result.";
             if (_error is not null)
                 return;
 

@@ -86,13 +86,28 @@ Before enabling Retain, document a legal basis, retention deadline, business own
 ## Upgrade from Milestone 28
 
 1. Back up both stores, generated code and manifests. Create a fresh Enterprise starter with the matching kit. Compare its API readiness handler, Contracts/Records.cs, UI/RecordClient.cs, UI/WriteResult.cs, account management pages, workspace store and tests with your app. Merge changes and choose the account policy explicitly.
-2. Update Craft.Blazor.Application and related packages together. Regenerate each clean module with the original arguments plus --regenerate --dry-run, then run without --dry-run. Resolve local edits manually and preserve existing migration files. Migrate the shared and generated client code together.
+2. For the receipt upgrade, merge Directory.Build.props, the local package feed, Infrastructure package references, RecordsDb, CreateOperationReceipts, Application/Records.cs and the API host and routes before regeneration. Reserve RequestKey in drafts. Update Craft.Blazor.Application and related packages together. Regenerate each clean module with the original arguments plus --regenerate --dry-run, then run without --dry-run. Resolve local edits manually and preserve existing migration files. Migrate the shared and generated client code together.
 3. Verify /health/live independently of /health/ready. The latter checks applied migrations and access to Records. Verify module tables with representative reads after migration. Development runs migrations automatically. Use Production to rehearse the deployment sequence.
-4. After a timeout or unexpected server failure, keep the draft and check for a committed result from a new tab. The current editor blocks another write until closed. Reloading or starting another editor is not a duplicate-prevention guarantee. Preserve any unsaved values before cancelling. The API does not replay requests.
+4. Run the API migration before deploying the coordinated client and API update. Old clients without the header receive 400. Reconcile older pending drafts manually before rollout because they have no durable key.
+
+## Safe retries for creates
+
+Generate one UUID per new draft and send it as the **Idempotency-Key** header on POST, including child records. For example, send `Idempotency-Key: 2517559c-361d-4224-b868-f7314d4c4fb0` with the sample Asset below. Use a fresh UUID for each intentional new record. The generated UI keeps the key in the protected tab draft. If confirmation is lost, save the unchanged draft again or restore that draft after refreshing the tab. Check the list first if the draft is missing or the retry window has passed. Updates and deletes still use revisions and lock the editor on an uncertain result.
+
+| Repeat request within retention | API response |
+| --- | --- |
+| Same typed fields and key | 200 with the current record and `Idempotency-Replayed: true` |
+| Same key with changed fields | 409 with `Idempotency-Conflict: true` |
+| Original record removed or inaccessible to the owner | 410 without recreating it |
+| Permission revoked | 403 for a valid token without write access |
+
+The server partitions keys by scope, account, module and parent. Validation failures consume no key. The database stores a fingerprint, record reference and expiry in the write transaction. Maintain compatible draft serialization across deployments. A different key or an expired receipt permits another insert. Remote side effects need separate deduplication.
+
+Set `Idempotency__RetentionHours` on the API to 1–8760 hours (default 24). Allow enough time for delayed retries and synchronize host clocks. Schedule `dotnet Api.dll --purge-receipts` with production settings to remove up to 500 expired receipts per invocation. Include receipt retention and cleanup in the account closure review.
 
 ## HTTP contract
 
-GET /api/modules/asset accepts page (one-based), size (1–100), search, name, category, sort (Name, Category or Active) and descending. The result contains items and total. POST accepts a draft such as `{"name":"Lathe","category":"Tools","unitPrice":150,"active":true}`. PUT /api/modules/asset/{id}?revision=1 replaces the draft fields. DELETE at the same URL permanently removes the record. Use the current revision on every update and delete. Treat IDs as 64-bit integers.
+GET /api/modules/asset accepts page (one-based), size (1–100), search, name, category, sort (Name, Category or Active) and descending. The result contains items and total. POST requires the Idempotency-Key header and accepts a draft such as `{"name":"Lathe","category":"Tools","unitPrice":150,"active":true}`. PUT /api/modules/asset/{id}?revision=1 replaces the draft fields. DELETE at the same URL permanently removes the record. Use the current revision on every update and delete. Treat IDs as 64-bit integers.
 
 Read requires asset.read and writes require asset.write. The server accepts only the configured scope. Expect Problem Details for 400 invalid input, 401 missing or invalid token, 403 insufficient permission, 404 absent or unowned record and 409 stale revision or dependent records. On a conflict reload and compare before reapplying changes. After a network failure check the list before retrying a create. Writes are not automatically retried.
 

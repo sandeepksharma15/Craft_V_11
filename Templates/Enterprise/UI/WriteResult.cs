@@ -22,6 +22,9 @@ internal sealed record WriteResult(string? Error, bool Uncertain = false)
                 HttpStatusCode.Unauthorized => new("Your session could not be verified. Sign in again."),
                 HttpStatusCode.Forbidden => Denied,
                 HttpStatusCode.NotFound => new("This record or its parent is no longer available. Refresh the list."),
+                HttpStatusCode.Gone => new("This create already completed. The record is no longer available."),
+                HttpStatusCode.Conflict when response.Headers.Contains("Idempotency-Conflict")
+                    => new("This draft was already saved with different values. Check the list before creating another record."),
                 HttpStatusCode.Conflict => new("The record changed or has dependent records. Review the latest values before retrying."),
                 _ => Unknown
             };

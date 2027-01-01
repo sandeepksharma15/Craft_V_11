@@ -1,3 +1,4 @@
+using Craft.Idempotency;
 using Domain;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
@@ -34,6 +35,7 @@ public sealed class RecordsDb(DbContextOptions<RecordsDb> options) : DbContext(o
 
     protected override void OnModelCreating(ModelBuilder model)
     {
+        model.AddOperationReceipts();
         model.ApplyConfigurationsFromAssembly(typeof(RecordsDb).Assembly);
         var row = model.Entity<BusinessRecord>();
         row.Property(x => x.Id).ValueGeneratedNever();

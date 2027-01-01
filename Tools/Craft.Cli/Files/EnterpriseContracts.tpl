@@ -3,7 +3,7 @@ using Contracts;
 
 namespace CraftModules.__Entity__;
 
-public sealed record __Entity__Dto(long Id, long Revision, __Parameters__)
+public sealed record __Entity__Dto(long Id, long Revision, __Parameters__) : IRecordReference
 {
     public __Entity__Draft Edit() => new()
     {
@@ -13,6 +13,8 @@ __Copy__
 
 public sealed class __Entity__Draft : IRecordDraft, IValidatableObject
 {
+    public Guid RequestKey { get; set; } = Guid.NewGuid();
+
 __Fields__
 
     public IEnumerable<ValidationResult> Validate(ValidationContext context)

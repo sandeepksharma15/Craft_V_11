@@ -6,7 +6,7 @@ using Microsoft.AspNetCore.WebUtilities;
 
 namespace CraftDesk;
 
-internal abstract class RecordClient<TDto, TDraft>(CatalogClient api, string module) where TDraft : class
+internal abstract class RecordClient<TDto, TDraft>(CatalogClient api, string module) where TDraft : class, ICreateDraft
 {
     private string PathFor(long? parentId) => "api/modules/" + module +
         (parentId.HasValue ? $"/{parentId}/details" : "");
@@ -43,6 +43,9 @@ internal abstract class RecordClient<TDto, TDraft>(CatalogClient api, string mod
         return WriteResult.SendAsync(async () =>
         {
             using var message = new HttpRequestMessage(method, id == 0 ? path : $"{path}/{id}?revision={revision}");
+            if (id == 0 && draft is not null)
+                message.Headers.Add("Idempotency-Key", draft.RequestKey.ToString("D"));
+
             if (draft is not null)
                 message.Content = JsonContent.Create(draft);
 

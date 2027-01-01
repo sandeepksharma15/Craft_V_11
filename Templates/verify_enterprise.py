@@ -1,6 +1,7 @@
 """Exercise the installed nine-project starter, its protected API and the generated client."""
 
 import base64
+from concurrent.futures import ThreadPoolExecutor
 import html
 from http.client import HTTPConnection
 import json
@@ -10,6 +11,7 @@ import secrets
 import sqlite3
 import subprocess
 import time
+import uuid
 
 from check_host import get, running, verify_docs
 
@@ -18,7 +20,8 @@ def exercise_api(port, private, key):
     def encode(value):
         return base64.urlsafe_b64encode(value).rstrip(b"=")
 
-    def request(method, expected, permission, data=None, suffix="", scope="application", user="one", module="asset"):
+    def request(method, expected, permission, data=None, suffix="", scope="application", user="one", module="asset",
+                request_key=None, replayed=False):
         header = encode(b'{"alg":"RS256","typ":"at+jwt"}')
         payload = encode(json.dumps(dict(iss="craft-ui", aud="craft-catalog", sub=user, scope=scope,
                                          permission=permission, exp=int(time.time()) + 60)).encode())
@@ -26,12 +29,16 @@ def exercise_api(port, private, key):
         signature = subprocess.check_output(["openssl", "dgst", "-sha256", "-sign", str(key)], input=message)
         headers = {"Authorization": "Bearer " + (message + b"." + encode(signature)).decode(),
                    "Content-Type": "application/json"}
+        if method == "POST" and request_key != "":
+            headers["Idempotency-Key"] = request_key or str(uuid.uuid4())
         client = HTTPConnection("127.0.0.1", port, timeout=15)
         try:
             client.request(method, "/api/modules/" + module + suffix, json.dumps(data) if data else None, headers)
             response = client.getresponse()
             body = response.read()
             assert response.status == expected, (method, expected, response.status, body[:300])
+            if replayed:
+                assert response.getheader("Idempotency-Replayed") == "true"
             if expected >= 400:
                 assert "application/problem+json" in response.getheader("Content-Type", "")
             return json.loads(body) if body else None
@@ -47,28 +54,47 @@ def exercise_api(port, private, key):
         request("GET", 400, "asset.read", suffix="?size=101")
         draft = dict(name="Drill", category="Tools", unitPrice=25, active=True)
         request("POST", 403, "asset.read", draft)
-        assert "Name" in request("POST", 400, "asset.write", dict(draft, name=" "))["errors"]
-        row = request("POST", 200, "asset.write", draft)
+        operation = str(uuid.uuid4())
+        for invalid in ("", "invalid", str(uuid.UUID(int=0))):
+            request("POST", 400, "asset.write", draft, request_key=invalid)
+
+        def create(status, data=draft, **options):
+            return request("POST", status, "asset.write", data, request_key=operation, **options)
+
+        assert "Name" in create(400, dict(draft, name=" "))["errors"]
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            row, duplicate = pool.map(create, [200, 200])
+        assert row == duplicate == create(200, replayed=True)
+        create(409, dict(draft, name="Another"))
+        create(403, scope="tenant:wrong")
+        request("POST", 403, "asset.read", draft, request_key=operation)
         path = f"/{row['id']}?revision=1"
         assert request("GET", 200, "asset.read", suffix="?search=drill")["items"] == [row]
         assert request("GET", 200, "supplier.read", module="supplier")["total"] == 0
         assert request("GET", 200, "asset.read", user="two")["total"] == 0
         request("DELETE", 404, "asset.write", suffix=path, user="two")
+        second = create(200, user="two")
+        assert second["id"] != row["id"]
+        request("DELETE", 204, "asset.write", suffix=f"/{second['id']}?revision=1", user="two")
         request("PUT", 200, "asset.write", dict(draft, name="Saw"), path)
+        assert create(200, replayed=True)["name"] == "Saw"
         request("DELETE", 409, "asset.write", suffix=path)
         request("DELETE", 204, "asset.write", suffix=path[:-1] + "2")
+        create(410, replayed=True)
         order = dict(reference="PO-100", vendor="Workshop")
-        master = request("POST", 200, "purchaseorder.write", order, module="purchaseorder")
+        master = request("POST", 200, "purchaseorder.write", order, module="purchaseorder", request_key=operation)
         path = f"/{master['id']}/details"
         line = dict(item="Wrench", quantity=2, price=12.5)
 
         def lines(method, status, permission="purchaseorder.write", data=None, suffix="", user="one"):
-            return request(method, status, permission, data, path + suffix, user=user, module="purchaseorder")
+            return request(method, status, permission, data, path + suffix, user=user, module="purchaseorder",
+                           request_key=operation)
 
         lines("POST", 403, "purchaseorder.read", line)
         lines("POST", 404, data=line, user="two")
         assert "Quantity" in lines("POST", 400, data=dict(line, quantity=5000))["errors"]
         saved = lines("POST", 200, data=line)
+        assert lines("POST", 200, data=line) == saved
         assert lines("GET", 200, "purchaseorder.read", user="two")["total"] == 0
         assert lines("GET", 200, "purchaseorder.read", suffix="?search=wrench&sort=Quantity")["items"] == [saved]
         item = f"/{saved['id']}?revision=1"
@@ -111,10 +137,26 @@ def exercise_browser(port, ui):
         page.locator(".workbench[data-ready=true]").wait_for()
         page.get_by_role("button", name="New Supplier", exact=True).click()
         page.get_by_role("textbox", name="Name", exact=True).fill("Northwind")
-        page.get_by_role("textbox", name="Category", exact=True).fill("Tools")
+        category = page.get_by_role("textbox", name="Category", exact=True)
+        category.focus()
+        snapshot = """previous => Object.entries(sessionStorage).find(([k,v]) =>
+            k.startsWith('craft.draft.v1:') && k.includes('SupplierDraft') && v !== previous)"""
+        first = page.wait_for_function(snapshot).json_value()
+        category.fill("Tools")
+        category.press("Tab")
+        pending = page.wait_for_function(snapshot, arg=first[1]).json_value()
         page.get_by_role("button", name="Save", exact=True).click()
         page.get_by_role("button", name="View Northwind").wait_for()
+        # Recreate the tab state if the confirmation had been lost after commit.
+        page.evaluate("([k,v]) => sessionStorage.setItem(k,v)", pending)
         page.reload()
+        page.locator(".workbench[data-ready=true]").wait_for()
+        page.get_by_role("button", name="New Supplier", exact=True).click()
+        page.get_by_role("button", name="Restore draft", exact=True).click()
+        from playwright.sync_api import expect
+        expect(category).to_have_value("Tools")
+        page.get_by_role("button", name="Save", exact=True).click()
+        category.wait_for(state="hidden")
         page.get_by_role("button", name="View Northwind").wait_for()
         page.goto(origin + "/workspace?view=purchaseorder")
         page.locator(".workbench[data-ready=true]").wait_for()
@@ -208,11 +250,13 @@ def verify_enterprise(home, dotnet, env, generate):
         db.execute("DROP TABLE Craft_PurchaseOrder_Lines")
         db.execute("DROP TABLE Craft_PurchaseOrder")
         db.execute("DROP TABLE Craft_Part")
-        db.execute("DELETE FROM __EFMigrationsHistory WHERE MigrationId LIKE '20260102%'")
+        db.execute("DROP TABLE CraftOperationReceipts")
+        db.execute("DELETE FROM __EFMigrationsHistory WHERE MigrationId GLOB '2026010[23]*'")
     with running(api / "Api.dll", production) as port:
         get(port, "/health/live", 200)
         get(port, "/health/ready", 503)
     subprocess.run(migrate, env=production, cwd=api, check=True)
+    subprocess.run(["dotnet", "Api.dll", "--purge-receipts"], env=production, cwd=api, check=True)
     with running(api / "Api.dll", production) as port:
         exercise_api(port, private, home / "development.pem")
         settings["Catalog__SigningKey"] = b"".join(private.splitlines()[1:-1]).decode()

@@ -10,6 +10,7 @@
     <ProjectReference Include="../../Source/UI/Craft.Blazor.CSS/Craft.Blazor.CSS.csproj" />
     <ProjectReference Include="../../Source/UI/Craft.Blazor.Application/Craft.Blazor.Application.csproj" />
     <ProjectReference Include="../../Source/Infrastructure/Craft.FeatureManagement/Craft.FeatureManagement.csproj" />
+    <ProjectReference Include="../../Source/Infrastructure/Craft.Reporting/Craft.Reporting.csproj" />
     <ProjectReference Include="../../Source/UI/Craft.Blazor.CSS.Export/Craft.Blazor.CSS.Export.csproj" />
   </ItemGroup>
 </Project>

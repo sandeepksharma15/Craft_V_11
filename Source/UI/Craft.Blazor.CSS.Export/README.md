@@ -1,6 +1,6 @@
 # Craft.Blazor.CSS.Export
 
-Optional document writers for Craft.Blazor.CSS. This package adds Open XML and PdfPig only to hosts that need document exports. The core grid can download CSV independently.
+Optional document writers for Craft.Blazor.CSS. This adapter uses Craft.Reporting to add Open XML and PdfPig only to hosts that need document exports. The core grid can download CSV independently.
 
 ```razor
 @using Craft.Blazor.CSS

@@ -1,5 +1,10 @@
 # Craft integration TODOs
 
+## Phase E status
+
+- [x] Reusable report definitions, group and grand totals, HTML, PDF, Excel, optional scheduled mail and work-order examples in all starters.
+- [ ] Host deployment owns subscription authorization, recurrence policy, attachment privacy and a suitable licensed font for each locale.
+
 ## Phase D status
 
 - [x] Craft.FeatureManagement, stable account rollouts, plan and scope allowlists, permission checks, audited workspace limits and stale-tab verification.

@@ -38,6 +38,13 @@ public sealed class DemoWorkspace(WorkspaceDefaults defaults, Microsoft.Extensio
         => Task.FromResult<WorkspaceSnapshot?>(WorkModule.Summarize(_state, _orders.Take(25),
             _orders.Count(order => !order.Completed), _orders.Length));
 
+    public Task<WorkOrder[]> ReportAsync(bool? completed, int limit, CancellationToken token)
+    {
+        token.ThrowIfCancellationRequested();
+        return Task.FromResult(_orders.Where(item => completed is null || item.Completed == completed)
+            .OrderByDescending(item => item.Number).Take(limit).ToArray());
+    }
+
     public Task<WorkOrder?> FindAsync(long number, CancellationToken token)
         => Task.FromResult(_orders.FirstOrDefault(order => order.Number == number));
 

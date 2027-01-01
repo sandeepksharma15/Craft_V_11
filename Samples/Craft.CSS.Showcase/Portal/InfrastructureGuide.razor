@@ -121,6 +121,27 @@
             if (!result.Available)
                 return Results.Forbid();
             """,
-            "Read the plan and scope on the server. The smaller percentage wins. Check again before writing, including requests from a tab opened before the rollout changed.")
+            "Read the plan and scope on the server. The smaller percentage wins. Check again before writing, including requests from a tab opened before the rollout changed."),
+        new("Build a team report", "Infrastructure", "Craft.Reporting",
+            "Open Work orders and choose Work order report. Filter by status and compare the grouped totals with the ungrouped preview. In your own module, start with authorized records.",
+            """
+            var definition = new ReportDefinition<WorkOrder>("Work orders",
+                [new("Subject", order => order.Subject), new("Team", order => order.Team)],
+                [new("Orders", ReportAggregate.Count)]);
+            var report = definition.Run(orders, filter: order => !order.Completed,
+                groupBy: order => order.Team, maxRecords: 500);
+            ReportFile file = new ReportWriter().Write(report, ReportFormat.Excel);
+            """,
+            "Choose PDF or Excel for download. Open the HTML print layout in the browser to select a printer and paper size."),
+        new("Schedule report email", "Infrastructure", "Craft.Reporting.Jobs",
+            "Configure Craft.Jobs and Craft.Emails in the worker. Implement IReportSubscriptionSource to check live permissions, resolve a verified recipient and rebuild the report for that scope.",
+            """
+            services.AddCraftJobs<AppDbContext>(jobs => jobs.AddReportDelivery());
+
+            // In the producer, use IJobScheduler<AppDbContext> from the same scope as db.
+            Guid jobId = scheduler.ScheduleReport(subscriptionId, nextRunUtc);
+            await db.SaveChangesAsync(token);
+            """,
+            "Test with a capture provider. Revoke the subscription before the scheduled time and verify the worker skips delivery.")
     ];
 }

@@ -32,6 +32,10 @@
 
 [Craft.Logging: optional Serilog and native logging](Source/Infrastructure/Craft.Logging/README.md)
 
+[Craft.Reporting for printable, PDF and Excel reports](Source/Infrastructure/Craft.Reporting/README.md)
+
+[Craft.Reporting.Jobs for scheduled report delivery](Source/Infrastructure/Craft.Reporting.Jobs/README.md)
+
 [Craft.FeatureManagement for tenant and subscription rollouts](Source/Infrastructure/Craft.FeatureManagement/README.md)
 
 [Craft.Idempotency for safe retries of relational writes](Source/Data/Craft.Idempotency/README.md)

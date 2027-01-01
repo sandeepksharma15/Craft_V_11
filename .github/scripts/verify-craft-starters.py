@@ -82,6 +82,20 @@ if __name__ == "__main__":
         page.get_by_role("button", name="View work orders").click()
         expect(page.get_by_role("button", name="New work order")).to_be_visible()
         audit(page, args.axe, "Work order grid")
+        page.get_by_role("button", name="Work order report", exact=True).click()
+        preview = page.get_by_role("region", name="Report preview")
+        expect(preview).to_contain_text("4 records")
+        page.get_by_role("combobox", name="Report status").select_option("open")
+        expect(preview).to_contain_text("2 records")
+        expect(preview).not_to_contain_text("Repair a locker")
+        audit(page, args.axe, "Work order report")
+        for label, extension, signature in (("PDF", "pdf", b"%PDF"), ("Excel", "xlsx", b"PK"),
+                                            ("print layout", "html", b"<!doctype html>")):
+            with page.expect_download() as download:
+                page.get_by_role("button", name="Download " + label, exact=True).click()
+            assert download.value.suggested_filename == "work-orders." + extension
+            assert download.value.path().read_bytes().startswith(signature)
+        page.get_by_role("button", name="Back to work orders").click()
         page.goto(args.showcase.rstrip("/") + "/shell")
         shell.wait_for()
         page.get_by_role("button", name="View product", exact=True).click()

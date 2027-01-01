@@ -59,6 +59,12 @@ dotnet new craft-enterprise -n TrailOffice
 
 For the first example, run `dotnet run --project TrailDesk`. Open the localhost address in the output. Use `dotnet new list craft-` to check installation. Run `dotnet new uninstall Craft.Templates` before installing another build. Removing templates does not affect existing apps.
 
+## Phase E upgrade
+
+Open Work orders → Work order report. Choose All orders, Open or Complete. Group by team to compare subtotals and download PDF, Excel or an HTML layout for browser printing. Reports query all matching work orders independently of grid pagination and search. The preview and every download fetch fresh data. More than 500 matches returns a limit message.
+
+Reference [Craft.Reporting](../Source/Infrastructure/Craft.Reporting/README.md) and update Shell/OrderBook.razor, OrderReport.razor, WorkOrders.cs and your store together. Identity, Aspire and Enterprise use the UI accounts database and the existing scope and owner check. No schema change is required for interactive reports. The separate [delivery adapter](../Source/Infrastructure/Craft.Reporting.Jobs/README.md) requires a configured worker, outbox and authorized subscription source. The starter does not send report email automatically.
+
 ## Phase D upgrade
 
 All starters use [Craft.FeatureManagement](../Source/Infrastructure/Craft.FeatureManagement/README.md) in the UI host. Update the bundled packages and shared Shell files together. Merge the workspace page, WorkspaceStore and FeatureHistory migration for Identity, Aspire and Enterprise. Migrate the accounts database before serving traffic. The Enterprise records API has no new schema requirement.

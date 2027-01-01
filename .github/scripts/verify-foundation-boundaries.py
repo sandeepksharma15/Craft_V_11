@@ -121,11 +121,12 @@ refs = {(jobs.parent / ref.attrib["Include"]).resolve().stem for ref in tree.fin
 if refs != {"Craft.Outbox", "Craft.MultiTenant"} or tree.findall(".//PackageReference") or tree.findall(".//FrameworkReference"):
     raise SystemExit("Craft.Jobs must remain optional and provider/broker independent")
 email_bridge = source / "Infrastructure/Craft.Emails.Jobs/Craft.Emails.Jobs.csproj"
+reporting_jobs = source / "Infrastructure/Craft.Reporting.Jobs/Craft.Reporting.Jobs.csproj"
 notification_jobs = source / "Infrastructure/Craft.Notifications.Jobs/Craft.Notifications.Jobs.csproj"
 notification_emails = source / "Infrastructure/Craft.Notifications.Emails/Craft.Notifications.Emails.csproj"
 notifications = source / "Infrastructure/Craft.Notifications/Craft.Notifications.csproj"
 for project in source.rglob("*.csproj"):
-    if project not in {jobs, email_bridge, notification_jobs} and any(
+    if project not in {jobs, email_bridge, notification_jobs, reporting_jobs} and any(
         (project.parent / ref.attrib["Include"].replace("\\", "/")).resolve() == jobs
         for ref in ET.parse(project).findall(".//ProjectReference")
     ):
@@ -146,7 +147,7 @@ refs = {(email_bridge.parent / ref.attrib["Include"]).resolve().stem for ref in 
 if refs != {"Craft.Emails", "Craft.Jobs"} or tree.findall(".//PackageReference") or tree.findall(".//FrameworkReference"):
     raise SystemExit("Durable email must compose only email and jobs")
 for project in source.rglob("*.csproj"):
-    if project not in {emails, email_bridge, notification_emails} and any(
+    if project not in {emails, email_bridge, notification_emails, reporting_jobs} and any(
         (project.parent / ref.attrib["Include"].replace("\\", "/")).resolve() in {emails, email_bridge}
         for ref in ET.parse(project).findall(".//ProjectReference")
     ):
@@ -229,7 +230,10 @@ for project, expected_refs, expected_packages in (
     (source / "UI/Craft.Blazor.CSS/Craft.Blazor.CSS.csproj",
      {"Craft.CSS", "Craft.Blazor.Components", "Craft.Utilities"}, {"Microsoft.AspNetCore.Components.Web"}),
     (source / "UI/Craft.Blazor.CSS.Export/Craft.Blazor.CSS.Export.csproj",
-     {"Craft.Blazor.CSS"}, {"DocumentFormat.OpenXml", "PdfPig"}),
+     {"Craft.Blazor.CSS", "Craft.Reporting"}, set()),
+    (source / "Infrastructure/Craft.Reporting/Craft.Reporting.csproj",
+     set(), {"DocumentFormat.OpenXml", "PdfPig"}),
+    (reporting_jobs, {"Craft.Reporting", "Craft.Emails", "Craft.Jobs"}, set()),
     (source / "UI/Craft.Blazor.CSS.Http/Craft.Blazor.CSS.Http.csproj",
      {"Craft.Blazor.CSS", "Craft.HttpServices"}, {"Microsoft.AspNetCore.Components.Web"}),
     (components, {"Craft.Core"}, {"Microsoft.AspNetCore.Components.Web"}),

@@ -1,5 +1,16 @@
 # Craft integration TODOs
 
+## Phase A status
+
+- [x] Check Enterprise records migrations before declaring readiness. Test upgrade from the base records schema and keep liveness independent.
+- [x] Surface validation and conflict responses, distinguish uncertain writes and guard repeat submissions in the current editor.
+- [x] Correct the lower bound of generated page totals and page the account-backed workspace inbox.
+- [x] Define explicit account closure behavior for the two Enterprise stores. See [readiness](docs/Readiness.md) for deployment checks.
+- [ ] Evaluate durable, scoped idempotency for creates and consumer receipts. Do not replay uncertain writes automatically.
+- [ ] Host owners must decide retention, review and legal hold policies. Data transfer, erasure and anonymization across services require an approved process.
+
+## Earlier integration decisions
+
 Accepted direction, 30 October 2026: Craft.Core is independent of EF/ASP.NET. Application outcomes use Result/Result<T>; HTTP successes return typed payloads and HTTP failures use ProblemDetails. Breaking changes are intentional. These tasks belong to future projects, not unfinished Core implementations.
 
 ## Craft.Data

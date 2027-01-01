@@ -37,7 +37,7 @@ exists; it is not a claim of exhaustively identical behavior or production certi
 | HttpServices | Craft.HttpServices — available | Core Result outcomes plus HTTP metadata; host auth and streaming contracts later. |
 | Middleware | Craft.AspNetCore — available P1.1 | Framework-native shared ASP.NET integration; host-specific policies remain explicit. |
 | OpenAPI | Native host OpenAPI — available P1.1 | Catalog endpoint DTO/schema tests; expose documents intentionally. |
-| Hosting | [Application starters](../Templates/README.md) available | Three anonymous layouts plus Identity and Aspire. Hosts own deployment policy. |
+| Hosting | [Application starters](../Templates/README.md) available | Three anonymous layouts plus Identity, Aspire and Enterprise. Enterprise separates account and business databases and supports typed master-detail generation. Hosts own deployment policy. |
 | UiComponents | Craft.Blazor.Components and Craft.Blazor.CSS available | Neutral components, native CSS and a separate optional MudBlazor adapter. |
 | UiBuilders | [Grid](Craft-Grid.md) and adapters available | CraftQueryGrid connects to HTTP query services. Check application-specific filters and writes separately. |
 | AppComponents | [Craft.Blazor.Application](Application-Foundation.md) available | Workspace, CRUD screens and generated modules. See [deployment limits](Library-Review.md). |

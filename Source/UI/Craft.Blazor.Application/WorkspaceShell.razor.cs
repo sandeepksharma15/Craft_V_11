@@ -10,6 +10,7 @@ public partial class WorkspaceShell
     #region Fields
 
     private readonly CancellationTokenSource _lifetime = new();
+    private bool _olderInbox;
     private WorkspaceSnapshot? _data;
     private Destination[] _menu = [];
     private CraftCommand[] _commands = [];
@@ -38,7 +39,7 @@ public partial class WorkspaceShell
 
     private Destination? Current => _menu.FirstOrDefault(item => item.Section == _section && item.Href is null);
     private string Title => Current?.Title ?? Text["Unavailable"];
-    private int Unread => _data!.Inbox.Count(item => !item.Seen);
+    private long Unread => _data!.UnreadCount;
 
     #endregion
 
@@ -126,7 +127,7 @@ public partial class WorkspaceShell
     private Task SetCompactAsync(bool value)
         => SaveAsync(new SaveAppearance(_data!.Appearance with { Compact = value }));
 
-    private Task ReadAsync() => SaveAsync(new MarkRead(_data!.Inbox.Max(item => item.Id)));
+    private Task ReadAsync() => SaveAsync(new MarkRead(_data!.Window?.Through ?? _data.Inbox.Max(item => item.Id)));
 
     private async Task ToggleThemeAsync()
     {
@@ -142,7 +143,11 @@ public partial class WorkspaceShell
 
     private Task SaveAsync(WorkspaceChange change) => UpdateAsync(change);
 
-    private async Task UpdateAsync(WorkspaceChange? change)
+    private Task OlderAsync() => UpdateAsync(null, _data?.Window?.OlderThan);
+
+    private Task LatestAsync() => UpdateAsync(null);
+
+    private async Task UpdateAsync(WorkspaceChange? change, long? before = null)
     {
         if (_busy)
             return;
@@ -167,7 +172,8 @@ public partial class WorkspaceShell
                     _error = Text["Changes were not saved. Check your access and the latest values."];
             }
 
-            _data = await Store.LoadAsync(_lifetime.Token);
+            _data = await Store.LoadAsync(before, _lifetime.Token);
+            _olderInbox = before.HasValue;
             if (_data is not null)
                 BuildCommands(_data);
         }

@@ -17,6 +17,31 @@ def stage_enterprise(root):
             target.parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(file, target)
 
+    manage = root / "UI/Components/Account/Pages/Manage"
+    replace(manage / "PersonalData.razor", "This page allows you to download or delete that data.",
+            "This download covers your Identity profile. Contact your administrator about API business records.")
+    replace(manage / "PersonalData.razor", ">Delete</a>", ">Review account closure</a>")
+    closure = manage / "DeletePersonalData.razor"
+    replace(closure, '<div class="alert alert-warning" role="alert">', '''@inject IConfiguration Configuration
+
+@if (!AllowClosure)
+{
+    <p>Account closure requires review. Contact your administrator to arrange the disposition of your business records.</p>
+}
+else
+{
+<p>Closing your account removes local workspace data. Business records remain in the API database under your previous account ID. Registering again will not restore access.</p>
+<div class="alert alert-warning" role="alert">''')
+    replace(closure, "@code {", '''}
+
+@code {
+    private bool AllowClosure => Configuration["AccountClosure:Mode"] == "Retain";
+''')
+    replace(closure, "        if (requirePassword &&", """        if (!AllowClosure)
+            return;
+
+        if (requirePassword &&""")
+
     ui_guide = root / "UI/README.md"
     intro = ui_guide.read_text().split("## Generate a module")[0]
     ui_guide.write_text(intro + "See the [solution guide](../README.md) for API-owned modules.\n")

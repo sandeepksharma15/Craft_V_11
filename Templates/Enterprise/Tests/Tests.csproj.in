@@ -6,6 +6,7 @@
     <OutputType>Exe</OutputType>
   </PropertyGroup>
   <ItemGroup>
+    <Compile Include="../UI/WriteResult.cs" Link="WriteResult.cs" />
     <ProjectReference Include="../Infrastructure/Infrastructure.csproj" />
   </ItemGroup>
 </Project>

@@ -1,3 +1,6 @@
+using CraftDesk;
+using System.Net;
+using System.Net.Http.Json;
 using Application;
 using Contracts;
 using CraftModules.Asset;
@@ -14,6 +17,24 @@ static void Check(bool condition)
         throw new InvalidOperationException("Record integration check failed.");
 }
 
+// An insert between COUNT and SELECT can make the count too small.
+Check(RecordPage<int>.FromWindow([1], 0, new()).Total == 1);
+Check(RecordPage<int>.FromWindow([1, 2], 20, new(Page: 2)).Total == 22);
+Check(RecordPage<int>.FromWindow([], 2, new(Page: 4)).Total == 2);
+Check(RecordPage<int>.FromWindow([1], 30, new()).Total == 30);
+
+static Task<WriteResult> Response(HttpStatusCode code)
+    => WriteResult.SendAsync(() => Task.FromResult(new HttpResponseMessage(code)
+    {
+        Content = JsonContent.Create(new { errors = new Dictionary<string, string[]> { ["Quantity"] = ["Too large."] } })
+    }), default);
+
+Check((await Response(HttpStatusCode.OK)).Error is null);
+Check((await Response(HttpStatusCode.BadRequest)).Error == "Quantity — Too large.");
+Check((await Response(HttpStatusCode.Forbidden)).Error!.Contains("permission"));
+Check((await Response(HttpStatusCode.NotFound)).Error!.Contains("no longer available"));
+Check((await Response(HttpStatusCode.Conflict)).Error!.Contains("changed"));
+Check((await Response(HttpStatusCode.BadGateway)).Uncertain);
 foreach (string engine in new[] { "SqlServer", "PostgreSQL" })
 {
     var scriptOptions = new DbContextOptionsBuilder<RecordsDb>();
@@ -36,7 +57,15 @@ var owner = new Owner("tenant:west", Guid.NewGuid().ToString());
 var draft = new AssetDraft { Name = " Desk ", Category = "Office", UnitPrice = 2.111m };
 Check((await service.SaveAsync(owner, 0, 0, draft, default)).Status == Outcome.Invalid);
 draft.UnitPrice = 2.11m;
-AssetDto row = (await service.SaveAsync(owner, 0, 0, draft, default)).Item!;
+int sends = 0;
+WriteResult lost = await WriteResult.SendAsync(async () =>
+{
+    sends++;
+    Check((await service.SaveAsync(owner, 0, 0, draft, default)).Status == Outcome.Saved);
+    throw new TaskCanceledException();
+}, default);
+Check(lost.Uncertain && sends == 1);
+AssetDto row = (await service.ListAsync(owner, new(), default)).Items.Single();
 Check(row.Name == "Desk" && row.Revision == 1);
 foreach (Owner other in new[] { owner with { Scope = "tenant:east" }, owner with { Account = "other" } })
 {

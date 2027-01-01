@@ -60,7 +60,7 @@ __Auth__    [CascadingParameter] public WorkspaceContext Context { get; set; } =
             return;
 
         _error = null;
-        _original = row;
+__Reset__        _original = row;
         _draft = row?.Edit() ?? new __Entity__Draft();
     }
 
@@ -73,19 +73,7 @@ __Auth__    [CascadingParameter] public WorkspaceContext Context { get; set; } =
 
     private Task SaveAsync(__Entity__Draft draft) => CommitAsync(draft);
 
-    private async Task CommitAsync(__Entity__Draft? draft)
-    {
-        if (!CanWrite || !await Records.SaveAsync(await UserAsync(), _original?.Id ?? 0, _original?.Revision ?? 0,
-            draft, _lifetime.Token))
-        {
-            _error = "Changes were not saved. Check access and refresh the record before retrying.";
-            return;
-        }
-
-        await Edits.DiscardAsync();
-        Cancel();
-        _generation++;
-    }
+__Commit__
 
     public void Dispose()
     {

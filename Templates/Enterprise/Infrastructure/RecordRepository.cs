@@ -44,8 +44,9 @@ public abstract class RecordRepository(RecordsDb db, string module) : IRecordRep
             _ => rows.OrderByDescending(x => x.Id)
         };
 
-        return new(await sorted.ThenBy(x => x.Id).Skip((query.Page - 1) * query.Size)
-            .Take(query.Size).ToArrayAsync(token), total);
+        BusinessRecord[] items = await sorted.ThenBy(x => x.Id).Skip((query.Page - 1) * query.Size)
+            .Take(query.Size).ToArrayAsync(token);
+        return RecordPage<BusinessRecord>.FromWindow(items, total, query);
     }
 
     public async Task<bool> CommitAsync(BusinessRecord row, bool delete, CancellationToken token)

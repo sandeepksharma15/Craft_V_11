@@ -59,6 +59,10 @@ dotnet new craft-enterprise -n TrailOffice
 
 For the first example, run `dotnet run --project TrailDesk`. Open the localhost address in the output. Use `dotnet new list craft-` to check installation. Run `dotnet new uninstall Craft.Templates` before installing another build. Removing templates does not affect existing apps.
 
+## Phase A upgrade
+
+Keep the CLI and generated host sources aligned. Older Enterprise starters need the [upgrade checklist](https://github.com/sandeepksharma15/Craft_V_11/blob/master/Templates/Enterprise/README.md#upgrade-from-milestone-28) before regeneration. For Identity and Aspire merge the new WorkspaceStore with the matching Craft.Blazor.Application package. Verify the inbox badge and read cursor against a populated account.
+
 ## Enterprise starter
 
 Run `dotnet run --project TrailOffice/AppHost` and open the UI from Aspire. Register, confirm the development email and try Workspace → Asset. The nine projects separate UI accounts from API business records. The generated README covers migrations, permissions, SQL Server, PostgreSQL and local SQLite. Run `dotnet run --project TrailOffice/Tests` for the database checks.

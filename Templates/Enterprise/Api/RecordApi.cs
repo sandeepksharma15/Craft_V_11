@@ -45,8 +45,18 @@ internal static class RecordApi
     {
         app.MapGet("/health/ready", async (RecordsDb db, CancellationToken token) =>
         {
-            await db.Records.AnyAsync(token);
-            return Results.Ok();
+            try
+            {
+                if ((await db.Database.GetPendingMigrationsAsync(token)).Any())
+                    return Results.StatusCode(StatusCodes.Status503ServiceUnavailable);
+
+                await db.Records.AnyAsync(token);
+                return Results.Ok();
+            }
+            catch (Exception error) when (error is System.Data.Common.DbException or TimeoutException)
+            {
+                return Results.StatusCode(StatusCodes.Status503ServiceUnavailable);
+            }
         });
         foreach (IRecordModule module in Modules)
             module.Map(app);

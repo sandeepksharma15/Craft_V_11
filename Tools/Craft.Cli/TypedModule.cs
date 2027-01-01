@@ -71,6 +71,8 @@ internal sealed class TypedModule(Schema master, Schema? detail)
                         </CraftGridColumn>
                     }
             """;
+        tokens["Reset"] = "        _uncertain = false;\n";
+        tokens["Commit"] = Generator.Render("EnterpriseCommit", tokens).TrimEnd();
         string page = Generator.Render("Page", tokens)
             .Replace($"@namespace CraftModules.{name}", $"@namespace CraftModules.{master.Name}")
             .Replace(name + "Service Records", name + "Client Records");

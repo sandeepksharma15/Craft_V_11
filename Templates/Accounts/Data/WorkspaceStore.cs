@@ -10,7 +10,7 @@ using Microsoft.EntityFrameworkCore.Storage;
 
 namespace CraftDesk.Data;
 
-internal sealed class WorkspaceStore : IOrderStore, IDisposable
+internal sealed class WorkspaceStore : IOrderStore, IPagedInboxStore, IDisposable
 {
     private readonly IServiceScopeFactory _scopes;
     private readonly AuthenticationStateProvider _authentication;
@@ -30,7 +30,14 @@ internal sealed class WorkspaceStore : IOrderStore, IDisposable
 
     public void Dispose() => _authentication.AuthenticationStateChanged -= UpdateIdentity;
 
-    public async Task<WorkspaceSnapshot?> LoadAsync(CancellationToken token)
+    private sealed record InboxStats(long Through, long Unread);
+
+    public Task<WorkspaceSnapshot?> LoadAsync(CancellationToken token) => LoadPageAsync(null, token);
+
+    public Task<WorkspaceSnapshot?> LoadBeforeAsync(long before, CancellationToken token)
+        => LoadPageAsync(before, token);
+
+    private async Task<WorkspaceSnapshot?> LoadPageAsync(long? before, CancellationToken token)
     {
         AuthenticationState state = await _state;
         await using AsyncServiceScope scope = _scopes.CreateAsyncScope();
@@ -47,16 +54,23 @@ internal sealed class WorkspaceStore : IOrderStore, IDisposable
             """).SingleOrDefaultAsync(token) ?? new Appearance();
         IQueryable<WorkOrder> orders = Owned(db, id);
         WorkOrder[] recent = await orders.OrderByDescending(order => order.Number).Take(25).ToArrayAsync(token);
+        const int limit = 25;
+        InboxStats stats = await db.Database.SqlQuery<InboxStats>($"""
+            SELECT COALESCE(MAX(Id), 0) AS Through, COUNT(CASE WHEN Seen = 0 THEN 1 END) AS Unread
+            FROM Inbox WHERE Scope = {_access.Scope} AND Account = {id}
+            """).SingleAsync(token);
         InboxItem[] inbox = await db.Database.SqlQuery<InboxItem>($"""
             SELECT Id, Message, Seen, NULL AS Source FROM Inbox
-            WHERE Scope = {_access.Scope} AND Account = {id} ORDER BY Id DESC
+            WHERE Scope = {_access.Scope} AND Account = {id} AND Id <= {stats.Through}
+              AND Id < {before ?? long.MaxValue} ORDER BY Id DESC LIMIT {limit + 1}
             """).ToArrayAsync(token);
 
         string[] permissions = _access.Catalog.Definitions.Where(item => _access.Allows(role, item.Code))
             .Select(item => item.Code).ToArray();
         byte[] identity = System.Text.Json.JsonSerializer.SerializeToUtf8Bytes(new[] { _access.Scope, id });
-        var snapshot = new WorkspaceSnapshot(settings, appearance, inbox, permissions)
+        var snapshot = new WorkspaceSnapshot(settings, appearance, inbox.Take(limit).ToArray(), permissions)
         {
+            Window = new InboxWindow(stats.Through, stats.Unread, inbox.Length > limit ? inbox[limit - 1].Id : null),
             PreferenceScope = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(identity))
         };
         return WorkModule.Summarize(snapshot, recent,

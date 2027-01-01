@@ -77,6 +77,8 @@ internal sealed class Generator(Schema schema, bool accounts)
         string name = schema.Name;
         Dictionary<string, string> values = Tokens();
         string Render(string file) => Generator.Render(file, values);
+        values["Reset"] = enterprise ? "        _uncertain = false;\n" : "";
+        values["Commit"] = Render(enterprise ? "EnterpriseCommit" : "Commit").TrimEnd();
         if (enterprise)
         {
             values["Map"] = "";

@@ -36,22 +36,17 @@ internal abstract class RecordClient<TDto, TDraft>(CatalogClient api, string mod
         return new(page.Items, new PageInfo(request.Page, request.PageSize, page.Total));
     }
 
-    public async Task<bool> SaveAsync(ClaimsPrincipal user, long id, long revision, TDraft? draft, CancellationToken token, long? parentId = null)
+    public Task<WriteResult> SaveAsync(ClaimsPrincipal user, long id, long revision, TDraft? draft, CancellationToken token, long? parentId = null)
     {
         string path = PathFor(parentId);
         HttpMethod method = draft is null ? HttpMethod.Delete : id == 0 ? HttpMethod.Post : HttpMethod.Put;
-        using var message = new HttpRequestMessage(method, id == 0 ? path : $"{path}/{id}?revision={revision}");
-        if (draft is not null)
-            message.Content = JsonContent.Create(draft);
+        return WriteResult.SendAsync(async () =>
+        {
+            using var message = new HttpRequestMessage(method, id == 0 ? path : $"{path}/{id}?revision={revision}");
+            if (draft is not null)
+                message.Content = JsonContent.Create(draft);
 
-        try
-        {
-            using HttpResponseMessage response = await api.SendAsync(user, module + ".write", message, token);
-            return response.IsSuccessStatusCode;
-        }
-        catch (Exception error) when (error is UnauthorizedAccessException or HttpRequestException or TaskCanceledException)
-        {
-            return false;
-        }
+            return await api.SendAsync(user, module + ".write", message, token);
+        }, token);
     }
 }

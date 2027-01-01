@@ -1,10 +1,11 @@
 """Run against a disposable generated host, after provisioning its test administrator."""
 
 import os
+import sqlite3
 from playwright.sync_api import expect, sync_playwright
 
 
-def verify_shell(origin, email, password):
+def verify_shell(origin, email, password, database, account):
     with sync_playwright() as engine:
         browser = engine.chromium.launch(executable_path=os.getenv("CHROMIUM_PATH"))
         context = browser.new_context(viewport={"width": 1280, "height": 850})
@@ -216,7 +217,26 @@ def verify_shell(origin, email, password):
         click("Confirm deletion")
         saved.wait_for()
         expect(temporary).to_have_count(0)
+
+        def add_messages(numbers):
+            with sqlite3.connect(database) as db:
+                db.executemany("INSERT INTO Inbox (Scope, Account, Message) VALUES ('application', ?, ?)",
+                               [(account, f"Test message {number}") for number in numbers])
+                return db.execute("SELECT COUNT(*) FROM Inbox WHERE Scope='application' AND Account=? AND Seen=0",
+                                  (account,)).fetchone()[0]
+
+        unread = add_messages(range(30))
         section("Notifications")
+        page.get_by_text(f"Inbox ({unread})", exact=True).wait_for()
+        expect(page.get_by_text("Test message 29")).to_be_visible()
+        expect(page.get_by_text("Test message 0", exact=False)).to_have_count(0)
+        click("Older messages")
+        page.get_by_text("Test message 0", exact=False).wait_for()
+        click("Newest messages")
+        page.get_by_text("Test message 29").wait_for()
+        add_messages([30])
+        click("Mark all as read")
+        page.get_by_text("Inbox (1)", exact=True).wait_for()
         click("Mark all as read")
         page.get_by_text("Inbox (0)", exact=True).wait_for()
         section("Preferences")

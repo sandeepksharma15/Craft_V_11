@@ -1,12 +1,13 @@
 @page "/docs"
 @page "/docs/{Section}"
 @layout Craft.Blazor.Application.ApplicationLayout
+@inject NavigationManager Navigation
 @inject Microsoft.Extensions.Hosting.IHostEnvironment Host
 
 <PageTitle>Craft developer portal</PageTitle>
 @if (Host.EnvironmentName == "Development")
 {
-    <CraftDocs.DeveloperPortal Section="@Section" />
+    <CraftDocs.DeveloperPortal @key="Navigation.Uri" Section="@Section" />
 }
 else
 {

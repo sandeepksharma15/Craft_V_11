@@ -24,6 +24,13 @@ def verify_shell(origin, email, password):
             page.locator("#wb-nav").get_by_text(name, exact=True).click()
             page.get_by_role("heading", name=name, exact=True, level=1).wait_for()
 
+        page.goto(origin + "/docs")
+        page.locator(".cd[data-ready=true]").wait_for()
+        page.get_by_label("Search documentation").fill("OnMouseEnter")
+        page.get_by_role("heading", name="Search results").wait_for()
+        page.locator("#cd-main").get_by_role("link", name="API and CLI").click()
+        expect(page.get_by_label("Filter reference")).to_have_value("OnMouseEnter")
+        expect(page.get_by_label("Search documentation")).to_have_value("")
         page.goto(origin + "/Account/Login")
         page.locator('[name="Input.Email"]').fill(email)
         page.locator('[name="Input.Password"]').fill(password)

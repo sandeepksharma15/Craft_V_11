@@ -152,6 +152,10 @@ else
                                     <CraftPanel>
                                         <WorkspaceSettingsForm IntakeLabel="@IntakeLabel" @key="_data.Settings.Revision" Settings="_data.Settings" Save="SaveAsync" />
                                     </CraftPanel>
+                                    @if (AdditionalSettings is not null && _data.Can("workspace.configure"))
+                                    {
+                                        @AdditionalSettings(new WorkspaceContext(_data, null, EventCallback.Factory.Create<WorkspaceChange>(this, SaveAsync)))
+                                    }
                                     break;
                                 default:
                                     @if (Current?.Component is Type component)

@@ -5,6 +5,9 @@
 <AuthorizeView>
     <Authorized>
         <Craft.Blazor.Application.WorkspaceShell IntakeLabel="Accept new work orders" Section="@View" Order="@Order" @key="context.User.Identity?.Name">
+            <AdditionalSettings Context="workspace">
+                <CraftWorkspace.FeatureSettings Context="workspace" />
+            </AdditionalSettings>
             <HeaderActions>
                 <a href="Account/Manage">Profile</a>
                 <form action="Account/Logout" method="post">

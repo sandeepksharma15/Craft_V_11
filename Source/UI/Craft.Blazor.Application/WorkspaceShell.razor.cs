@@ -35,6 +35,7 @@ public partial class WorkspaceShell
     [Parameter] public long? Order { get; set; }
     [Parameter] public RenderFragment? Account { get; set; }
     [Parameter] public RenderFragment? Overview { get; set; }
+    [Parameter] public RenderFragment<WorkspaceContext>? AdditionalSettings { get; set; }
     [Parameter] public RenderFragment? HeaderActions { get; set; }
 
     private Destination? Current => _menu.FirstOrDefault(item => item.Section == _section && item.Href is null);

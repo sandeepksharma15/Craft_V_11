@@ -3,14 +3,14 @@
 @inherits CrudPageBase<WorkOrder, OrderDraft>
 @inject IWorkspaceStore Store
 
-@if (!Context.Data.Settings.Intake)
+@if (!CanCreate)
 {
     <p>New work orders are paused. Existing work can still be updated.</p>
 }
 <CrudPage TEntity="WorkOrder" TDraft="OrderDraft" Title="My work orders" Provider="Orders.ReadAsync"
           ItemKey="order => new OrderKey(order.Number, order.Revision)" Draft="Draft" Actions="Actions" Save="SaveAsync" Cancel="Cancel"
           Lookup="FindOrdersAsync" LookupLabel="FormatResult" DetailsTitle="Work order details" Edit="Edit"
-          ViewScope="@Scope" DraftKey="@DraftKey" Batch="CompleteAsync" BatchLabel="Complete selected"
+          ViewScope="@Scope" DraftKey="@DraftKey" Batch="BatchAction" BatchLabel="Complete selected"
           Delete="Delete" DeletePrompt="Delete this work order?" SaveLabel="Save work order"
           EditorTitle='@(Original is null ? "New work order" : $"Edit #{Original.Number}")'>
     <Details Context="order">
@@ -58,10 +58,15 @@
         return (await Orders.ReadAsync(request, token)).Items;
     }
 
+    private bool CanCreate => Context.Data.Settings.Intake && Orders.Features.Create.Decision.Available;
+
+    private EventCallback<IReadOnlyCollection<object>> BatchAction => Orders.Features.Batch.Decision.Available
+        ? EventCallback.Factory.Create<IReadOnlyCollection<object>>(this, CompleteAsync) : default;
+
     private Task CompleteAsync(IReadOnlyCollection<object> keys)
         => Context.Save.InvokeAsync(new CompleteOrders(keys.Cast<OrderKey>().ToArray()));
 
-    private ApplicationAction[] Actions => Context.Data.Settings.Intake
+    private ApplicationAction[] Actions => CanCreate
         ? [new("New work order", EventCallback.Factory.Create(this, () => Edit(null)), "workspace.use")]
         : [];
 

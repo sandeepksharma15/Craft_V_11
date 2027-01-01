@@ -16,14 +16,17 @@ internal sealed class WorkspaceStore : IOrderStore, IPagedInboxStore, IDisposabl
     private readonly AuthenticationStateProvider _authentication;
     private readonly AccessPolicy _access;
     private readonly WorkspaceDefaults _defaults;
+    private readonly IConfiguration _configuration;
+    public OrderFeatures Features { get; private set; } = default!;
     private Task<AuthenticationState> _state;
 
     public WorkspaceStore(IServiceScopeFactory scopes, AuthenticationStateProvider authentication,
-        AccessPolicy access, WorkspaceDefaults defaults)
+        AccessPolicy access, WorkspaceDefaults defaults, IConfiguration configuration)
     {
         _scopes = scopes;
         _access = access;
         _defaults = defaults;
+        _configuration = configuration;
         _authentication = authentication;
         _state = authentication.GetAuthenticationStateAsync();
         authentication.AuthenticationStateChanged += UpdateIdentity;
@@ -51,6 +54,7 @@ internal sealed class WorkspaceStore : IOrderStore, IPagedInboxStore, IDisposabl
 
         string id = state.User.FindFirstValue(ClaimTypes.NameIdentifier)!;
         ApplicationDbContext db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+        Features = await FeaturesAsync(db, id, token);
         WorkspaceSettings settings = await SettingsAsync(db, token);
         Appearance appearance = await db.Database.SqlQuery<Appearance>($"""
             SELECT Dark, Compact, Language FROM Appearance WHERE Scope = {_access.Scope} AND Account = {id}
@@ -127,6 +131,16 @@ internal sealed class WorkspaceStore : IOrderStore, IPagedInboxStore, IDisposabl
         string id = state.User.FindFirstValue(ClaimTypes.NameIdentifier)!;
         switch (change)
         {
+            case SetFeatureLimit update:
+                if (!await directory.CanAsync(state.User, AccessPolicy.Configure, token)
+                    || !(await FeaturesAsync(db, id, token)).Accepts(update.Value))
+                    return false;
+
+                await db.Database.ExecuteSqlAsync($"""
+                    INSERT INTO FeatureHistory (Scope, Code, Percentage, Actor, ChangedUtc)
+                    VALUES ({_access.Scope}, {update.Value.Code}, {update.Value.Percentage}, {id}, {DateTimeOffset.UtcNow.ToString("O")})
+                    """, token);
+                break;
             case SaveAppearance preferences when _defaults.Allows(preferences.Value.Language):
                 await db.Database.ExecuteSqlAsync($"""
                     INSERT INTO Appearance (Scope, Account, Dark, Compact, Language)
@@ -158,6 +172,9 @@ internal sealed class WorkspaceStore : IOrderStore, IPagedInboxStore, IDisposabl
                     """, token);
                 break;
             case CompleteOrders batch when batch.Valid:
+                if (!(await FeaturesAsync(db, id, token)).Batch.Decision.Available)
+                    return false;
+
                 string keys = System.Text.Json.JsonSerializer.Serialize(batch.Keys);
                 int count = await db.Database.ExecuteSqlAsync($"""
                     UPDATE WorkOrders SET Completed = 1, Revision = Revision + 1
@@ -197,6 +214,17 @@ internal sealed class WorkspaceStore : IOrderStore, IPagedInboxStore, IDisposabl
         return true;
     }
 
+    private async Task<OrderFeatures> FeaturesAsync(ApplicationDbContext db, string id, CancellationToken token)
+    {
+        FeatureLimit[] limits = await db.Database.SqlQuery<FeatureLimit>($"""
+            SELECT Code, Percentage, Revision FROM FeatureHistory
+            WHERE Scope = {_access.Scope} AND Revision IN (
+                SELECT MAX(Revision) FROM FeatureHistory WHERE Scope = {_access.Scope} GROUP BY Code
+            )
+            """).ToArrayAsync(token);
+        return OrderFeatures.Resolve(_configuration, _access.Scope, id, true, limits);
+    }
+
     private async Task<WorkspaceSettings> SettingsAsync(ApplicationDbContext db, CancellationToken token)
         => await db.Database.SqlQuery<WorkspaceSettings>($"""
             SELECT Name, Announcement, Intake, Revision, Language FROM WorkspaceSettings WHERE Scope = {_access.Scope}
@@ -208,7 +236,8 @@ internal sealed class WorkspaceStore : IOrderStore, IPagedInboxStore, IDisposabl
         string action;
         if (number == 0)
         {
-            if (!(await SettingsAsync(db, token)).Intake)
+            if (!(await SettingsAsync(db, token)).Intake
+                || !(await FeaturesAsync(db, id, token)).Create.Decision.Available)
                 return false;
 
             await db.Database.ExecuteSqlAsync($"""

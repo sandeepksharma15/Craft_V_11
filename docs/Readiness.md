@@ -1,4 +1,8 @@
-# Craft readiness after Phase C
+# Craft readiness after Phase D
+
+## Feature rollouts
+
+Review [starter policy and migration](../Templates/README.md#phase-d-upgrade). Rehearse disabling a capability while a confirmation is open. Verify the server refuses it, inspect FeatureHistory and test restoration. Exercise the deployed plan and tenant scope on every instance. Keep account identifiers stable and protect audit records.
 
 ## Regional settings
 

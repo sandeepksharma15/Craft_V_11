@@ -37,6 +37,8 @@ public sealed record CompleteOrders(OrderKey[] Keys) : WorkspaceChange
 
 public interface IOrderStore : IWorkspaceStore
 {
+    OrderFeatures Features { get; }
+
     Task<Page<WorkOrder>> ReadAsync(GridRequest request, CancellationToken token);
     Task<WorkOrder?> FindAsync(long number, CancellationToken token);
 }

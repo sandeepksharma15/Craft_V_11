@@ -109,6 +109,18 @@
                 return order.Id.ToString();
             }, cancellationToken);
             """,
-            "Resolve a replayed reference under current permissions. Try changing the payload with the same key and check for Conflict. Schedule cleanup with PurgeExpiredAsync.")
+            "Resolve a replayed reference under current permissions. Try changing the payload with the same key and check for Conflict. Schedule cleanup with PurgeExpiredAsync."),
+        new("Roll out a feature", "Infrastructure", "Craft.FeatureManagement",
+            "In Application settings, set Complete in bulk to zero and save. Return to Work orders and check that selection is gone. Restore Inherit deployment to enable it again.",
+            """
+            var catalog = new FeatureCatalog([
+                new FeatureRule("orders.batch", Percentage: 50, Plans: ["pro"])
+            ]);
+            var subject = new FeatureSubject(scope, accountId, plan);
+            FeatureDecision result = catalog.Evaluate("orders.batch", subject, canEdit, tenantLimit: 25);
+            if (!result.Available)
+                return Results.Forbid();
+            """,
+            "Read the plan and scope on the server. The smaller percentage wins. Check again before writing, including requests from a tab opened before the rollout changed.")
     ];
 }

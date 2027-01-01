@@ -41,16 +41,21 @@ def verify(page, origin, axe):
     day = page.locator(".craft-calendar td button")
     day.nth(14).press("ArrowRight")
     expect(day.nth(15)).to_be_focused()
+    # Focus may stay on day 16 while the server is still switching months.
+    month = page.locator(".craft-calendar__nav strong")
+    original = month.inner_text()
+    start = page.get_by_label("Start date")
+    prefix = start.input_value()[:-2]
     day.nth(15).press("PageDown")
+    expect(month).not_to_have_text(original)
     expect(day.nth(15)).to_be_focused()
     day.nth(15).press("PageUp")
+    expect(month).to_have_text(original)
     expect(day.nth(15)).to_be_focused()
     day.nth(15).press("Enter")
     expect(day.nth(15)).to_have_attribute("aria-pressed", "true")
     title = page.get_by_label("Event title")
-    start = page.get_by_label("Start date")
     end = page.get_by_label("End date")
-    prefix = start.input_value()[:-2]
     expect(start).to_have_value(prefix + "16")
     title.fill("Clear debris")
     end.fill(prefix + "15")

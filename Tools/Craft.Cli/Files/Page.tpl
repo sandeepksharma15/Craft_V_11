@@ -7,6 +7,7 @@
 @implements IDisposable
 @inject __Entity__Service Records
 @inject WorkspaceEdits Edits
+@inject ApplicationText Localizer
 
 @if (_error is not null)
 {

@@ -115,11 +115,10 @@ public partial class WorkspaceShell
     private IEnumerable<WorkspaceLink> VisibleLinks
         => _data!.Links.Where(link => _menu.Any(page => page.Section == link.Section && page.Component is not null));
 
-    private void ToggleLanguage()
-    {
-        Text.UseCulture(Text.Direction == "rtl" ? "en" : "ar");
-        BuildCommands(_data!);
-    }
+    private Task ToggleLanguage() => SetLanguageAsync(Text.Direction == "rtl" ? "en-US" : "ar-EG");
+
+    private Task SetLanguageAsync(string? language)
+        => SaveAsync(new SaveAppearance(_data!.Appearance with { Language = language }));
 
     private Task SetDarkAsync(bool value)
         => SaveAsync(new SaveAppearance(_data!.Appearance with { Dark = value }));
@@ -165,7 +164,7 @@ public partial class WorkspaceShell
                     if (change is EditorChange)
                         await Edits.DiscardAsync();
 
-                    _notice = change is MarkRead ? Text["Notifications read."] : Text["Changes saved."];
+                    _notice = change is MarkRead ? "Notifications read." : "Changes saved.";
                     _selected = null;
                 }
                 else
@@ -175,7 +174,10 @@ public partial class WorkspaceShell
             _data = await Store.LoadAsync(before, _lifetime.Token);
             _olderInbox = before.HasValue;
             if (_data is not null)
+            {
+                Text.Apply(_data.Settings, _data.Appearance);
                 BuildCommands(_data);
+            }
         }
         catch (OperationCanceledException) when (_lifetime.IsCancellationRequested)
         {

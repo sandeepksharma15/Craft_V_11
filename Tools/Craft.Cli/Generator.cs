@@ -55,10 +55,10 @@ internal sealed class Generator(Schema schema, bool accounts)
             ["Sort"] = string.Join("\n", fields.Where(field => field.Type != "decimal").Select(field =>
                 $"                case \"{field.Name}\":\n                    query.Sort(row => row.{field.Name}, sort.Descending);\n                    break;")),
             ["Columns"] = Join(field =>
-                $"        <CraftGridColumn PropertyExpression=\"row => row.{field.Name}\" Title=\"{field.Name}\"" +
+                $"        <CraftGridColumn PropertyExpression=\"row => row.{field.Name}\" Title='@Localizer[\"{field.Name}\"]' Culture=\"Localizer.Culture\"" +
                 (field.Type != "decimal" ? " Sortable" : "") + (field.Text ? " Searchable Filterable" : "") +
                 (field.Name == label ? " Hideable=\"false\" CardFieldType=\"CardFieldType.Title\"" : "") + " />", "\n"),
-            ["Details"] = Join(field => $"            <dt>{field.Name}</dt><dd>@row.{field.Name}</dd>", "\n"),
+            ["Details"] = Join(field => $"            <dt>@Localizer[\"{field.Name}\"]</dt><dd>@Localizer.Display(row.{field.Name})</dd>", "\n"),
             ["Select"] = Join(field => $"[F_{field.Name}] AS [{field.Name}]"),
             ["Names"] = Join(field => $"[F_{field.Name}]"),
             ["Insert"] = Join(field => $"{{row.{field.Name}}}"),

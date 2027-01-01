@@ -5,9 +5,9 @@
     @ChildContent(Item)
     @if (Edit.HasDelegate)
     {
-        <CraftButton OnClick="() => Edit.InvokeAsync(Item)">Edit</CraftButton>
+        <CraftButton OnClick="() => Edit.InvokeAsync(Item)">@Text["Edit"]</CraftButton>
     }
-    <CraftButton Secondary OnClick="Close">Back to list</CraftButton>
+    <CraftButton Secondary OnClick="Close">@Text["Back to list"]</CraftButton>
 </CraftPanel>
 
 @code {

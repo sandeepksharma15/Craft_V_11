@@ -5,10 +5,14 @@ using Craft.Core.Pagination;
 namespace CraftWorkspace;
 
 // Circuit-local data for the public gallery and anonymous starters.
-public sealed class DemoWorkspace : IOrderStore
+public sealed class DemoWorkspace(WorkspaceDefaults defaults) : IOrderStore
 {
     private WorkspaceSnapshot _state = new(
-        new WorkspaceSettings("Fieldwork", "The east entrance is closed for maintenance this week."),
+        defaults.CreateSettings("Fieldwork") with
+        {
+            Announcement = defaults.Announcement.Length == 0
+                ? "The east entrance is closed for maintenance this week." : defaults.Announcement
+        },
         new Appearance(),
         [new(2, "Work order #104 created", false), new(1, "Work order #102 completed", false)], ["workspace.use", "workspace.configure",
             .. CraftModules.ModuleHost.Items.SelectMany(module => new[] { module.Read, module.Write })])
@@ -43,11 +47,12 @@ public sealed class DemoWorkspace : IOrderStore
     {
         switch (change)
         {
-            case SaveAppearance preferences:
+            case SaveAppearance preferences when defaults.Allows(preferences.Value.Language):
                 _state = _state with { Appearance = preferences.Value };
                 break;
-            case SaveSettings configuration when SettingsDraft.Valid(configuration.Value):
-                _state = _state with { Settings = configuration.Value };
+            case SaveSettings configuration when SettingsDraft.Valid(configuration.Value)
+                && defaults.Allows(configuration.Value.Language) && configuration.Value.Revision == _state.Settings.Revision:
+                _state = _state with { Settings = configuration.Value with { Revision = configuration.Value.Revision + 1 } };
                 break;
             case MarkRead read:
                 _state = _state with

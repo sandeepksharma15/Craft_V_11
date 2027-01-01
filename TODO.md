@@ -1,5 +1,10 @@
 # Craft integration TODOs
 
+## Phase C status
+
+- [x] Typed workspace defaults, scoped account and tenant language, French and Arabic shell resources, generated display formatting and migration.
+- [ ] Provide domain-specific translations and localized validation for each consuming application.
+
 ## Phase B status
 
 - [x] Ship optional Craft.Idempotency and protect Enterprise creates including typed and child records. Verify competing requests, recovered drafts, permission changes, expiry and rollback.

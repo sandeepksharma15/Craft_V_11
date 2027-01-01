@@ -50,7 +50,7 @@
         DisplayAttribute display = field.GetCustomAttribute<DisplayAttribute>()!;
         var parameters = new Dictionary<string, object>
         {
-            ["Label"] = display.GetName() ?? field.Name,
+            ["Label"] = Text[display.GetName() ?? field.Name],
             ["HelpText"] = display.GetDescription() ?? "",
             ["Required"] = field.IsDefined(typeof(RequiredAttribute)),
             ["Value"] = field.GetValue(Model)!,

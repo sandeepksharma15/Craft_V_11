@@ -68,7 +68,7 @@ To customize the sidebar, edit Workspace.Navigation in appsettings.json. Each en
 
 Apply the workspace migration with the normal migration command before deployment. Back up first. Account deletion cascades to that account's orders, notifications and preferences. Settings are shared within a scope. The command palette includes the newest 25 work orders. The grid searches subjects and teams, sorts and pages in SQLite. Set a retention policy for large inboxes. Counting unread messages still examines the account’s scoped history.
 
-Craft.Blazor.Application provides the workspace layout, menu and editor. Register new modules in Program.cs following Components/Shell/WorkOrders.cs. Set Workspace:Language to ar for Arabic shell navigation. Module labels and validation messages need their own translations.
+Craft.Blazor.Application provides the workspace layout, menu and editor. Register new modules in Program.cs following Components/Shell/WorkOrders.cs. Set Workspace:Language to ar-EG for Arabic shell navigation. Workspace:SupportedCultures defaults to en-US, fr-FR and ar-EG. Administrators can choose a default in Application settings. Each account can override it in Preferences or select the first option to inherit. Apply WorkspaceLanguages to the accounts database before upgrading the UI. Module labels and validation messages need their own translations.
 
 ## Work-order productivity
 

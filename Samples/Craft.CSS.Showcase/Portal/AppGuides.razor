@@ -59,7 +59,28 @@ else
 }
 <p>Before deploying, review <a href="docs/infrastructure">service boundaries</a> and the <a href="docs/reference?q=migrate">migration checklist</a>.</p>
 
+<h2>Language and regional settings</h2>
+<p>Open Preferences and choose French to preview formatted dates and decimals. Choose Arabic to test right-to-left navigation.
+    Select the first option to inherit the workspace default. Administrators can change that default under Application settings.</p>
+<p>Merge this section into the UI appsettings.json. Use the field name as the translation key for generated columns and details.</p>
+<Snippet Language="JSON" Text="@RegionalSettings" />
+<p>Inject <code>ApplicationText</code> into your module. Use <code>Text["Overview"]</code> for labels and
+    <code>Text.Format(total, "N2")</code> for numbers. Keep stored values and API contracts culture independent.</p>
+
 @code {
+    private const string RegionalSettings = """
+        {
+          "Workspace": {
+            "Name": "Service desk",
+            "Language": "en-US",
+            "SupportedCultures": ["en-US", "fr-FR", "ar-EG"],
+            "Translations": {
+              "fr": { "UnitPrice": "Prix unitaire", "Category": "Catégorie" }
+            }
+          }
+        }
+        """;
+
     [Parameter] public bool Showcase { get; set; }
 
     private static readonly Dictionary<string, string> Starters = new()

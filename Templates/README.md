@@ -59,6 +59,10 @@ dotnet new craft-enterprise -n TrailOffice
 
 For the first example, run `dotnet run --project TrailDesk`. Open the localhost address in the output. Use `dotnet new list craft-` to check installation. Run `dotnet new uninstall Craft.Templates` before installing another build. Removing templates does not affect existing apps.
 
+## Phase C upgrade
+
+All six starters include the [workspace language and settings guide](../Source/UI/Craft.Blazor.Application/README.md#regional-settings). Anonymous previews keep choices in the current circuit. For Identity, Aspire and Enterprise, update the bundled Craft packages and CLI together, merge the UI WorkspaceStore and WorkspaceLanguages migration, then migrate the accounts database before starting the UI. Existing rows inherit defaults. Keep deployed migrations intact. Regenerate untouched module pages to use translated headings and regional display formats. Update custom Page.tpl overrides to inject ApplicationText as Localizer.
+
 ## Phase B upgrade
 
 Enterprise POST clients now need one Idempotency-Key UUID per create. Deploy the receipt migration, updated API, generated modules and UI together. See the [retry contract](Enterprise/README.md#safe-retries-for-creates).

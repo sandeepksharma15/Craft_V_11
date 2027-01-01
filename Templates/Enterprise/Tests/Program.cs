@@ -26,7 +26,7 @@ Check(RecordPage<int>.FromWindow([1], 30, new()).Total == 30);
 static Task<WriteResult> Response(HttpStatusCode code)
     => WriteResult.SendAsync(() => Task.FromResult(new HttpResponseMessage(code)
     {
-        Content = JsonContent.Create(new { errors = new { Quantity = new[] { "Too large." } } })
+        Content = JsonContent.Create(new { errors = new Dictionary<string, string[]> { ["Quantity"] = ["Too large."] } })
     }), default);
 
 Check((await Response(HttpStatusCode.OK)).Error is null);

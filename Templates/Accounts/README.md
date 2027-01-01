@@ -1,5 +1,15 @@
 # CraftStarter accounts
 
+## Local developer portal
+
+Run the UI in Development and open `/docs` at the UI address. The portal includes live Razor examples,
+a theme editor, setup guides, service recipes and a searchable reference for the installed Craft.Blazor.CSS assembly.
+Try `/docs/reference?q=OnMouseEnter` or `/docs/design`. Download craft.config.css to the UI's wwwroot and link it
+after Craft.CSS in App.razor. Review any brand.css overrides. Preview changes are temporary.
+
+The portal uses the application's existing Blazor circuit. Its content and navigation link are gated by the Development
+environment. The source is included in Portal for customization. Keep production hosts in Production.
+
 Run the UI with `dotnet run` from this directory or use the solution's AppHost if present. Use the HTTPS address and a trusted development certificate (`dotnet dev-certs https --trust`). Register with a unique test address and a password of 12–100 characters including upper and lower case, a number and a symbol.
 
 In Development the app migrates SQLite at startup. Open the newest **App_Data/mail** HTML file locally to confirm the address. Password reset and email changes use the same pickup directory. Protect and delete these files after use. They contain single-use credentials. Never serve App_Data or check it in. Only use Development on a trusted machine.

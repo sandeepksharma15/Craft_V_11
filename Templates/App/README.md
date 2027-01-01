@@ -1,5 +1,15 @@
 # CraftStarter
 
+## Local developer portal
+
+Run the UI in Development and open `/docs` at the UI address. The portal includes live Razor examples,
+a theme editor, setup guides, service recipes and a searchable reference for the installed Craft.Blazor.CSS assembly.
+Try `/docs/reference?q=OnMouseEnter` or `/docs/design`. Download craft.config.css to the UI's wwwroot and link it
+after Craft.CSS in App.razor. Review any brand.css overrides. Preview changes are temporary.
+
+The portal uses the application's existing Blazor circuit. Its content and navigation link are gated by the Development
+environment. The source is included in Portal for customization. Keep production hosts in Production.
+
 Run with the .NET 11 SDK using `dotnet run` or press F5 in Visual Studio with ASP.NET and web development installed. Open the localhost URL printed in the console. Change the development port in Properties/launchSettings.json if it is already taken.
 
 ## Make it yours

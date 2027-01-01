@@ -22,7 +22,7 @@
             </select>
         </label>
     }
-    @if (_component is "CraftProgress" or "CraftKpi")
+    @if (_component is "CraftProgress" or "CraftKpi" or "CraftSparkline")
     {
         <label>Value · @_value <input type="range" min="0" max="100" @bind="_value" @bind:event="oninput" /></label>
     }
@@ -32,6 +32,25 @@
     {
         <CraftSwitch Label="Secondary" @bind-Value="_secondary" />
         <CraftSwitch Label="Disabled" @bind-Value="_disabled" />
+    }
+    @if (_component == "CraftNumericInput")
+    {
+        <CraftSwitch Label="Calculator entry" @bind-Value="_calculator" />
+        <label>Mask
+            <select class="craft-input" @bind="_mask">
+                <option>#,##0.00</option>
+                <option>#,##0</option>
+                <option>0.000</option>
+            </select>
+        </label>
+    }
+    @if (_component == "CraftRating")
+    {
+        <CraftSwitch Label="Half stars" @bind-Value="_half" />
+    }
+    @if (_component == "CraftGrid")
+    {
+        <CraftSwitch Label="Dense rows" @bind-Value="_dense" />
     }
     <CraftSwitch Label="Dark preview" @bind-Value="_dark" />
     <CraftButton Secondary OnClick="Reset">Reset example</CraftButton>
@@ -54,6 +73,21 @@
             break;
         case "CraftSwitch":
             <CraftSwitch Label="@Label" @bind-Value="_checked" />
+            break;
+        case "CraftGrid":
+            <CraftGrid TEntity="Supply" Title="@Label" Items="_rows" ItemKey="row => row.Id" Dense="_dense">
+                <CraftGridColumn PropertyExpression="row => row.Name" Sortable Searchable />
+                <CraftGridColumn PropertyExpression="row => row.Units" Sortable />
+            </CraftGrid>
+            break;
+        case "CraftNumericInput":
+            <CraftNumericInput Label="@Label" Calculator="_calculator" Mask="@_mask" @bind-Value="_amount" />
+            break;
+        case "CraftRating":
+            <CraftRating Label="@Label" HalfStars="_half" @bind-Value="_rating" />
+            break;
+        case "CraftSparkline":
+            <CraftSparkline Label="@Label" Values="@(new decimal[] { 15, 32, 25, 56, _value })" />
             break;
         case "CraftAvatar":
             <CraftAvatar Label="@Label">@Initials</CraftAvatar>
@@ -87,11 +121,25 @@
         ["CraftProgress"] = "Orders dispatched",
         ["CraftKpi"] = "Open requests",
         ["CraftSwitch"] = "Send reminders",
+        ["CraftGrid"] = "Supplies",
+        ["CraftNumericInput"] = "Budget",
+        ["CraftRating"] = "Service rating",
+        ["CraftSparkline"] = "Weekly sales",
         ["CraftAvatar"] = "Jordan Davis"
     };
 
-    internal static bool Supports(string name) => Labels.ContainsKey(name);
+    internal static bool Supports(string name)
+        => name is "CraftGrid<TEntity>" or "CraftNumericInput<TValue>"
+            || name != "CraftGrid" && Labels.ContainsKey(name);
 
+    private sealed record Supply(int Id, string Name, int Units);
+    private static readonly Supply[] _rows = [new(1, "Boots", 12), new(2, "Packs", 8), new(3, "Ropes", 20)];
+    private bool _dense;
+    private bool _calculator;
+    private bool _half;
+    private decimal _amount;
+    private double _rating;
+    private string _mask = "#,##0.00";
     private string _component = "CraftButton";
     private string _label = "";
     private int _count;
@@ -108,7 +156,8 @@
 
     protected override void OnInitialized()
     {
-        string? requested = Microsoft.AspNetCore.WebUtilities.QueryHelpers.ParseQuery(new Uri(Location.Uri).Query)["q"];
+        string? requested = Microsoft.AspNetCore.WebUtilities.QueryHelpers.ParseQuery(new Uri(Location.Uri).Query).GetValueOrDefault("q");
+        requested = requested?.Split('<')[0];
         if (requested is not null && Labels.ContainsKey(requested))
             _component = requested;
 
@@ -119,6 +168,11 @@
     {
         _label = Labels[_component];
         _value = 65;
+        _amount = 125.50m;
+        _mask = "#,##0.00";
+        _rating = 4;
+        _half = _calculator = true;
+        _dense = false;
         _tone = CraftTone.Success;
         _count = 0;
         _dark = _secondary = _disabled = _checked = false;
@@ -134,6 +188,20 @@
             string code = _component switch
             {
                 "CraftButton" => $"<CraftButton Secondary=\"{_secondary.ToString().ToLowerInvariant()}\" Disabled=\"{_disabled.ToString().ToLowerInvariant()}\" OnClick=\"() => _count++\">{label}</CraftButton>\n<span role=\"status\"> Clicks · @_count</span>\n\n@code {{ private int _count; }}",
+                "CraftGrid" => $$"""
+                    <CraftGrid TEntity="Supply" Title='{{label}}' Items="_rows" ItemKey="row => row.Id" Dense="{{_dense.ToString().ToLowerInvariant()}}">
+                        <CraftGridColumn PropertyExpression="row => row.Name" Sortable Searchable />
+                        <CraftGridColumn PropertyExpression="row => row.Units" Sortable />
+                    </CraftGrid>
+
+                    @code {
+                        private sealed record Supply(int Id, string Name, int Units);
+                        private static readonly Supply[] _rows = [new(1, "Boots", 12), new(2, "Packs", 8), new(3, "Ropes", 20)];
+                    }
+                    """,
+                "CraftNumericInput" => $"<CraftNumericInput Label='{label}' Calculator=\"{_calculator.ToString().ToLowerInvariant()}\" Mask='{Expression(_mask)}' @bind-Value=\"_amount\" />\n\n@code {{ private decimal _amount = 125.50m; }}",
+                "CraftRating" => $"<CraftRating Label='{label}' HalfStars=\"{_half.ToString().ToLowerInvariant()}\" @bind-Value=\"_rating\" />\n\n@code {{ private double _rating = {_rating.ToString(System.Globalization.CultureInfo.InvariantCulture)}; }}",
+                "CraftSparkline" => $"<CraftSparkline Label='{label}' Values=\"@(new decimal[] {{ 15, 32, 25, 56, {_value} }})\" />",
                 "CraftBadge" => $"<CraftBadge Tone=\"CraftTone.{_tone}\">{label}</CraftBadge>",
                 "CraftProgress" => $"<CraftProgress Label='{label}' Value=\"{_value}\" />",
                 "CraftKpi" => $"<CraftKpi Label='{label}' Value=\"{_value}\" Previous=\"50\" />",

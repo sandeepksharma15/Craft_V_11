@@ -7,12 +7,12 @@
         <p>@recipe.Setup</p>
         <Snippet Language="C#" Text="@recipe.Code" />
         <p><strong>Check</strong> · @recipe.Check</p>
-        <a href="@($"https://github.com/sandeepksharma15/Craft_V_11/tree/master/Source/{recipe.Folder}/{recipe.Package}")">Read the @recipe.Package guide ↗</a>
+        <a href="@($"https://github.com/sandeepksharma15/Craft_V_11/tree/master/Source/{recipe.Folder}/{recipe.Package}")">Read the @recipe.Package guide →</a>
     </details>
 }
 <h2>Before you deploy</h2>
 <p>Test account recovery, migration rollback and tenant isolation against your real provider. Measure concurrent reads and writes with representative data. Protect connection strings, signing keys and mail credentials in host configuration.</p>
-<a href="https://github.com/sandeepksharma15/Craft_V_11/blob/master/docs/Readiness.md">Open the deployment checklist ↗</a>
+<a href="https://github.com/sandeepksharma15/Craft_V_11/blob/master/docs/Readiness.md">Open the deployment checklist →</a>
 
 @code {
     private sealed record Recipe(string Title, string Folder, string Package, string Setup, string Code, string Check);

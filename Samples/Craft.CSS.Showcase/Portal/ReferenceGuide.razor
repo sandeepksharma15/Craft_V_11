@@ -18,7 +18,7 @@
         <summary>@item.Name · @item.Inputs.Length parameters</summary>
         @if (ComponentLab.Supports(item.Name))
         {
-            <a href="@($"docs/components?q={item.Name}")">Try @item.Name →</a>
+            <a href="@($"docs/components?q={Uri.EscapeDataString(item.Name)}")">Try @item.Name →</a>
         }
         <dl class="cd-list">
             @foreach (ComponentIndex.Input parameter in item.Inputs)
@@ -56,7 +56,7 @@
 <Snippet Language="Terminal" Text="@Upgrade" />
 <p>Publish the UI and run its migration command against a restored copy first. From the publish directory use
     <code>dotnet MyDesk.dll --migrate</code> (Aspire uses <code>UI.dll</code>). Confirm record counts, links and balances. For rollback, restore matching binaries and data together. Business schema changes may need a separate data migration.</p>
-<a href="https://github.com/sandeepksharma15/Craft_V_11/tree/master/Tools/Craft.Cli">Full CLI and HTTP reference ↗</a>
+<a href="https://github.com/sandeepksharma15/Craft_V_11/tree/master/Tools/Craft.Cli">Full CLI and HTTP reference →</a>
 
 @code {
     private sealed record Command(string Name, string Note, string Example);
@@ -94,7 +94,7 @@
 
     protected override void OnInitialized()
     {
-        _query = Microsoft.AspNetCore.WebUtilities.QueryHelpers.ParseQuery(new Uri(Location.Uri).Query)["q"].ToString();
+        _query = Microsoft.AspNetCore.WebUtilities.QueryHelpers.ParseQuery(new Uri(Location.Uri).Query).GetValueOrDefault("q").ToString();
     }
 
     private void Clear()

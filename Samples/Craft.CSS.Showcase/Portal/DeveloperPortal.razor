@@ -12,7 +12,7 @@
         </a>
         <input class="craft-input" type="search" aria-label="Search documentation" placeholder="Search guides, components and commands"
                @bind="_query" @bind:event="oninput" maxlength="100" />
-        <a href="" data-enhance-nav="false">@(Showcase ? "Showcase" : "My application") ↗</a>
+        <a href="" data-enhance-nav="false">@(Showcase ? "Showcase" : "My application") →</a>
     </header>
     <div class="cd-frame" data-enhance-nav="false">
         <nav aria-label="Documentation">
@@ -21,7 +21,7 @@
             {
                 <a href="@item.Url" aria-current="@(Current == item ? "page" : null)">@item.Title</a>
             }
-            <a href="https://github.com/sandeepksharma15/Craft_V_11">GitHub ↗</a>
+            <a href="https://github.com/sandeepksharma15/Craft_V_11">GitHub →</a>
         </nav>
         <main id="cd-main" tabindex="-1">
             @if (Term.Length > 0)
@@ -51,7 +51,7 @@
                             <p>From a single HTML control to a Blazor workspace. Try a component, tune its design and take the code into your project.</p>
                             <a class="craft-button" href="docs/components">Explore components →</a>
                         </div>
-                        <svg viewBox="0 0 260 216" aria-hidden="true">
+                        <svg viewBox="0 0 260 222" aria-hidden="true">
                             <g stroke="#14665e" stroke-width="2" stroke-linejoin="round">
                                 @foreach (int y in new[] { 92, 52, 12 })
                                 {

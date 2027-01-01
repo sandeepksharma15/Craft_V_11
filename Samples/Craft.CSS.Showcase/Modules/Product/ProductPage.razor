@@ -7,6 +7,7 @@
 @implements IDisposable
 @inject ProductService Records
 @inject WorkspaceEdits Edits
+@inject ApplicationText Localizer
 
 @if (_error is not null)
 {
@@ -20,17 +21,17 @@
           DetailsTitle="Product details" Lookup="LookupAsync" LookupLabel='row => $"#{row.Id} · {row.Name}"'>
     <Details Context="row">
         <dl>
-            <dt>Name</dt><dd>@row.Name</dd>
-            <dt>Category</dt><dd>@row.Category</dd>
-            <dt>UnitPrice</dt><dd>@row.UnitPrice</dd>
-            <dt>Active</dt><dd>@row.Active</dd>
+            <dt>@Localizer["Name"]</dt><dd>@Localizer.Display(row.Name)</dd>
+            <dt>@Localizer["Category"]</dt><dd>@Localizer.Display(row.Category)</dd>
+            <dt>@Localizer["UnitPrice"]</dt><dd>@Localizer.Display(row.UnitPrice)</dd>
+            <dt>@Localizer["Active"]</dt><dd>@Localizer.Display(row.Active)</dd>
         </dl>
     </Details>
     <Columns>
-        <CraftGridColumn PropertyExpression="row => row.Name" Title="Name" Sortable Searchable Filterable Hideable="false" CardFieldType="CardFieldType.Title" />
-        <CraftGridColumn PropertyExpression="row => row.Category" Title="Category" Sortable Searchable Filterable />
-        <CraftGridColumn PropertyExpression="row => row.UnitPrice" Title="UnitPrice" />
-        <CraftGridColumn PropertyExpression="row => row.Active" Title="Active" Sortable />
+        <CraftGridColumn PropertyExpression="row => row.Name" Title='@Localizer["Name"]' Culture="Localizer.Culture" Sortable Searchable Filterable Hideable="false" CardFieldType="CardFieldType.Title" />
+        <CraftGridColumn PropertyExpression="row => row.Category" Title='@Localizer["Category"]' Culture="Localizer.Culture" Sortable Searchable Filterable />
+        <CraftGridColumn PropertyExpression="row => row.UnitPrice" Title='@Localizer["UnitPrice"]' Culture="Localizer.Culture" />
+        <CraftGridColumn PropertyExpression="row => row.Active" Title='@Localizer["Active"]' Culture="Localizer.Culture" Sortable />
     </Columns>
 </CrudPage>
 

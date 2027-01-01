@@ -96,6 +96,14 @@ if __name__ == "__main__":
             assert download.value.suggested_filename == "work-orders." + extension
             assert download.value.path().read_bytes().startswith(signature)
         page.get_by_role("button", name="Back to work orders").click()
+        page.set_viewport_size({"width": 1280, "height": 850})
+        page.locator("#wb-nav").get_by_text("Application settings", exact=True).click()
+        demo = page.get_by_role("region", name="Purchase approval")
+        for action in ("Delegate to Jo", "Advance to deadline", "Approve as Lee", "Approve as Kim"):
+            demo.get_by_role("button", name=action).click()
+        expect(demo.get_by_role("status")).to_contain_text("Approved")
+        expect(demo).to_contain_text("Deadline reached")
+        audit(page, args.axe, "Purchase approval")
         page.goto(args.showcase.rstrip("/") + "/shell")
         shell.wait_for()
         page.get_by_role("button", name="View product", exact=True).click()

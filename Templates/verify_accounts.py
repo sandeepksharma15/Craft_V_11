@@ -94,7 +94,7 @@ def exercise(port, root, aspire, app, settings):
     post("/Account/Login", "login", **second)
     target = re.search(r"Account ID <code>([^<]+)", visit("/workspace"))[1]
     settings_page = visit("/workspace?view=settings")
-    require("Save settings" not in settings_page and "Feature availability" not in settings_page,
+    require("Save settings" not in settings_page and "Feature availability" not in settings_page and "Purchase approval" not in settings_page,
             "Member saw application settings")
     if os.getenv("CRAFT_SHELL_BROWSER") == "1":
         member = visit("/workspace?view=orders")

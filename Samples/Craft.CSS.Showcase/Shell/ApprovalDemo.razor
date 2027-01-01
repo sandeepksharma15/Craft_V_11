@@ -1,0 +1,91 @@
+@namespace CraftWorkspace
+@using Craft.Blazor.CSS
+@using Craft.Workflow
+
+<CraftPanel>
+    <section aria-labelledby="approval-title">
+        <CraftStack>
+            <h2 id="approval-title">Purchase approval</h2>
+            <p>Local demonstration · Sam requested a replacement monitor. Simulated reviewers and decisions
+                reset when you leave this page. No purchase or notification is sent.</p>
+            <div role="status">
+                <strong>@Current.State</strong>
+                @if (!_request.Completed)
+                {
+                    <span> · Assigned to @Current.Assignee</span>
+                    @if (Current.Due is DateTimeOffset due)
+                    {
+                        <span> · Due @due.ToString("HH:mm") UTC</span>
+                    }
+                }
+            </div>
+            <div>
+                @if (!_request.Completed)
+                {
+                    <CraftButton OnClick="Approve">Approve as @Current.Assignee</CraftButton>
+                    <CraftButton Secondary OnClick="Reject">Reject as duplicate</CraftButton>
+                    @if (Current.Assignee == "Alex")
+                    {
+                        <CraftButton Secondary OnClick="DelegateReview">Delegate to Jo</CraftButton>
+                    }
+                    @if (Current.Due.HasValue)
+                    {
+                        <CraftButton Secondary OnClick="Advance">Advance to deadline</CraftButton>
+                    }
+                }
+                <CraftButton Secondary OnClick="Restart">Restart example</CraftButton>
+            </div>
+            <ol aria-label="Decision history">
+                @foreach (WorkflowEntry entry in _request.History)
+                {
+                    <li>@entry.At.ToString("HH:mm") UTC · @(entry.Actor ?? "System") · @entry.Action → @entry.State
+                        @if (entry.Assignee is not null)
+                        {
+                            <span> (@entry.Assignee)</span>
+                        }
+                        @if (entry.Reason is not null)
+                        {
+                            <span> · @entry.Reason</span>
+                        }
+                    </li>
+                }
+            </ol>
+        </CraftStack>
+    </section>
+</CraftPanel>
+
+@code {
+    private static readonly WorkflowDefinition Purchase = new("purchase", 1, "Team review", "request",
+        [new("Team review", "review", TimeSpan.FromHours(2), "delegate"), new("Finance review", "finance"),
+         new("Approved"), new("Rejected")],
+        [new("Team review", "Approve", "Finance review"), new("Finance review", "Approve", "Approved"),
+         new("Team review", "Reject", "Rejected", true), new("Finance review", "Reject", "Rejected", true)]);
+
+    private WorkflowInstance _request = Start();
+    private WorkflowEntry Current => _request.Current;
+
+    private static WorkflowActor Reviewer(string name) => new("demo", name, permission => name switch
+    {
+        "Sam" => permission == "request",
+        "Alex" => permission is "review" or "delegate",
+        "Jo" or "Lee" => permission == "review",
+        "Kim" => permission == "finance",
+        _ => false
+    });
+
+    private static WorkflowInstance Start()
+        => WorkflowInstance.Start(Purchase, Reviewer("Sam"), Reviewer("Alex"), new DateTimeOffset(2027, 1, 1, 9, 0, 0, TimeSpan.Zero));
+
+    private void Approve() => _request = _request.Decide(Reviewer(Current.Assignee!), "Approve",
+        Current.At.AddMinutes(5), Current.State == "Team review" ? Reviewer("Kim") : null);
+
+    private void Reject() => _request = _request.Decide(Reviewer(Current.Assignee!), "Reject",
+        Current.At.AddMinutes(5), reason: "Duplicate request");
+
+    private void DelegateReview() => _request = _request.Delegate(Reviewer("Alex"), Reviewer("Jo"),
+        Current.At.AddMinutes(5), "On leave");
+
+    private void Advance() => _request = _request.Escalate(Reviewer("Lee"), Current.Due!.Value);
+
+    private void Restart() => _request = Start();
+}

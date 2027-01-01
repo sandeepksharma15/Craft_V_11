@@ -142,6 +142,17 @@
             Guid jobId = scheduler.ScheduleReport(subscriptionId, nextRunUtc);
             await db.SaveChangesAsync(token);
             """,
-            "Test with a capture provider. Revoke the subscription before the scheduled time and verify the worker skips delivery.")
+            "Test with a capture provider. Revoke the subscription before the scheduled time and verify the worker skips delivery."),
+        new("Route an approval", "Infrastructure", "Craft.Workflow",
+            "Try Purchase approval under Application settings. Resolve the requester and each reviewer on the server with fresh, scoped permission checks.",
+            """
+            var policy = new WorkflowDefinition("purchase", 1, "Review", "submit",
+                [new("Review", "approve", TimeSpan.FromHours(2)), new("Approved"), new("Rejected")],
+                [new("Review", "Approve", "Approved"), new("Review", "Reject", "Rejected", true)]);
+            WorkflowInstance request = WorkflowInstance.Start(policy, requester, reviewer, clock.GetUtcNow());
+            await store.StageAsync(request, token);
+            await db.SaveChangesAsync(token);
+            """,
+            "For durable storage add Craft.Workflow.Jobs, configure the workflow model, jobs and notifications, and migrate before use. Reload the expected revision for every decision.")
     ];
 }

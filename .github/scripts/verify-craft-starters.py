@@ -75,7 +75,7 @@ if __name__ == "__main__":
         shell.wait_for()
         page.get_by_role("button", name="العربية").click()
         expect(shell).to_have_attribute("dir", "rtl")
-        expect(shell).to_have_attribute("lang", "ar")
+        expect(shell).to_have_attribute("lang", "ar-EG")
         audit(page, args.axe, "Arabic workspace")
         page.get_by_role("button", name="English").click()
         expect(shell).to_have_attribute("dir", "ltr")

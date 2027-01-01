@@ -115,7 +115,14 @@ public partial class WorkspaceShell
     private IEnumerable<WorkspaceLink> VisibleLinks
         => _data!.Links.Where(link => _menu.Any(page => page.Section == link.Section && page.Component is not null));
 
-    private Task ToggleLanguage() => SetLanguageAsync(Text.Direction == "rtl" ? "en-US" : "ar-EG");
+    private async Task ToggleLanguage()
+    {
+        if (_busy || !await MayLeaveAsync())
+            return;
+
+        string language = Text.Direction == "rtl" ? "en-US" : "ar-EG";
+        await UpdateAsync(new SaveAppearance(_data!.Appearance with { Language = language }), notify: false);
+    }
 
     private Task SetLanguageAsync(string? language)
         => SaveAsync(new SaveAppearance(_data!.Appearance with { Language = language }));
@@ -146,7 +153,7 @@ public partial class WorkspaceShell
 
     private Task LatestAsync() => UpdateAsync(null);
 
-    private async Task UpdateAsync(WorkspaceChange? change, long? before = null)
+    private async Task UpdateAsync(WorkspaceChange? change, long? before = null, bool notify = true)
     {
         if (_busy)
             return;
@@ -164,7 +171,9 @@ public partial class WorkspaceShell
                     if (change is EditorChange)
                         await Edits.DiscardAsync();
 
-                    _notice = change is MarkRead ? "Notifications read." : "Changes saved.";
+                    if (notify)
+                        _notice = change is MarkRead ? "Notifications read." : "Changes saved.";
+
                     _selected = null;
                 }
                 else

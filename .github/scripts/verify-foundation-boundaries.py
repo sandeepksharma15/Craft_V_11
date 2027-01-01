@@ -122,11 +122,12 @@ if refs != {"Craft.Outbox", "Craft.MultiTenant"} or tree.findall(".//PackageRefe
     raise SystemExit("Craft.Jobs must remain optional and provider/broker independent")
 email_bridge = source / "Infrastructure/Craft.Emails.Jobs/Craft.Emails.Jobs.csproj"
 reporting_jobs = source / "Infrastructure/Craft.Reporting.Jobs/Craft.Reporting.Jobs.csproj"
+workflow_jobs = source / "Infrastructure/Craft.Workflow.Jobs/Craft.Workflow.Jobs.csproj"
 notification_jobs = source / "Infrastructure/Craft.Notifications.Jobs/Craft.Notifications.Jobs.csproj"
 notification_emails = source / "Infrastructure/Craft.Notifications.Emails/Craft.Notifications.Emails.csproj"
 notifications = source / "Infrastructure/Craft.Notifications/Craft.Notifications.csproj"
 for project in source.rglob("*.csproj"):
-    if project not in {jobs, email_bridge, notification_jobs, reporting_jobs} and any(
+    if project not in {jobs, email_bridge, notification_jobs, reporting_jobs, workflow_jobs} and any(
         (project.parent / ref.attrib["Include"].replace("\\", "/")).resolve() == jobs
         for ref in ET.parse(project).findall(".//ProjectReference")
     ):
@@ -165,7 +166,7 @@ for project, expected in (
         raise SystemExit(f"{project.stem}: unexpected notification dependency")
     print(f"{project.stem}: boundary verified")
 for project in source.rglob("*.csproj"):
-    if project not in {notifications, notification_jobs, notification_emails} and any(
+    if project not in {notifications, notification_jobs, notification_emails, workflow_jobs} and any(
         (project.parent / ref.attrib["Include"].replace("\\", "/")).resolve() in {notifications, notification_jobs, notification_emails}
         for ref in ET.parse(project).findall(".//ProjectReference")
     ):
@@ -234,6 +235,8 @@ for project, expected_refs, expected_packages in (
     (source / "Infrastructure/Craft.Reporting/Craft.Reporting.csproj",
      set(), {"DocumentFormat.OpenXml", "PdfPig"}),
     (reporting_jobs, {"Craft.Reporting", "Craft.Emails", "Craft.Jobs"}, set()),
+    (workflow_jobs, {"Craft.Workflow", "Craft.Notifications.Jobs", "Craft.Jobs"}, set()),
+    (source / "Infrastructure/Craft.Workflow/Craft.Workflow.csproj", set(), set()),
     (source / "UI/Craft.Blazor.CSS.Http/Craft.Blazor.CSS.Http.csproj",
      {"Craft.Blazor.CSS", "Craft.HttpServices"}, {"Microsoft.AspNetCore.Components.Web"}),
     (components, {"Craft.Core"}, {"Microsoft.AspNetCore.Components.Web"}),

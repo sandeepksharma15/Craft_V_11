@@ -264,3 +264,12 @@ then repeat without `--dry-run`. Use the original schema for custom modules. Bui
 Existing records have no retroactive history. Roll back by restoring the matching database backup and binaries.
 History contains account IDs and operational metadata. It is removed when the owning account is deleted.
 Configure retention and external archival separately if your deployment requires tamper-resistant records.
+
+## Purchase approvals
+
+In the workspace open Application settings as an administrator and try Purchase approval.
+Delegate to Jo, advance to the deadline, approve as Lee and then approve as Kim.
+Restart to try rejection. The example uses simulated people and keeps history only while mounted.
+Existing apps can copy ApprovalDemo.razor and its FeatureSettings.razor entry and add the matching
+Craft.Workflow package. No schema change is needed for this demo. For real requests, supply authenticated
+actors and trusted routing. See the Infrastructure recipe in /docs and the optional Craft.Workflow.Jobs package.

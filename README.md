@@ -36,6 +36,10 @@
 
 [Craft.Reporting.Jobs for scheduled report delivery](Source/Infrastructure/Craft.Reporting.Jobs/README.md)
 
+[Craft.Workflow for scoped approvals](Source/Infrastructure/Craft.Workflow/README.md)
+
+[Craft.Workflow.Jobs for durable history, escalation and notifications](Source/Infrastructure/Craft.Workflow.Jobs/README.md)
+
 [Craft.FeatureManagement for tenant and subscription rollouts](Source/Infrastructure/Craft.FeatureManagement/README.md)
 
 [Craft.Idempotency for safe retries of relational writes](Source/Data/Craft.Idempotency/README.md)

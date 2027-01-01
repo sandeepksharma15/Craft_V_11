@@ -11,6 +11,7 @@
     <PackageReference Include="Craft.Blazor.CSS" Version="[@@VERSION@@]" />
     <PackageReference Include="Craft.Blazor.Application" Version="[@@VERSION@@]" />
     <PackageReference Include="Craft.FeatureManagement" Version="[@@VERSION@@]" />
+    <PackageReference Include="Craft.Workflow" Version="[@@VERSION@@]" />
     <PackageReference Include="Craft.Reporting" Version="[@@VERSION@@]" />
     <PackageReference Include="Craft.Configuration" Version="[@@VERSION@@]" />
     <PackageReference Include="Craft.AspNetCore" Version="[@@VERSION@@]" />

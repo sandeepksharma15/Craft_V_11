@@ -3,7 +3,7 @@
 For ready-to-run Blazor projects, see the [starter kit](../Templates/README.md). The package job uses the same version to produce a separate `craft-starters` artifact with Visual Studio ZIPs and a .NET template package.
 
 Craft remains a set of independently selectable libraries, not an umbrella package.
-The 49 source projects produce packages with their existing project IDs. Samples,
+The 51 source projects produce packages with their existing project IDs. Samples,
 test projects and test doubles are not shipped. All packages in one build use the
 same version; the current provisional local version is `11.0.0-preview.1`. CI
 uses a unique prerelease version per run/attempt and uploads an ordinary workflow

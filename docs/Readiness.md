@@ -1,4 +1,8 @@
-# Craft readiness after Phase E
+# Craft readiness after Phase F
+
+## Approval workflows
+
+Before enabling [durable workflows](../Source/Infrastructure/Craft.Workflow.Jobs/README.md), test stale browser commands, reviewer revocation, cross-scope access, worker downtime and concurrent decisions. Use canonical recipient IDs across tenants. Preserve old definition versions and protect audit records. The included settings example uses simulated actors and temporary data.
 
 ## Reporting
 

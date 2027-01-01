@@ -1,5 +1,10 @@
 # Craft integration TODOs
 
+## Phase F status
+
+- [x] Versioned approvals, delegation, history, queued notifications and escalation with a shared purchase example.
+- [ ] Hosts must map trusted reviewers, apply workflow migrations, test concurrent decisions on their provider and monitor overdue work.
+
 ## Phase E status
 
 - [x] Reusable report definitions, group and grand totals, HTML, PDF, Excel, optional scheduled mail and work-order examples in all starters.

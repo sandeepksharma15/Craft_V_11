@@ -564,6 +564,10 @@ jobs:
           dotnet pack Craft_V_11.slnx --configuration Release --no-build --no-restore \
             -p:Version="$CRAFT_PACKAGE_VERSION" -p:PackageOutputPath="$GITHUB_WORKSPACE/artifacts/packages"
           python3 .github/scripts/verify-packages.py artifacts/packages "$CRAFT_PACKAGE_VERSION"
+      - name: Reject prerelease dependencies in stable package metadata
+        run: |
+          dotnet pack Craft_V_11.slnx -c Release --no-build --no-restore -p:Version=11.0.0 -p:WarningsAsErrors=NU5104 -p:PackageOutputPath="$GITHUB_WORKSPACE/artifacts/stable"
+          python3 .github/scripts/verify-packages.py artifacts/stable 11.0.0
 
       - name: Reject incompatible default-key packaging
         run: |

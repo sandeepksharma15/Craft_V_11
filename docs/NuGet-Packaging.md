@@ -111,3 +111,13 @@ and copyright in the packed output, [stable dependency checks](Readiness-Review.
 version, README links as rendered on the chosen feed, dependency advisories,
 package signing and release policy. Keep secrets and deployment configuration
 out of packages. Templates and scaffolding follow a validated package contract.
+
+## Phase K stable rehearsal
+
+CI also packs the solution with a stable version and promotes NU5104 to an error.
+Reporting, Documents and the test fixtures use PdfPig 0.1.16. Keep stable rehearsal
+output separate from the preview feed. For an actual release, build with the final
+version in a clean checkout, verify the packages and run verify-package-consumer.py
+against that same feed. Review advisory results, license and provenance, sign with
+the release owner's approved identity and verify signatures before distribution.
+A successful rehearsal does not publish packages or provide a signing identity.

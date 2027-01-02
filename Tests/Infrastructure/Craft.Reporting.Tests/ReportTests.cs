@@ -84,7 +84,7 @@ public sealed class ReportTests
         Assert.Equal(52d, first.Width!.Value);
 
         using PdfDocument pdf = PdfDocument.Open(writer.Write(report, ReportFormat.Pdf, Token).Content);
-        Assert.Contains(pdf.GetPage(1, Token).GetWords(), word => word.Text == "scanner");
+        Assert.Contains(pdf.GetPage(1).GetWords(), word => word.Text == "scanner");
     }
 
     [Fact]
@@ -93,7 +93,7 @@ public sealed class ReportTests
         ReportDocument report = _sales.Run(Enumerable.Range(1, 80).Select(index => new Sale("A", index)), cancellationToken: Token);
         using PdfDocument pdf = PdfDocument.Open(new ReportWriter().Write(report, ReportFormat.Pdf, Token).Content);
         Assert.True(pdf.NumberOfPages > 1);
-        Assert.All(pdf.GetPages(TestContext.Current.CancellationToken), page => Assert.Contains("Sales", page.Text));
-        Assert.Contains("3240", pdf.GetPage(pdf.NumberOfPages, TestContext.Current.CancellationToken).Text);
+        Assert.All(pdf.GetPages(), page => Assert.Contains("Sales", page.Text));
+        Assert.Contains("3240", pdf.GetPage(pdf.NumberOfPages).Text);
     }
 }

@@ -1,0 +1,88 @@
+@page "/"
+@layout Shell
+@attribute [Authorize]
+@inject WorkOrders Orders
+
+<PageTitle>Work orders · FieldDesk</PageTitle>
+<div class="headline">
+    <div>
+        <p class="eyebrow">@Member.Site / Maintenance</p>
+        <h1>Work orders</h1>
+    </div>
+    @if (Member.Position == Position.Requester)
+    {
+        <a class="craft-button" href="/new">＋ New request</a>
+    }
+</div>
+@if (_page is not null)
+{
+    <nav class="counts" aria-label="Filter by status">
+        @foreach (string key in WorkOrders.States.Prepend(""))
+        {
+            <a href="@Link(key)" aria-current="@(key == (State ?? "") ? "page" : null)">
+                <span><i class="@key"></i>@(key == "" ? "All orders" : key)</span>
+                <strong>@(key == "" ? _page.Counts.Values.Sum() : _page.Counts.GetValueOrDefault(key))</strong>
+            </a>
+        }
+    </nav>
+    <section class="queue">
+        <div class="tools">
+            <form action="/" method="get" role="search">
+                <input type="hidden" name="state" value="@State" />
+                <input type="search" name="q" value="@Q" class="craft-input" maxlength="100"
+                       aria-label="Search title or location" placeholder="Search title or location" />
+                <CraftButton type="submit" Secondary>Search</CraftButton>
+            </form>
+            @if (!string.IsNullOrEmpty(Q) || !string.IsNullOrEmpty(State))
+            {
+                <a href="/">Clear filters</a>
+            }
+            <a href="@($"/orders.xlsx{Link(State)}")" class="export" title="Up to 500 filtered orders">↓ Export Excel</a>
+        </div>
+        @if (_page.Rows.Length == 0)
+        {
+            <p class="empty">No work orders in this view.</p>
+        }
+        else
+        {
+            <div class="row columns" aria-hidden="true">
+                <span>Work order</span><span>Priority</span><span>Status</span><span>Updated · UTC</span>
+            </div>
+            @foreach (Ticket ticket in _page.Rows)
+            {
+                <a class="row order" href="/orders/@ticket.Number">
+                    <span class="subject"><b>@ticket.Title</b><small>#@ticket.Number · @ticket.Location</small></span>
+                    <span class="@ticket.Priority">@ticket.Priority</span>
+                    <span class="pill @ticket.State">@ticket.State</span>
+                    <time>@ticket.UpdatedUtc.ToString("dd MMM yyyy · HH:mm")</time>
+                </a>
+            }
+        }
+        <nav class="pages" aria-label="Pagination">
+            @if (Page > 1)
+            {
+                <a href="@Link(State, Page - 1)">← Previous</a>
+            }
+            <span>Page @Math.Max(1, Page)</span>
+            @if (_page.More)
+            {
+                <a href="@Link(State, Math.Max(1, Page) + 1)">Next →</a>
+            }
+        </nav>
+    </section>
+}
+
+@code {
+    [CascadingParameter] public Member Member { get; set; } = default!;
+    [CascadingParameter] public HttpContext Context { get; set; } = default!;
+    [SupplyParameterFromQuery] public string? Q { get; set; }
+    [SupplyParameterFromQuery] public string? State { get; set; }
+    [SupplyParameterFromQuery] public int Page { get; set; }
+    private QueuePage? _page;
+
+    protected override async Task OnParametersSetAsync()
+        => _page = await Orders.ListAsync(Member, State, Q, Page, Context.RequestAborted);
+
+    private string Link(string? state, int page = 1)
+        => $"?state={Uri.EscapeDataString(state ?? "")}&q={Uri.EscapeDataString(Q ?? "")}&page={page}";
+}

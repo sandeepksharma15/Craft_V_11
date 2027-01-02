@@ -1,0 +1,32 @@
+@page "/login"
+
+<PageTitle>Sign in · FieldDesk</PageTitle>
+<main class="login">
+    <section>
+        <Brand />
+        <div>
+            <p class="eyebrow">Facilities management</p>
+            <h1>Keep your site<br />in working order.</h1>
+            <p>Report issues, assign repairs and track work through completion.</p>
+        </div>
+        <img src="/workshop.svg" alt="" />
+    </section>
+    <form action="/session" method="post">
+        <AntiforgeryToken />
+        <CraftStack>
+            <h2>Sign in</h2>
+            <p>Use the account provided by your site administrator.</p>
+            @if (Failed)
+            {
+                <p role="alert">Sign-in failed. Check your details or try again later.</p>
+            }
+            <label>Username<input class="craft-input" name="username" required autocomplete="username" /></label>
+            <label>Password<input class="craft-input" type="password" name="password" required autocomplete="current-password" /></label>
+            <CraftButton type="submit">Sign in</CraftButton>
+        </CraftStack>
+    </form>
+</main>
+
+@code {
+    [SupplyParameterFromQuery] public bool Failed { get; set; }
+}

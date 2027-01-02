@@ -3,6 +3,7 @@
     <Project Path="Samples/Craft.CSS.Showcase/Craft.CSS.Showcase.csproj" />
     <Project Path="Samples/Craft.Catalog/Craft.Catalog.csproj" />
     <Project Path="Samples/Craft.Catalog.Interactive/Craft.Catalog.Interactive.csproj" />
+    <Project Path="Samples/Craft.FieldDesk/Craft.FieldDesk.csproj" />
     <Project Path="Samples/Craft.Quickstart/Craft.Quickstart.csproj" />
   </Folder>
   <Folder Name="/Solution Items/">
@@ -134,6 +135,7 @@
   </Folder>
   <Folder Name="/Tests/Samples/">
     <Project Path="Tests/Samples/Craft.Catalog.Tests/Craft.Catalog.Tests.csproj" />
+    <Project Path="Tests/Samples/Craft.FieldDesk.Tests/Craft.FieldDesk.Tests.csproj" />
     <Project Path="Tests/Samples/Craft.Quickstart.Tests/Craft.Quickstart.Tests.csproj" />
   </Folder>
   <Folder Name="/Tests/Security/">

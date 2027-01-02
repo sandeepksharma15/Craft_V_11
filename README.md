@@ -1,5 +1,7 @@
 # Craft_V_11
 
+[Run FieldDesk](Samples/Craft.FieldDesk/README.md) · A facilities maintenance app with site-scoped requests, dispatch, repair history and Excel export.
+
 [Developer portal](docs/Developer-Portal.md) · Run the showcase and open `/docs` to explore controls, customize tokens and search the API.
 
 [Phase K release checks](docs/Readiness.md#phase-k-release-checks) · [Start small with Craft Minimal](Templates/README.md#minimal-starter) · [Recovery exercises](Templates/Operations/README.md)

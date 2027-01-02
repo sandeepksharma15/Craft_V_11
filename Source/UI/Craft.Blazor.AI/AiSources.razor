@@ -1,0 +1,29 @@
+@using Craft.AI
+
+@if (Sources.Count > 0)
+{
+    <div>
+        <strong>Sources</strong>
+        <ol aria-label="Answer sources">
+            @foreach (AiReference source in Sources)
+            {
+                <li>
+                    @if (Open.HasDelegate)
+                    {
+                        <button type="button" class="craft-button craft-button--secondary"
+                                @onclick="() => Open.InvokeAsync(source)">@source.Title</button>
+                    }
+                    else
+                    {
+                        @source.Title
+                    }
+                </li>
+            }
+        </ol>
+    </div>
+}
+
+@code {
+    [Parameter, EditorRequired] public IReadOnlyList<AiReference> Sources { get; set; } = [];
+    [Parameter] public EventCallback<AiReference> Open { get; set; }
+}

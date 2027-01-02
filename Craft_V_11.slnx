@@ -49,6 +49,10 @@
     <Project Path="Source/Infrastructure/Craft.Workflow/Craft.Workflow.csproj" />
     <Project Path="Source/Infrastructure/Craft.Reporting/Craft.Reporting.csproj" />
     <Project Path="Source/Infrastructure/Craft.Workflow.Jobs/Craft.Workflow.Jobs.csproj" />
+    <Project Path="Source/Infrastructure/Craft.AI/Craft.AI.csproj" />
+    <Project Path="Source/Infrastructure/Craft.AI.OpenAI/Craft.AI.OpenAI.csproj" />
+    <Project Path="Source/Infrastructure/Craft.AI.Search/Craft.AI.Search.csproj" />
+    <Project Path="Source/Infrastructure/Craft.AI.Documents/Craft.AI.Documents.csproj" />
     <Project Path="Source/Infrastructure/Craft.Search.Advanced/Craft.Search.Advanced.csproj" />
     <Project Path="Source/Infrastructure/Craft.Search/Craft.Search.csproj" />
     <Project Path="Source/Infrastructure/Craft.Search.PostgreSQL/Craft.Search.PostgreSQL.csproj" />
@@ -78,6 +82,7 @@
   </Folder>
   <Folder Name="/Source/UI/">
     <Project Path="Source/UI/Craft.Blazor.Application/Craft.Blazor.Application.csproj" />
+    <Project Path="Source/UI/Craft.Blazor.AI/Craft.Blazor.AI.csproj" />
     <Project Path="Source/UI/Craft.Blazor.Search/Craft.Blazor.Search.csproj" />
     <Project Path="Source/UI/Craft.Blazor.CSS.Export/Craft.Blazor.CSS.Export.csproj" />
     <Project Path="Source/UI/Craft.Blazor.CSS.Http/Craft.Blazor.CSS.Http.csproj" />
@@ -116,6 +121,7 @@
     <Project Path="Tests/Infrastructure/Craft.Configuration.Tests/Craft.Configuration.Tests.csproj" />
     <Project Path="Tests/Infrastructure/Craft.FeatureManagement.Tests/Craft.FeatureManagement.Tests.csproj" />
     <Project Path="Tests/Infrastructure/Craft.Workflow.Tests/Craft.Workflow.Tests.csproj" />
+    <Project Path="Tests/Infrastructure/Craft.AI.Tests/Craft.AI.Tests.csproj" />
     <Project Path="Tests/Infrastructure/Craft.Search.Tests/Craft.Search.Tests.csproj" />
     <Project Path="Tests/Infrastructure/Craft.Reporting.Tests/Craft.Reporting.Tests.csproj" />
     <Project Path="Tests/Infrastructure/Craft.Files.Tests/Craft.Files.Tests.csproj" />

@@ -1,0 +1,71 @@
+@namespace CraftWorkspace
+@using Craft.AI
+@using Craft.AI.Search
+@using Craft.Blazor.AI
+@using Craft.Blazor.CSS
+@using Craft.Blazor.Application
+@using Craft.Search
+@using Craft.Search.Advanced
+@implements IDisposable
+
+<CraftPanel>
+    <section aria-labelledby="assistant-heading">
+        <CraftStack>
+            <h2 id="assistant-heading">Ask the workspace guides</h2>
+            <p>Offline example. This assistant quotes matching sample guides or shows their first sentence for a summary.
+                No external model receives your questions. Use sample data only.</p>
+            <CraftCluster>
+                <CraftButton Secondary OnClick="ReceiptsAsync">When are receipts due?</CraftButton>
+                <CraftButton Secondary OnClick="SummaryAsync">Summarize work orders</CraftButton>
+            </CraftCluster>
+            <AiChat @ref="_chat" SessionKey="@Session" Send="AnswerAsync" />
+            <small>Local provider requests on this page today: @_ledger.Read(Account).Calls of 25</small>
+        </CraftStack>
+    </section>
+</CraftPanel>
+
+@code {
+    [CascadingParameter] public WorkspaceContext Context { get; set; } = default!;
+    private string Session => Context.Data.PreferenceScope ?? "preview";
+    private AiAccount Account => new(Session, "demo", DateOnly.FromDateTime(DateTime.UtcNow));
+    private readonly MemoryAiLedger _ledger = new();
+    private readonly GuideChatClient _client = new();
+    private AiChat _chat = default!;
+
+    private static readonly Dictionary<string, SearchContent> Guides = new()
+    {
+        ["travel"] = new("Travel policy", "Submit receipts within 30 days. Include the travel date and business purpose.", "workspace.use"),
+        ["orders"] = new("Work order guide", "Open Work orders to assign tasks and track completion. Select an order to change its team or status.", "workspace.use"),
+        ["search"] = new("Workspace search", "Use Workspace search to find guides and orders. Save a search with alerts to check for new matches.", "workspace.use")
+    };
+
+    private Task ReceiptsAsync() => _chat.AskAsync("When are receipts due?");
+    private Task SummaryAsync() => _chat.AskAsync("Summarize work orders");
+
+    private async Task<AiAnswer> AnswerAsync(string question, IReadOnlyList<AiTurn> history, CancellationToken token)
+    {
+        if (!Context.Data.Can("workspace.use"))
+            throw new UnauthorizedAccessException();
+
+        AiActor actor = new(Session, "demo", permission => permission == "ai.ground");
+        var session = new AiSession(actor, new(_client, Hosted: false), _ledger, new(DailyCalls: 25));
+        var index = new MemorySearchIndex();
+        foreach ((string id, SearchContent guide) in Guides)
+            await index.ApplyAsync(new(new(Session, "guide", id), 1, guide), token);
+
+        var dictionary = new SearchDictionary().Add("en", "trip", "travel").Add("en", "receipt", "receipts");
+        var assistant = new SearchAssistant(session, new AdvancedSearch(index, dictionary));
+        SearchAccess access = new(Session, Context.Data.Permissions, (key, revision, _) =>
+            ValueTask.FromResult(Context.Data.Can("workspace.use") && revision == 1 && Guides.ContainsKey(key.Id)));
+
+        string[] keywords = ["receipts", "receipt", "travel", "trip", "work", "orders", "search", "alerts", "team"];
+        string term = keywords.FirstOrDefault(word => question.Contains(word, StringComparison.OrdinalIgnoreCase))
+            ?? question[..Math.Min(question.Length, 200)];
+        AiAnswer answer = await assistant.AskAsync(question, new(new(term, Limit: 2)), access,
+            (hit, _) => Task.FromResult<SearchEvidence?>(new(hit.Key, hit.Revision, Guides[hit.Key.Id].Body)), token);
+        StateHasChanged();
+        return answer;
+    }
+
+    public void Dispose() => _client.Dispose();
+}

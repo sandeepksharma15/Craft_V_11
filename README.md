@@ -36,6 +36,8 @@
 
 [Craft.Reporting.Jobs for scheduled report delivery](Source/Infrastructure/Craft.Reporting.Jobs/README.md)
 
+[Craft.AI](Source/Infrastructure/Craft.AI/README.md) with [OpenAI-compatible endpoints](Source/Infrastructure/Craft.AI.OpenAI/README.md), [search grounding](Source/Infrastructure/Craft.AI.Search/README.md), [document assistance](Source/Infrastructure/Craft.AI.Documents/README.md) and [Blazor chat](Source/UI/Craft.Blazor.AI/README.md)
+
 [Craft.Search.Advanced for facets, saved searches, alerts and hybrid ranking](Source/Infrastructure/Craft.Search.Advanced/README.md)
 
 [Craft.Search](Source/Infrastructure/Craft.Search/README.md) with [PostgreSQL](Source/Infrastructure/Craft.Search.PostgreSQL/README.md), [background jobs](Source/Infrastructure/Craft.Search.Jobs/README.md), [documents](Source/Infrastructure/Craft.Search.Documents/README.md) and [Blazor controls](Source/UI/Craft.Blazor.Search/README.md)

@@ -9,6 +9,8 @@
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="Craft.Blazor.CSS" Version="[@@VERSION@@]" />
+    <PackageReference Include="Craft.AI.Search" Version="[@@VERSION@@]" />
+    <PackageReference Include="Craft.Blazor.AI" Version="[@@VERSION@@]" />
     <PackageReference Include="Craft.Blazor.Search" Version="[@@VERSION@@]" />
     <PackageReference Include="Craft.Blazor.Application" Version="[@@VERSION@@]" />
     <PackageReference Include="Craft.FeatureManagement" Version="[@@VERSION@@]" />

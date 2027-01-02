@@ -181,6 +181,24 @@
             var plan = new SearchPlan(new SearchQuery("trip"), "en", SearchMode.Hybrid);
             SearchPage page = await engine.RunAsync(access, plan, token);
             """,
-            "Bind page.Facets to filter controls and page.Terms to SearchResults.HighlightTerms. Use an EmbeddingIndex when applying changes. Recheck authorization when opening hits and delivering alerts.")
+            "Bind page.Facets to filter controls and page.Terms to SearchResults.HighlightTerms. Use an EmbeddingIndex when applying changes. Recheck authorization when opening hits and delivering alerts."),
+        new("Configure a governed assistant", "Infrastructure", "Craft.AI.OpenAI",
+            "Use server-owned configuration for a local or hosted OpenAI-compatible endpoint. Resolve the actor from the authenticated account and share a usage ledger across requests.",
+            """
+            AiProvider provider = OpenAiProvider.Create(endpoint, chatModel, embeddingModel, apiKey);
+            var session = new AiSession(actor, provider, ledger, new AiLimits(DailyCalls: 50));
+            AiAnswer answer = await session.ChatAsync("Explain the review process.", token: token);
+            """,
+            "Require ai.chat and ai.cloud for hosted chat. Work → Assistant runs a separate offline example without API keys."),
+        new("Answer from search evidence", "Infrastructure", "Craft.AI.Search",
+            "Use the same pinned embedding model for search and indexing. Supply a narrow retrieval query and an authorized loader for each matched key and revision.",
+            """
+            var embedder = new AiSearchEmbedder(session, modelVersion);
+            var engine = new AdvancedSearch(index, dictionary, embedder);
+            var assistant = new SearchAssistant(session, engine);
+            var plan = new SearchPlan(new SearchQuery("travel"), "en", SearchMode.Hybrid);
+            AiAnswer answer = await assistant.AskAsync(question, plan, access, LoadEvidenceAsync, token);
+            """,
+            "Return null for revoked records. Render answer.Text as plain text and reauthorize source links. For approved text documents use Craft.AI.Documents.")
     ];
 }

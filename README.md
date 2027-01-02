@@ -36,6 +36,8 @@
 
 [Craft.Reporting.Jobs for scheduled report delivery](Source/Infrastructure/Craft.Reporting.Jobs/README.md)
 
+[Craft.Search](Source/Infrastructure/Craft.Search/README.md) with [PostgreSQL](Source/Infrastructure/Craft.Search.PostgreSQL/README.md), [background jobs](Source/Infrastructure/Craft.Search.Jobs/README.md), [documents](Source/Infrastructure/Craft.Search.Documents/README.md) and [Blazor controls](Source/UI/Craft.Blazor.Search/README.md)
+
 [Craft.Documents.Management for versioned document reviews](Source/Infrastructure/Craft.Documents.Management/README.md)
 
 [Craft.Documents.Storage for private files, holds and retention](Source/Infrastructure/Craft.Documents.Storage/README.md)

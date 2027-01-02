@@ -1,0 +1,70 @@
+@namespace CraftWorkspace
+@using Craft.Blazor.CSS
+@using Craft.Blazor.Application
+@inject IWorkspaceStore Store
+@using Craft.Blazor.Search
+@using Craft.Search
+@using System.Globalization
+
+<CraftPanel>
+    <section aria-labelledby="search-heading">
+        <CraftStack>
+            <h2 id="search-heading">Find orders and guides</h2>
+            <p>Search the latest 100 work orders and sample guides. Try “travel” for suggestions or “receipts” for content.</p>
+            <SearchBox SessionKey="@Session" Search="FindAsync" Selected="SelectAsync" />
+            @if (_detail is not null)
+            {
+                <p role="status">@_detail</p>
+            }
+        </CraftStack>
+    </section>
+</CraftPanel>
+
+@code {
+    [CascadingParameter] public WorkspaceContext Context { get; set; } = default!;
+    private IOrderStore Orders => (IOrderStore)Store;
+    private string Session => Context.Data.PreferenceScope ?? "workspace";
+
+    private static readonly Dictionary<string, SearchContent> Guides = new()
+    {
+        ["travel"] = new("Travel policy", "Submit receipts within 30 days.", "workspace.use"),
+        ["orders"] = new("Work order guide", "Open Work orders to assign tasks and track completion.", "workspace.use")
+    };
+
+    private string? _detail;
+
+    private async Task<IReadOnlyList<SearchHit>> FindAsync(SearchQuery query, CancellationToken token)
+    {
+        _detail = null;
+        WorkOrder[] orders = await Orders.ReportAsync(null, 100, token);
+        var index = new MemorySearchIndex();
+        foreach ((string key, SearchContent guide) in Guides)
+            await index.ApplyAsync(new(new(Session, "Guide", key), 1, guide), token);
+
+        foreach (WorkOrder item in orders)
+        {
+            SearchKey key = new(Session, "Work order", item.Number.ToString(CultureInfo.InvariantCulture));
+            SearchContent content = new($"#{item.Number} · {item.Subject}", item.Team, "workspace.use");
+            await index.ApplyAsync(new(key, Math.Max(item.Revision, 1), content), token);
+        }
+
+        // This per-query index contains only the freshly authorized snapshot and public examples.
+        SearchAccess access = new(Session, ["workspace.use"], (_, _, _) => ValueTask.FromResult(true));
+        return await index.SearchAsync(access, query, token);
+    }
+
+    private async Task SelectAsync(SearchHit hit)
+    {
+        _detail = null;
+        if (hit.Key.Scope != Session)
+            return;
+        if (hit.Key.Kind == "Guide")
+        {
+            _detail = Guides[hit.Key.Id].Body;
+            return;
+        }
+
+        WorkOrder? order = await Orders.FindAsync(long.Parse(hit.Key.Id, CultureInfo.InvariantCulture), CancellationToken.None);
+        _detail = order is null ? "Order unavailable." : $"{order.Subject} · {order.Team} · {(order.Completed ? "Completed" : "Open")}";
+    }
+}

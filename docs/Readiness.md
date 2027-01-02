@@ -1,4 +1,8 @@
-# Craft readiness after Phase G
+# Craft readiness after Phase H
+
+## Search
+
+Provision [PostgreSQL search](../Source/Infrastructure/Craft.Search.PostgreSQL/README.md) with pg_trgm. Test queries, index rebuilds, stale grants, purge events and recovery under production workloads. Resolve access from trusted server data for results, suggestions and selection. The starter uses a bounded in-memory example.
 
 ## Document management
 

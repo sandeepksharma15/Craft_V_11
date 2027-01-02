@@ -1,0 +1,21 @@
+@using Craft.Blazor.CSS
+@using Craft.Search
+
+@if (Items.Count > 0)
+{
+    <ul aria-label="@Label">
+        @foreach (SearchHit hit in Items)
+        {
+            <li>
+                <CraftButton Secondary OnClick="() => Selected.InvokeAsync(hit)">@hit.Title</CraftButton>
+                <small>@hit.Key.Kind</small>
+            </li>
+        }
+    </ul>
+}
+
+@code {
+    [Parameter, EditorRequired] public IReadOnlyList<SearchHit> Items { get; set; } = [];
+    [Parameter, EditorRequired] public EventCallback<SearchHit> Selected { get; set; }
+    [Parameter] public string Label { get; set; } = "Search results";
+}

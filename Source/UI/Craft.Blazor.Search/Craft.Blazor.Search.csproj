@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk.Razor">
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <Description>Search suggestions, recent queries and results with Craft.CSS.</Description>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.Components.Web" Version="11.0.1" />
+    <ProjectReference Include="../Craft.Blazor.CSS/Craft.Blazor.CSS.csproj" />
+    <ProjectReference Include="../../Infrastructure/Craft.Search/Craft.Search.csproj" />
+  </ItemGroup>
+</Project>

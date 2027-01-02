@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <IsPackable>false</IsPackable>
+    <DefaultItemExcludes>$(DefaultItemExcludes);App_Data/**</DefaultItemExcludes>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.Identity.EntityFrameworkCore" Version="11.0.1" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" Version="11.0.1" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="11.0.1" PrivateAssets="all" />
+    <ProjectReference Include="../../Source/UI/Craft.Blazor.CSS/Craft.Blazor.CSS.csproj" />
+    <ProjectReference Include="../../Source/Infrastructure/Craft.Workflow/Craft.Workflow.csproj" />
+    <ProjectReference Include="../../Source/Data/Craft.Idempotency/Craft.Idempotency.csproj" />
+    <ProjectReference Include="../../Source/Infrastructure/Craft.Reporting/Craft.Reporting.csproj" />
+  </ItemGroup>
+</Project>

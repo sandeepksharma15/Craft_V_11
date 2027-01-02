@@ -1,0 +1,131 @@
+@page "/orders/{Number:int}"
+@layout Shell
+@attribute [Authorize]
+@inject WorkOrders Orders
+@inject NavigationManager Navigation
+
+<PageTitle>Order #@Number · FieldDesk</PageTitle>
+<a class="back" href="/">← Work orders</a>
+@if (_view is null)
+{
+    <h1>Order unavailable</h1>
+}
+else
+{
+    Ticket ticket = _view.Ticket;
+    <p class="eyebrow">Order #@Number · @ticket.Priority priority</p>
+    <div class="headline">
+        <h1>@ticket.Title</h1>
+        <span class="pill @ticket.State">@ticket.State</span>
+    </div>
+    <div class="detail">
+        <CraftStack>
+            <CraftPanel>
+                <h2>@ticket.Location</h2>
+                <p class="note">@ticket.Details</p>
+            </CraftPanel>
+            @if (_error is not null)
+            {
+                <p role="alert">@_error <a href="/orders/@Number">Reload order</a></p>
+            }
+            @if (HttpMethods.IsPost(Context.Request.Method) && Decision.Revision != ticket.Revision)
+            {
+                <EditForm Model="Decision" FormName="decision" OnSubmit="Stale">
+                    <p role="alert">The order changed. Your decision was not applied. <a href="/orders/@Number">Reload order</a></p>
+                </EditForm>
+            }
+            else if (ticket.AssignedTo == Member.Id && ticket.State is "Submitted" or "Assigned")
+            {
+                <CraftPanel>
+                    <EditForm Model="Decision" FormName="decision" method="post" OnValidSubmit="DecideAsync">
+                        <DataAnnotationsValidator />
+                        <CraftStack>
+                            <input type="hidden" name="Decision.Revision" value="@Decision.Revision" />
+                            @if (ticket.State == "Submitted")
+                            {
+                                <h2>Dispatch request</h2>
+                                <CraftSelect Label="Decision" @bind-Value="Decision.Action">
+                                    <option value="Assign">Assign technician</option>
+                                    <option value="Decline">Decline request</option>
+                                </CraftSelect>
+                                <CraftSelect Label="Technician" @bind-Value="Decision.Technician">
+                                    <option value="">Choose for assignment</option>
+                                    @foreach (Person person in _technicians)
+                                    {
+                                        <option value="@person.Id">@person.Name</option>
+                                    }
+                                </CraftSelect>
+                            }
+                            else
+                            {
+                                <h2>Complete repair</h2>
+                                <input type="hidden" name="Decision.Action" value="Resolve" />
+                            }
+                            <CraftTextInput Label="Work note" @bind-Value="Decision.Note" Multiline rows="4" Required maxlength="1000" />
+                            <ValidationSummary />
+                            <CraftButton type="submit">@(ticket.State == "Submitted" ? "Save decision" : "Mark resolved")</CraftButton>
+                        </CraftStack>
+                    </EditForm>
+                </CraftPanel>
+            }
+        </CraftStack>
+        <CraftPanel>
+            <h2>Activity</h2>
+            <ol class="history">
+                @foreach (WorkflowEntry item in _view.History.Reverse())
+                {
+                    <li>
+                        <b>@item.State</b> by @Name(item.Actor)
+                        @if (item.Assignee is not null)
+                        {
+                            <span> → @Name(item.Assignee)</span>
+                        }
+                        <small>@item.At.UtcDateTime.ToString("dd MMM yyyy · HH:mm") UTC</small>
+                        <p class="note">@item.Reason</p>
+                    </li>
+                }
+            </ol>
+        </CraftPanel>
+    </div>
+}
+
+@code {
+    [Parameter] public int Number { get; set; }
+    [CascadingParameter] public Member Member { get; set; } = default!;
+    [CascadingParameter] public HttpContext Context { get; set; } = default!;
+    [SupplyParameterFromForm] private DecisionForm Decision { get; set; } = default!;
+    private TicketView? _view;
+    private Person[] _technicians = [];
+    private string? _error;
+
+    private string Name(string? id) => _view!.Names.GetValueOrDefault(id ?? "", "Former member");
+
+    protected override async Task OnParametersSetAsync()
+    {
+        _view = await Orders.FindAsync(Member, Number, Context.RequestAborted);
+        if (_view is null)
+        {
+            Context.Response.StatusCode = StatusCodes.Status404NotFound;
+            return;
+        }
+
+        Decision ??= new()
+        {
+            Revision = _view.Ticket.Revision,
+            Action = _view.Ticket.State == "Submitted" ? "Assign" : "Resolve"
+        };
+        if (_view.Ticket.AssignedTo == Member.Id && _view.Ticket.State == "Submitted")
+            _technicians = await Orders.StaffAsync(Member, Position.Technician, Context.RequestAborted);
+    }
+
+    private void Stale() => Context.Response.StatusCode = StatusCodes.Status409Conflict;
+
+    private async Task DecideAsync()
+    {
+        var result = await Orders.DecideAsync(Member, Number, Decision, Context.RequestAborted);
+        if (result.IsFailure)
+            _error = result.Errors[0].Message;
+        else
+            Navigation.NavigateTo($"/orders/{Number}");
+    }
+}

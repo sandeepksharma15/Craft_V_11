@@ -608,6 +608,20 @@ jobs:
           python3 Templates/verify.py artifacts/starters "$CRAFT_PACKAGE_VERSION"
           python3 Templates/verify_layouts.py
 
+      - name: Verify independent FieldDesk source kit
+        run: |
+          python3 .github/scripts/pack-fielddesk.py artifacts/packages "$CRAFT_PACKAGE_VERSION" artifacts/fielddesk
+          dotnet publish artifacts/fielddesk -c Release --artifacts-path "$RUNNER_TEMP/fielddesk-build"
+
+      - name: Upload FieldDesk source kit
+        uses: actions/upload-artifact@v7
+        with:
+          name: craft-fielddesk
+          path: artifacts/fielddesk/
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 30
+
       - name: Upload starter kit
         uses: actions/upload-artifact@v7
         with:
@@ -818,6 +832,8 @@ jobs:
         run: |
           dotnet build Samples/Craft.CSS.Showcase -c Release
           bash .github/scripts/verify-showcase.sh "$RUNNER_TEMP/axe.min.js"
+      - name: Test FieldDesk work orders, export and accessibility
+        run: python3 .github/scripts/verify-fielddesk.py "$RUNNER_TEMP/axe.min.js"
 
       - name: Keep visual evidence
         if: always()

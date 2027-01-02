@@ -1,0 +1,31 @@
+@inherits LayoutComponentBase
+@inject UserManager<Member> Users
+
+@if (_member is not null)
+{
+    <a class="skip" href="#main">Skip to work orders</a>
+    <header class="bar">
+        <div class="wrap">
+            <a href="/"><Brand /></a>
+            <span class="site">@_member.Site</span>
+            <div class="person"><b>@_member.UserName</b> · @_member.Position</div>
+            <form action="/logout" method="post">
+                <AntiforgeryToken />
+                <button name="action" value="logout">Sign out</button>
+            </form>
+        </div>
+    </header>
+    <main class="wrap" id="main">
+        <CascadingValue Value="_member" IsFixed>
+            @Body
+        </CascadingValue>
+    </main>
+}
+
+@code {
+    [CascadingParameter] public HttpContext Context { get; set; } = default!;
+    private Member? _member;
+
+    protected override async Task OnInitializedAsync()
+        => _member = await Users.GetUserAsync(Context.User);
+}

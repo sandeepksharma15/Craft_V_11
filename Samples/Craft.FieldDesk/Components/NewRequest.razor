@@ -1,0 +1,79 @@
+@page "/new"
+@layout Shell
+@attribute [Authorize]
+@inject WorkOrders Orders
+@inject NavigationManager Navigation
+
+<PageTitle>New request · FieldDesk</PageTitle>
+<a class="back" href="/">← Work orders</a>
+<h1>New request</h1>
+@if (Member.Position != Position.Requester)
+{
+    <p role="alert">Only requesters can submit a new work order.</p>
+}
+else if (_dispatchers.Length == 0)
+{
+    <p role="alert">Ask your site administrator to add a dispatcher before submitting requests.</p>
+}
+else
+{
+    <div class="sheet">
+        <CraftPanel>
+            <EditForm Model="Draft" OnValidSubmit="SubmitAsync" FormName="request" method="post">
+                <input type="hidden" name="Draft.Key" value="@Draft.Key" />
+                <DataAnnotationsValidator />
+                <CraftStack>
+                    <CraftTextInput Label="What needs attention?" @bind-Value="Draft.Title" maxlength="100" Required />
+                    <CraftTextInput Label="Location" @bind-Value="Draft.Location" maxlength="80" Required />
+                    <CraftTextInput Label="Description" @bind-Value="Draft.Details" Multiline rows="4" maxlength="1500" Required />
+                    <CraftSelect Label="Priority" @bind-Value="Draft.Priority">
+                        <option>Normal</option>
+                        <option>Urgent</option>
+                    </CraftSelect>
+                    <CraftSelect Label="Dispatcher" @bind-Value="Draft.Dispatcher" Required>
+                        <option value="">Choose a dispatcher</option>
+                        @foreach (Person person in _dispatchers)
+                        {
+                            <option value="@person.Id">@person.Name</option>
+                        }
+                    </CraftSelect>
+                    <ValidationSummary />
+                    @if (_error is not null)
+                    {
+                        <p role="alert">@_error</p>
+                    }
+                    <CraftCluster>
+                        <CraftButton type="submit">Submit request</CraftButton>
+                        <a href="/">Cancel</a>
+                    </CraftCluster>
+                </CraftStack>
+            </EditForm>
+        </CraftPanel>
+    </div>
+}
+
+@code {
+    [CascadingParameter] public Member Member { get; set; } = default!;
+    [CascadingParameter] public HttpContext Context { get; set; } = default!;
+    [SupplyParameterFromForm] private RequestForm Draft { get; set; } = default!;
+    private Person[] _dispatchers = [];
+    private string? _error;
+
+    protected override async Task OnInitializedAsync()
+    {
+        Draft ??= new() { Key = Guid.NewGuid() };
+        if (Member.Position == Position.Requester)
+            _dispatchers = await Orders.StaffAsync(Member, Position.Dispatcher, Context.RequestAborted);
+        else
+            Context.Response.StatusCode = StatusCodes.Status403Forbidden;
+    }
+
+    private async Task SubmitAsync()
+    {
+        var result = await Orders.SubmitAsync(Member, Draft, Context.RequestAborted);
+        if (result.IsFailure)
+            _error = result.Errors[0].Message;
+        else
+            Navigation.NavigateTo($"/orders/{result.Value}");
+    }
+}

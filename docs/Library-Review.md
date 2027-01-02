@@ -1,6 +1,8 @@
 # Craft V11 library review
 
-**Current status after Phase A.** [Readiness](Readiness.md) covers all six starters. Enterprise checks migration history, handles uncertain writes and bounds inconsistent page totals. Account-backed inboxes use bounded pages. See the [Enterprise guide](../Templates/Enterprise/README.md) for the two-store account lifecycle. Shared idempotency, snapshot pagination, automated data disposition and a full operational dashboard remain separate work.
+See the [Phase J review](Readiness-Review.md) for current findings and the [package inventory](Package-Inventory.md) for dependency counts.
+
+**Historical status after Phase A.** [Readiness](Readiness.md) covers all six starters. Enterprise checks migration history, handles uncertain writes and bounds inconsistent page totals. Account-backed inboxes use bounded pages. See the [Enterprise guide](../Templates/Enterprise/README.md) for the two-store account lifecycle. Shared idempotency, snapshot pagination, automated data disposition and a full operational dashboard remain separate work.
 
 ## Historical review after Milestone 22
 

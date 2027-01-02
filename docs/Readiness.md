@@ -1,5 +1,7 @@
 # Craft readiness after Phase J
 
+[Production readiness findings and recommended work](Readiness-Review.md) · [Package inventory](Package-Inventory.md)
+
 ## AI assistants
 
 Review [AI governance and request limits](../Source/Infrastructure/Craft.AI/README.md). Keep credentials and model routing on the server. Require explicit hosted-provider permission, reauthorize retrieval and tools, and test sensitive-data handling, invalid JSON, cancellation and model availability. The offline example is deterministic. Validate model accuracy and spend separately before enabling a live endpoint.
@@ -51,7 +53,7 @@ Run the [receipt migration and client upgrade](../Templates/Enterprise/README.md
 
 1. Use matching packages, templates and CLI. Generated applications are source copies. Updating a package alone will not update their code. See the [Enterprise upgrade checklist](../Templates/Enterprise/README.md#upgrade-from-milestone-28).
 2. With production settings, run the new API against a disposable copy of the previous records database. If a required migration is absent, expect /health/live to return 200 and /health/ready to return 503. Run the migration command once, check readiness again and exercise each deployed module. A migration history check cannot detect every manual schema change.
-3. Submit invalid data, revoke access and edit a stale revision in separate tests. A lost response after commit must leave the outcome uncertain. Check the stored record before trying a new create. There is no cross-request deduplication guarantee.
+3. Submit invalid data, revoke access and edit a stale revision in separate tests. For an uncertain create, follow [Enterprise create retries](#enterprise-create-retries) with the same key and unchanged payload within retention. For updates, deletes, older clients or expired receipts, reconcile stored state before retrying.
 4. Open a populated inbox. Verify the unread badge counts older messages. After opening the page, insert a message and mark all as read. The new message must remain unread.
 5. Confirm the [account closure policy](../Templates/Enterprise/README.md#account-closure) and the restore procedure for both stores. Verify authentication, ownership and retention after closure. Test restores only on isolated infrastructure.
 

@@ -106,8 +106,8 @@ and selected data/HTTP behavior; the probe verifies publish assets, not interact
 browser execution or every provider against every package. It is not a production
 deployment, signing, public package feed or Native AOT validation.
 
-Before public distribution, confirm the package namespace/ownership, real license
-copyright line (the current repository license contains placeholders), release
+Before public distribution, confirm the package namespace/ownership, the [MIT license](../LICENSE.txt)
+and copyright in the packed output, [stable dependency checks](Readiness-Review.md#3-resolve-the-pdf-dependency-before-stable-publication), release
 version, README links as rendered on the chosen feed, dependency advisories,
 package signing and release policy. Keep secrets and deployment configuration
 out of packages. Templates and scaffolding follow a validated package contract.

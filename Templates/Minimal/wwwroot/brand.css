@@ -1,0 +1,4 @@
+body { margin: 0; background: #f3f6fa; color: #19304a; font-family: system-ui, sans-serif; }
+main { max-inline-size: 38rem; margin: 8vh auto; padding: 1rem; }
+h1 { font-size: clamp(1.6rem, 5vw, 2.5rem); letter-spacing: -.035em; }
+.craft { --craft-color-primary: #20568a; --craft-color-on-primary: white; }

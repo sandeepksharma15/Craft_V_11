@@ -10,7 +10,7 @@ import traceback
 import xml.etree.ElementTree as ET
 from zipfile import ZipFile
 
-from check_host import verify_host
+from check_host import get, running, verify_host
 from verify_accounts import verify_accounts
 from verify_enterprise import verify_enterprise
 from verify_modules import install
@@ -57,6 +57,31 @@ def check_zip(path, name, project):
         require(targets == actual, f"{path}: output differs by {targets ^ actual}")
 
 
+def verify_minimal(project, published, name, env):
+    packages = list((project / "CraftPackages").glob("*.nupkg"))
+    require(len(packages) == 5, "Minimal should contain five Craft packages")
+    require(len(list(published.glob("Craft.*.dll"))) == 5, "Unexpected Minimal runtime dependency")
+    require(not list(published.rglob("*.nupkg")), "Published the local package feed")
+    with running(published / (name + ".dll"), dict(env, DOTNET_ENVIRONMENT="Development")) as port:
+        get(port, "/health/live", 200)
+        require("Make it yours" in get(port, "/", 200)[1], "Missing checklist")
+        get(port, "/_content/Craft.CSS/craft.css", 200)
+        if env.get("CRAFT_SHELL_BROWSER"):
+            from playwright.sync_api import expect, sync_playwright
+            with sync_playwright() as engine:
+                browser = engine.chromium.launch(executable_path=env.get("CHROMIUM_PATH"))
+                page = browser.new_page(viewport={"width": 360, "height": 740})
+                page.goto(f"http://127.0.0.1:{port}/")
+                page.locator("[data-ready=true]").wait_for()
+                page.get_by_role("checkbox").first.press("Space")
+                expect(page.get_by_role("status")).to_have_text("1 of 3 complete")
+                page.get_by_role("button").press("Enter")
+                expect(page.get_by_role("status")).to_have_text("0 of 3 complete")
+                require(page.evaluate("document.documentElement.scrollWidth <= innerWidth"), "Mobile overflow")
+                browser.close()
+    print("Minimal verified", flush=True)
+
+
 def verify(kit, version):
     if (kit / "VERSION").read_text().strip() != version:
         raise ValueError("Kit version mismatch")
@@ -78,14 +103,18 @@ def verify(kit, version):
         verify_enterprise(home, dotnet, env, generate)
         for aspire in (False, True):
             verify_accounts(home, dotnet, env, aspire, generate)
-        for kind in ("Dashboard", "Portal", "Focus"):
+        for kind in ("Minimal", "Dashboard", "Portal", "Focus"):
             name = f"Trail.{kind}"
             project = home / name
             dotnet("new", f"craft-{kind.lower()}", "-n", name, "-o", str(project))
             check_zip(kit / f"Craft.Blazor.{kind}.zip", name, project)
-            generate(project)
+            if kind != "Minimal":
+                generate(project)
             published = home / "publish" / kind
             dotnet("publish", str(project), "-c", "Release", "-o", str(published))
+            if kind == "Minimal":
+                verify_minimal(project, published, name, env)
+                continue
             for file in (name + ".dll", "wwwroot/_content/Craft.CSS/craft.css",
                          "wwwroot/_content/Craft.Blazor.CSS/feedback.js", "wwwroot/starter.css", "wwwroot/brand.css", "wwwroot/_content/Craft.Blazor.Application/workspace.css"):
                 require((published / file).is_file(), f"Missing {file}")

@@ -18,7 +18,9 @@ ROOT = Path(__file__).resolve().parents[1]
 SHOWCASE = ROOT / "Samples/Craft.CSS.Showcase"
 PACKAGES = ("Craft.AI", "Craft.AI.Search", "Craft.Blazor.AI", "Craft.Blazor.Application", "Craft.Search", "Craft.Search.Advanced", "Craft.Blazor.Search", "Craft.Blazor.CSS", "Craft.Blazor.Components", "Craft.CSS", "Craft.Core", "Craft.Utilities",
             "Craft.Configuration", "Craft.FeatureManagement", "Craft.Reporting", "Craft.Workflow", "Craft.Documents.Management", "Craft.AspNetCore", "Craft.Domain", "Craft.Extensions")
+MINIMAL_PACKAGES = ("Craft.Blazor.CSS", "Craft.Blazor.Components", "Craft.Core", "Craft.CSS", "Craft.Utilities")
 LAYOUTS = {
+    "Minimal": ("One interactive component and native Craft CSS", None, None, None),
     "Dashboard": ("Sidebar, team metrics and sortable requests", "#185554", "#113938", 5241),
     "Portal": ("Top navigation and searchable service cards", "#394888", "#222f58", 5242),
     "Focus": ("Single-column intake form and request history", "#653b70", "#392340", 5243),
@@ -39,6 +41,18 @@ def stage_shell(folder, preview):
 
 
 def stage(folder, kind, feed, version):
+    if kind == "Minimal":
+        shutil.copytree(ROOT / "Templates/Minimal", folder, ignore=shutil.ignore_patterns("bin", "obj", ".vs"))
+        project = folder / "CraftStarter.csproj.in"
+        project_data = project.read_text()
+        project.rename(folder / "CraftStarter.csproj").write_text(project_data.replace("@@VERSION@@", version))
+        shutil.copyfile(SHOWCASE / "Starters/MinimalChecklist.razor", folder / "MinimalChecklist.razor")
+        shutil.copyfile(ROOT / "LICENSE.txt", folder / "LICENSE.txt")
+        (folder / "CraftPackages").mkdir()
+        for package in MINIMAL_PACKAGES:
+            shutil.copy(feed / f"{package}.{version}.nupkg", folder / "CraftPackages")
+        return
+
     _, primary, shell, port = LAYOUTS[kind]
     focused = kind == "Focus"
     tokens = {
@@ -165,7 +179,8 @@ def pack(feed, version, output):
         for kind in LAYOUTS:
             folder = work / "content" / kind
             stage(folder, kind, feed, version)
-            stage_shell(folder, preview=True)
+            if kind != "Minimal":
+                stage_shell(folder, preview=True)
             visual_studio(folder, kind, output)
             cli(folder, kind, LAYOUTS[kind][0])
         source = work / "scaffold"

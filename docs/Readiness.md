@@ -1,6 +1,15 @@
-# Craft readiness after Phase J
+# Craft readiness after Phase K
 
 [Production readiness findings and recommended work](Readiness-Review.md) · [Package inventory](Package-Inventory.md)
+
+## Phase K release checks
+
+* Run workflow persistence tests with CRAFT_WORKFLOW_POSTGRESQL against an isolated PostgreSQL server with database creation rights. The test creates and drops its own random database. Check both stale revisions and scoped lookups.
+* Follow the [stable packaging rehearsal](NuGet-Packaging.md#phase-k-stable-rehearsal). Approve and sign the final artifacts separately.
+* Test [shared AI limits](../Source/Infrastructure/Craft.AI/README.md#production-budgets) with CRAFT_AI_POSTGRESQL against a disposable database. Pin [saved search syntax](../Source/Infrastructure/Craft.Search.Advanced/README.md) when creating plans. Review older plans on provider changes.
+* Schedule [unlinked upload reviews](../Source/Infrastructure/Craft.Documents.Storage/README.md) and verify [alert delivery receipts](../Source/Infrastructure/Craft.Search.Jobs/README.md) with the real receiver.
+* Install [Minimal](../Templates/README.md#minimal-starter) or a full starter. Check tab order, focus, zoom, contrast, labels, progress and status announcements with the assistive technologies your users rely on.
+* Rehearse [recovery, rollback and latency budgets](../Templates/Operations/README.md). The generated Enterprise verifier checks the SQLite pair. Repeat the drill with deployment-specific keys, files and database providers before rollout.
 
 ## AI assistants
 
@@ -44,6 +53,7 @@ Run the [receipt migration and client upgrade](../Templates/Enterprise/README.md
 | --- | --- | --- |
 | Style HTML | [Craft.CSS](../Source/UI/Craft.CSS/README.md) | Native CSS and optional token overrides |
 | Add controls to Blazor | [Craft.Blazor.CSS](../Source/UI/Craft.Blazor.CSS/README.md) | .NET 11, static assets and interactivity for actions |
+| Build a single-page Blazor app | [Minimal](../Templates/README.md#minimal-starter) | Five Craft packages, local checklist state |
 | Learn layouts | [Starter gallery](../Templates/README.md) | Dashboard, Portal and Focus use temporary circuit data |
 | Persist work | [Identity](../Templates/Accounts/README.md) | UI owns authentication, SQLite, migrations and generated business records |
 | Orchestrate services | [Aspire](../Templates/Aspire/README.md) | Same UI ownership plus a separate catalog API, Domain, Infrastructure and ServiceDefaults |

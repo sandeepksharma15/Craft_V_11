@@ -1,5 +1,7 @@
 # Start a Craft Blazor app
 
+See [release and recovery exercises](Operations/README.md) for paired SQLite restores, latency budgets and a shared PostgreSQL AI ledger.
+
 ## Minimal starter
 
 Run `dotnet new craft-minimal -n FirstApp` after installation or select Craft Blazor Minimal

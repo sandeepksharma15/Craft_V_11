@@ -13,6 +13,7 @@ import subprocess
 import time
 import uuid
 
+from Operations.rehearse_restore import rehearse
 from check_host import get, running, verify_docs
 
 
@@ -268,4 +269,13 @@ def verify_enterprise(home, dotnet, env, generate):
         if env.get("CRAFT_SHELL_BROWSER"):
             with running(ui / "UI.dll", dict(settings, AccountClosure__Mode="Retain")) as ui_port:
                 verify_retention(ui_port, credentials, home / "records.db", ui / "App_Data/accounts.db")
+    if env.get("CRAFT_SHELL_BROWSER"):
+        with rehearse(ui / "App_Data/accounts.db", home / "records.db") as restored:
+            recovered = dict(production, ConnectionStrings__Records=f"Data Source={restored['records']}")
+            with running(api / "Api.dll", recovered) as port:
+                get(port, "/health/ready", 200)
+                recovered_ui = dict(settings, ConnectionStrings__Accounts=f"Data Source={restored['accounts']}",
+                                    Services__api__http__0=f"http://127.0.0.1:{port}")
+                with running(ui / "UI.dll", recovered_ui) as ui_port:
+                    get(ui_port, "/Account/Login", 200)
     print("Enterprise verified", flush=True)

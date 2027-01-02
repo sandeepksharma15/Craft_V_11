@@ -41,3 +41,8 @@ and completed revisions are skipped on delivery. Use database permissions to blo
 workflow history. The store is append-only through its API and provides no tamper proofing.
 
 See Tests/Infrastructure/Craft.Workflow.Tests for SQLite wiring and an in-process notification channel.
+
+User lookups filter scope before resolving a definition. The trusted deadline worker looks up
+the globally unique ID in its configured database. PostgreSQL history comparisons account for
+microsecond timestamp precision while checking every prior revision. To exercise the isolated
+database test set CRAFT_WORKFLOW_POSTGRESQL to a PostgreSQL test connection with CREATEDB.

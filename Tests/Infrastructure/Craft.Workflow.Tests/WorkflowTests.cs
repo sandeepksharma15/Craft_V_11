@@ -84,13 +84,36 @@ public sealed class WorkflowTests
         CancellationToken token = TestContext.Current.CancellationToken;
         await using var connection = new SqliteConnection("Data Source=:memory:");
         await connection.OpenAsync(token);
-        var clock = new Clock();
+        await VerifyStoreAsync(options => options.UseSqlite(connection), decided, false, token);
+    }
+
+    [Fact]
+    public async Task PostgreSqlRoundTripPreservesDecisionsAndRejectsCompetingWriters()
+    {
+        string? source = Environment.GetEnvironmentVariable("CRAFT_WORKFLOW_POSTGRESQL");
+        if (string.IsNullOrWhiteSpace(source))
+            return;
+
+        var settings = new Npgsql.NpgsqlConnectionStringBuilder(source)
+        {
+            Database = $"workflow_{Guid.NewGuid():N}",
+            Pooling = false
+        };
+        await VerifyStoreAsync(options => options.UseNpgsql(settings.ConnectionString), true, true,
+            TestContext.Current.CancellationToken);
+    }
+
+    private static async Task VerifyStoreAsync(Action<DbContextOptionsBuilder> configure,
+        bool decided, bool temporaryDatabase, CancellationToken token)
+    {
+        var clock = new Clock { Now = DateTimeOffset.UtcNow.AddSeconds(-1) };
+        clock.Now = clock.Now.AddTicks(7 - clock.Now.Ticks % 10);
         var services = new ServiceCollection();
         services.AddLogging();
         services.AddSingleton<TimeProvider>(clock);
         services.AddSingleton<IWorkflowDirectory>(clock);
         services.AddScoped<WorkflowStore<StoreDb>>();
-        services.AddCraftDbContext<StoreDb>(options => options.UseSqlite(connection), features => features.UseOutbox());
+        services.AddCraftDbContext<StoreDb>(configure, features => features.UseOutbox());
         services.AddCraftJobs<StoreDb>(jobs => jobs.AddWorkflowDeadlines().AddNotificationDelivery<StoreDb, string>());
         services.AddCraftJobWorker<StoreDb>(runHosted: false);
         services.AddCraftNotifications<string>(channels => channels.Add<Capture>(NotificationChannel.InApp));
@@ -99,37 +122,50 @@ public sealed class WorkflowTests
         WorkflowInstance request = WorkflowInstance.Start(Policy, Owner, Lead, clock.Now);
         await using AsyncServiceScope scope = provider.CreateAsyncScope();
         StoreDb db = scope.ServiceProvider.GetRequiredService<StoreDb>();
-        await db.Database.EnsureCreatedAsync(token);
-        WorkflowStore<StoreDb> store = scope.ServiceProvider.GetRequiredService<WorkflowStore<StoreDb>>();
-        await store.StageAsync(request, token);
-        await db.SaveChangesAsync(token);
-        Assert.Null(await store.LoadAsync("other", request.Current.Id, token));
-        IJobWorker<StoreDb> worker = provider.GetRequiredService<IJobWorker<StoreDb>>();
-        await worker.RunOnceAsync(token);
-        Assert.Equal(["lead"], clock.Recipients);
-        Assert.Equal(0, clock.Lookups);
-        if (decided)
+        try
         {
-            await using AsyncServiceScope concurrent = provider.CreateAsyncScope();
-            WorkflowStore<StoreDb> competing = concurrent.ServiceProvider.GetRequiredService<WorkflowStore<StoreDb>>();
-            await competing.StageAsync(request.Decide(Lead, "Approve", clock.Now, Finance), token);
-            await store.StageAsync(request.Decide(Lead, "Reject", clock.Now, reason: "Duplicate"), token);
+            await db.Database.EnsureCreatedAsync(token);
+            WorkflowStore<StoreDb> store = scope.ServiceProvider.GetRequiredService<WorkflowStore<StoreDb>>();
+            await store.StageAsync(request, token);
             await db.SaveChangesAsync(token);
-            StoreDb losingContext = concurrent.ServiceProvider.GetRequiredService<StoreDb>();
-            await Assert.ThrowsAsync<DbUpdateException>(() => losingContext.SaveChangesAsync(token));
-        }
+            Assert.Null(await store.LoadAsync("other", request.Current.Id, token));
+            Assert.Null(await store.LoadAsync("a", Guid.NewGuid(), token));
+            Assert.Equal(0, clock.Resolutions);
+            WorkflowInstance altered = WorkflowInstance.Restore(Policy, [request.Current with { Actor = "other" }]);
+            await Assert.ThrowsAsync<DbUpdateConcurrencyException>(() =>
+                store.StageAsync(altered.Decide(Lead, "Approve", clock.Now, Finance), token));
+            IJobWorker<StoreDb> worker = provider.GetRequiredService<IJobWorker<StoreDb>>();
+            await worker.RunOnceAsync(token);
+            Assert.Equal(["lead"], clock.Recipients);
+            Assert.Equal(0, clock.Lookups);
+            if (decided)
+            {
+                await using AsyncServiceScope concurrent = provider.CreateAsyncScope();
+                WorkflowStore<StoreDb> competing = concurrent.ServiceProvider.GetRequiredService<WorkflowStore<StoreDb>>();
+                await competing.StageAsync(request.Decide(Lead, "Approve", clock.Now, Finance), token);
+                await store.StageAsync(request.Decide(Lead, "Reject", clock.Now, reason: "Duplicate"), token);
+                await db.SaveChangesAsync(token);
+                StoreDb losingContext = concurrent.ServiceProvider.GetRequiredService<StoreDb>();
+                await Assert.ThrowsAsync<DbUpdateException>(() => losingContext.SaveChangesAsync(token));
+            }
 
-        clock.Now = clock.Now.AddHours(1);
-        await worker.RunOnceAsync(token);
-        await worker.RunOnceAsync(token);
-        WorkflowInstance? latest = await store.LoadAsync("a", request.Current.Id, token);
-        Assert.NotNull(latest);
-        Assert.Equal(2, latest.Current.Revision);
-        Assert.Equal(decided ? WorkflowEvent.Decision : WorkflowEvent.Escalation, latest.Current.Kind);
-        Assert.Equal(decided ? 0 : 1, clock.Lookups);
-        Assert.Equal(["lead", decided ? "owner" : "deputy"], clock.Recipients);
-        await Assert.ThrowsAsync<DbUpdateConcurrencyException>(() =>
-            store.StageAsync(request.Decide(Lead, "Approve", clock.Now, Finance), token));
+            clock.Now = clock.Now.AddHours(1);
+            await worker.RunOnceAsync(token);
+            await worker.RunOnceAsync(token);
+            WorkflowInstance? latest = await store.LoadAsync("a", request.Current.Id, token);
+            Assert.NotNull(latest);
+            Assert.Equal(2, latest.Current.Revision);
+            Assert.Equal(decided ? WorkflowEvent.Decision : WorkflowEvent.Escalation, latest.Current.Kind);
+            Assert.Equal(decided ? 0 : 1, clock.Lookups);
+            Assert.Equal(["lead", decided ? "owner" : "deputy"], clock.Recipients);
+            await Assert.ThrowsAsync<DbUpdateConcurrencyException>(() =>
+                store.StageAsync(request.Decide(Lead, "Approve", clock.Now, Finance), token));
+        }
+        finally
+        {
+            if (temporaryDatabase)
+                await db.Database.EnsureDeletedAsync(CancellationToken.None);
+        }
     }
 
     #endregion
@@ -145,7 +181,13 @@ public sealed class WorkflowTests
         public List<string> Recipients { get; } = [];
         public int Lookups { get; private set; }
         public override DateTimeOffset GetUtcNow() => Now;
-        public WorkflowDefinition Resolve(string name, int version) => Policy;
+        public int Resolutions { get; private set; }
+
+        public WorkflowDefinition Resolve(string name, int version)
+        {
+            Resolutions++;
+            return Policy;
+        }
 
         public Task<WorkflowActor> ResolveEscalationAsync(WorkflowInstance instance, CancellationToken token)
         {

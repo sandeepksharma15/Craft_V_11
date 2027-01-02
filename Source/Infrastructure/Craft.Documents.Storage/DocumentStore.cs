@@ -119,6 +119,44 @@ public sealed class DocumentStore<TContext>(IDbContextFactory<TContext> factory,
         return row.Read();
     }
 
+    /// <summary>Review one trusted inventory page from the current file partition. Never removes objects.</summary>
+    public async Task<IReadOnlyList<Guid>> FindUnlinkedUploadsAsync(WorkflowActor actor, string inventoryScope,
+        IReadOnlyCollection<Guid> fileIds, TimeSpan grace, CancellationToken token = default)
+    {
+        if (!CanManage(actor) || string.IsNullOrWhiteSpace(inventoryScope) || actor.Scope != inventoryScope)
+            throw new UnauthorizedAccessException();
+        if (fileIds.Count > 100 || fileIds.Contains(Guid.Empty))
+            throw new ArgumentException("Supply up to 100 valid file IDs.", nameof(fileIds));
+        if (grace <= TimeSpan.Zero)
+            throw new ArgumentOutOfRangeException(nameof(grace));
+
+        DateTimeOffset cutoff = clock.GetUtcNow() - grace;
+        List<Guid> candidates = [];
+        foreach (Guid id in fileIds.Distinct())
+        {
+            Result<FileMetadata> result = await files.GetMetadataAsync(id, token);
+            if (result.IsFailure)
+            {
+                if (result.Errors.Any(error => error.Kind != ErrorKind.NotFound))
+                    throw new IOException("Cannot verify upload metadata.");
+                continue;
+            }
+
+            FileMetadata item = result.Value;
+            if (item.Id == id && item.UploadType == "documents" && item.UploadedAt <= cutoff)
+                candidates.Add(id);
+        }
+
+        if (candidates.Count == 0)
+            return [];
+
+        await using TContext db = await factory.CreateDbContextAsync(token);
+        Guid[] linked = await db.Set<DocumentRow>().AsNoTracking()
+            .Where(row => row.Scope == actor.Scope && candidates.Contains(row.FileId))
+            .Select(row => row.FileId).ToArrayAsync(token);
+        return candidates.Except(linked).ToArray();
+    }
+
     public async Task<IReadOnlyList<PendingPurge>> ListPendingPurgesAsync(WorkflowActor actor,
         CancellationToken token = default)
     {

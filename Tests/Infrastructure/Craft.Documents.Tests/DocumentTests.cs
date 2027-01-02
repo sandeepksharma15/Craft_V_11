@@ -95,6 +95,30 @@ public sealed class DocumentTests : IDisposable
     }
 
     [Fact]
+    public async Task ReconciliationOnlyReportsOldUnlinkedFilesInTheTrustedPartition()
+    {
+        DocumentInfo held = await SubmitAsync("retained");
+        Guid linked = _files.UploadId;
+        await _store.DecideAsync(Reviewer, held.Id, 1, 1, true, token: Token);
+        await _store.SetHoldAsync(Manager, held.Id, 1, 2, true, Token);
+
+        // Simulate interruption after the storage provider commits but before the metadata transaction.
+        using MemoryStream stream = new("pending"u8.ToArray());
+        Guid pending = (await _files.UploadAsync(stream, "pending.txt", "documents", Token)).Value.Id;
+        Guid[] inventory = [linked, pending, pending];
+        TimeSpan grace = TimeSpan.FromHours(1);
+        Assert.Empty(await _store.FindUnlinkedUploadsAsync(Manager, "west", inventory, grace, Token));
+        _clock.Now = _clock.Now.AddDays(2);
+        await Assert.ThrowsAsync<UnauthorizedAccessException>(() =>
+            _store.FindUnlinkedUploadsAsync(Reader, "west", inventory, grace, Token));
+        await Assert.ThrowsAsync<UnauthorizedAccessException>(() =>
+            _store.FindUnlinkedUploadsAsync(Manager, "east", inventory, grace, Token));
+        Assert.Equal([pending], await _store.FindUnlinkedUploadsAsync(Manager, "west", inventory, grace, Token));
+        Assert.False((await _files.GetMetadataAsync(pending, Token)).IsFailure);
+        Assert.False((await _files.GetMetadataAsync(linked, Token)).IsFailure);
+    }
+
+    [Fact]
     public async Task HoldsProtectExpiredFilesAndInterruptedPurgeCanResume()
     {
         DocumentInfo first = await SubmitAsync("retained");
@@ -166,8 +190,16 @@ public sealed class DocumentTests : IDisposable
         public bool Offline { get; set; }
         public Guid LastId { get; private set; }
 
-        public Task<Result<FileMetadata>> UploadAsync(Stream content, string fileName, string uploadType,
-            CancellationToken cancellationToken = default) => files.UploadAsync(content, fileName, uploadType, cancellationToken);
+        public Guid UploadId { get; private set; }
+
+        public async Task<Result<FileMetadata>> UploadAsync(Stream content, string fileName, string uploadType,
+            CancellationToken cancellationToken = default)
+        {
+            Result<FileMetadata> result = await files.UploadAsync(content, fileName, uploadType, cancellationToken);
+            if (!result.IsFailure)
+                UploadId = result.Value.Id;
+            return result;
+        }
 
         public Task<Result<FileMetadata>> GetMetadataAsync(Guid id, CancellationToken cancellationToken = default)
             => files.GetMetadataAsync(id, cancellationToken);

@@ -25,3 +25,8 @@ Each job performs one check. Your scheduler controls the cadence and should stop
 ResolveAsync must reload current access for the named owner. Return null for inactive users. NotifyAsync
 must durably accept a generic notification and deduplicate by owner, search ID and version before returning.
 Throw on transient failure so the worker retries. Resolve the details with fresh access when opened.
+
+Use request.Delivery(version) as the receiver's unique key. Persist all four values
+(scope, subject, search ID and version) alongside the inbox item in one transaction.
+Treat a repeated key as acknowledgement. Keep receipts for the full replay window.
+An external channel without receiver deduplication can still deliver duplicates.

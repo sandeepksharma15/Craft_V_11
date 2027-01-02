@@ -4,7 +4,12 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Craft.Search.Jobs;
 
-public sealed record SearchAlertRequest(SearchOwner Owner, Guid SearchId);
+public sealed record SearchAlertDelivery(SearchOwner Owner, Guid SearchId, int Version);
+
+public sealed record SearchAlertRequest(SearchOwner Owner, Guid SearchId)
+{
+    public SearchAlertDelivery Delivery(int version) => new(Owner, SearchId, version);
+}
 
 public interface ISearchAlertHost
 {

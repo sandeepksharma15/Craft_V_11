@@ -1,0 +1,124 @@
+@using Craft.AI
+@using Craft.Blazor.CSS
+@implements IDisposable
+
+<CraftStack>
+    <div role="log" aria-label="Conversation" aria-relevant="additions" style="overflow-wrap:anywhere">
+        @foreach (Entry entry in _entries)
+        {
+            <article>
+                <strong>You</strong>
+                <p>@entry.Prompt</p>
+                <strong>Assistant</strong>
+                <p style="white-space:pre-wrap">@entry.Answer.Text</p>
+                <AiSources Sources="entry.Answer.Sources" Open="OpenSource" />
+            </article>
+        }
+    </div>
+    <form @onsubmit="SubmitAsync" @onsubmit:preventDefault>
+        <CraftStack>
+            <label>
+                @Label
+                <input type="text" class="craft-input" maxlength="2000" autocomplete="off"
+                       @bind="_text" @bind:event="oninput" readonly="@(_active is not null)" />
+            </label>
+            <CraftCluster>
+                <button class="craft-button" type="submit"
+                        disabled="@(_active is not null || string.IsNullOrWhiteSpace(_text))">Send message</button>
+                @if (_active is not null)
+                {
+                    <CraftButton Secondary OnClick="Stop">Stop response</CraftButton>
+                }
+                <CraftButton Secondary OnClick="Clear">Clear conversation</CraftButton>
+            </CraftCluster>
+        </CraftStack>
+    </form>
+    <span role="status">@_status</span>
+</CraftStack>
+
+@code {
+    [Parameter, EditorRequired] public string SessionKey { get; set; } = "";
+    [Parameter, EditorRequired] public Func<string, IReadOnlyList<AiTurn>, CancellationToken, Task<AiAnswer>> Send { get; set; } = default!;
+    [Parameter] public EventCallback<AiReference> OpenSource { get; set; }
+    [Parameter] public string Label { get; set; } = "Ask the assistant";
+
+    private sealed record Entry(string Prompt, AiAnswer Answer);
+    private readonly List<Entry> _entries = [];
+    private CancellationTokenSource? _active;
+    private string? _session;
+    private string _text = "";
+    private string _status = "";
+
+    protected override void OnParametersSet()
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(SessionKey);
+        if (_session != SessionKey)
+        {
+            Clear();
+            _session = SessionKey;
+        }
+    }
+
+    private Task SubmitAsync() => AskAsync(_text);
+
+    public async Task AskAsync(string question)
+    {
+        if (_active is not null || string.IsNullOrWhiteSpace(question) || question.Length > 2000)
+            return;
+
+        string prompt = question.Trim();
+        _text = prompt;
+        using var request = new CancellationTokenSource();
+        _active = request;
+        _status = "Preparing response…";
+        StateHasChanged();
+        try
+        {
+            AiTurn[] history = _entries.TakeLast(8).Select(entry => new AiTurn(entry.Prompt, entry.Answer.Text)).ToArray();
+            AiAnswer answer = await Send(prompt, history, request.Token);
+            if (!request.IsCancellationRequested)
+            {
+                _entries.Add(new(prompt, answer));
+                if (_entries.Count > 20)
+                    _entries.RemoveAt(0);
+                _status = "";
+                _text = "";
+            }
+        }
+        catch (Exception error)
+        {
+            if (!request.IsCancellationRequested)
+                _status = error switch
+                {
+                    AiBudgetExceededException => "Daily request limit reached.",
+                    UnauthorizedAccessException => "This request is unavailable with your current access.",
+                    _ => "The assistant could not respond. Try again."
+                };
+        }
+        finally
+        {
+            if (_active == request)
+            {
+                _active = null;
+                StateHasChanged();
+            }
+        }
+    }
+
+    private void Stop()
+    {
+        _active?.Cancel();
+        _active = null;
+        _status = "Response stopped.";
+    }
+
+    private void Clear()
+    {
+        Stop();
+        _entries.Clear();
+        _text = "";
+        _status = "";
+    }
+
+    public void Dispose() => Stop();
+}

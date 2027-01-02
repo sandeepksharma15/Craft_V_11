@@ -49,6 +49,7 @@ public sealed class WorkModule : IApplicationModule
     public void Register(Craft.Blazor.Application.ApplicationBuilder builder)
         => builder.AddPage<OrderBook>("orders", "Work", "Work orders", "tasks grid", "workspace.use")
             .AddPage<WorkspaceSearch>("search", "Work", "Workspace search", "find guides documents", "workspace.use")
+            .AddPage<WorkspaceAssistant>("assistant", "Work", "Assistant", "ask guides chat", "workspace.use")
             .AddCommand(new WorkspaceCommand("Toggle density", "Alt+Shift+d",
                 data => new SaveAppearance(data.Appearance with { Compact = !data.Appearance.Compact }),
                 "workspace.use", "compact layout"));

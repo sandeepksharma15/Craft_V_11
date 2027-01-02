@@ -1,5 +1,10 @@
 # Craft integration TODOs
 
+## Phase J status
+
+- [x] Provider-neutral AI sessions, chat and embeddings, search grounding, document assistance, structured responses, read-only tools, budgets and Blazor chat.
+- [ ] Hosts select approved models and data policies, manage credentials, implement persistent quotas, test provider capabilities and monitor usage.
+
 ## Phase I status
 
 - [x] Dynamic facets, escaped highlights, dictionary expansion, saved searches and alerts, aggregate analytics, pgvector and hybrid ranking.

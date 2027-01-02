@@ -305,3 +305,14 @@ copy ExampleEmbeddings.cs and upgrade Craft.Blazor.Search with its matching Craf
 
 For a shared deployment configure PostgreSqlSavedSearchStore, an approved ISearchEmbedder and the
 optional pgvector schema. The /docs Infrastructure guide includes an advanced search recipe.
+
+## Guide assistant
+
+Open Work → Assistant or use the command palette. Ask about receipts or summarize work orders.
+GuideChatClient quotes sample guide text locally and uses the first sentence for summaries. No
+remote model, credentials or real account data are required. Conversation state and usage reset on navigation.
+
+To upgrade an existing starter copy GuideChatClient.cs, WorkspaceAssistant.razor and the WorkModule page
+registration. Reference matching Craft.Blazor.AI and Craft.AI.Search packages. To use a real model, select
+a host-owned provider, replace the demo actor and ledger with server-authorized versions and use the
+Infrastructure recipes in /docs. Review grants and data classification before enabling hosted processing.

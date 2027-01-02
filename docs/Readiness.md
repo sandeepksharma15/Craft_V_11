@@ -1,4 +1,8 @@
-# Craft readiness after Phase I
+# Craft readiness after Phase J
+
+## AI assistants
+
+Review [AI governance and request limits](../Source/Infrastructure/Craft.AI/README.md). Keep credentials and model routing on the server. Require explicit hosted-provider permission, reauthorize retrieval and tools, and test sensitive-data handling, invalid JSON, cancellation and model availability. The offline example is deterministic. Validate model accuracy and spend separately before enabling a live endpoint.
 
 ## Advanced search
 

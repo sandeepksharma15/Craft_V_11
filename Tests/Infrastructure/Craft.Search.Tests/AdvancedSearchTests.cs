@@ -121,6 +121,16 @@ public sealed class AdvancedSearchTests
     }
 
     [Fact]
+    public async Task SavedOperatorQueriesRequireCompatibleSyntax()
+    {
+        var engine = new AdvancedSearch(new MemorySearchIndex(), new SearchDictionary());
+        var access = new SearchAccess("west", ["read"], (_, _, _) => ValueTask.FromResult(true));
+        SearchPlan web = new(new("travel OR accounting")) { Syntax = SearchSyntax.WebSearch };
+        await Assert.ThrowsAsync<InvalidOperationException>(() => engine.RunAsync(access, web, Token));
+        Assert.Empty((await engine.RunAsync(access, web with { Syntax = SearchSyntax.AllWords }, Token)).Hits);
+    }
+
+    [Fact]
     public async Task AlertJobRechecksAccessAndRetriesFailedDelivery()
     {
         var store = new MemorySavedSearchStore();

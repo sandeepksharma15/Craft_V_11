@@ -90,6 +90,7 @@
             if (!request.IsCancellationRequested)
                 _status = error switch
                 {
+                    AiContextTooLargeException => "Select a shorter excerpt or ask about fewer sources.",
                     AiBudgetExceededException => "Daily request limit reached.",
                     UnauthorizedAccessException => "This request is unavailable with your current access.",
                     _ => "The assistant could not respond. Try again."

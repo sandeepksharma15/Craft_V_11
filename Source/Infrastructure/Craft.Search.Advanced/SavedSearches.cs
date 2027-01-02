@@ -10,7 +10,10 @@ public sealed record SearchOwner(string Scope, string Subject)
 
 public enum SearchMode { Lexical, Semantic, Hybrid }
 
-public sealed record SearchPlan(SearchQuery Query, string Language = "en", SearchMode Mode = SearchMode.Lexical);
+public sealed record SearchPlan(SearchQuery Query, string Language = "en", SearchMode Mode = SearchMode.Lexical)
+{
+    public SearchSyntax Syntax { get; init; }
+}
 
 public sealed record SearchStamp(SearchKey Key, long Revision);
 

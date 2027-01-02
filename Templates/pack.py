@@ -155,6 +155,7 @@ def pack(feed, version, output):
         raise ValueError("Use an empty kit directory to avoid mixing releases")
     shutil.copyfile(ROOT / "LICENSE.txt", output / "LICENSE.txt")
     pack_tools(version, output)
+    shutil.copytree(ROOT / "Templates/Operations", output / "Operations", ignore=shutil.ignore_patterns("__pycache__"))
     shutil.copytree(ROOT / "Tools/Craft.Cli/Files", output / "Tools/Templates", dirs_exist_ok=True)
     shutil.copyfile(ROOT / "Tools/Craft.Cli/Files/Inventory.tpl", output / "Tools/Inventory.json")
     shutil.copyfile(ROOT / "Templates/README.md", output / "README.md")

@@ -7,6 +7,11 @@ namespace Craft.AI.OpenAI;
 
 public static class OpenAiProvider
 {
+    /// <summary>Require hosted permission even when a local proxy forwards requests.</summary>
+    public static AiProvider CreateHosted(Uri endpoint, string chatModel, string? embeddingModel = null,
+        string? apiKey = null, HttpClient? httpClient = null)
+        => Create(endpoint, chatModel, embeddingModel, apiKey, httpClient) with { Hosted = true };
+
     /// <summary>Use server-owned configuration. HTTP is permitted only on loopback.</summary>
     public static AiProvider Create(Uri endpoint, string chatModel, string? embeddingModel = null,
         string? apiKey = null, HttpClient? httpClient = null)

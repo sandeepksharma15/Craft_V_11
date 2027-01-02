@@ -7,6 +7,8 @@ namespace Craft.Search.PostgreSQL;
 
 public sealed class PostgreSqlSearchIndex(NpgsqlDataSource source) : SearchIndex
 {
+    public override SearchSyntax Syntax => SearchSyntax.WebSearch;
+
     #region Schema
 
     public const string SchemaSql = """

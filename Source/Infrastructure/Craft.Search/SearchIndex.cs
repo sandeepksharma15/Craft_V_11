@@ -41,14 +41,20 @@ public sealed record SearchQuery(string Text, string? Kind = null, int Limit = 1
     public ImmutableDictionary<string, string> Filters { get; init; } = ImmutableDictionary<string, string>.Empty;
 }
 
+public enum SearchSyntax { Unspecified, AllWords, WebSearch }
+
 public interface ISearchIndex
 {
+    SearchSyntax Syntax => SearchSyntax.Unspecified;
+
     Task ApplyAsync(SearchChange change, CancellationToken token = default);
     Task<IReadOnlyList<SearchHit>> SearchAsync(SearchAccess access, SearchQuery query, CancellationToken token = default);
 }
 
 public abstract class SearchIndex : ISearchIndex
 {
+    public virtual SearchSyntax Syntax => SearchSyntax.Unspecified;
+
     protected sealed record Candidate(SearchHit Hit, string Permission);
 
     public Task ApplyAsync(SearchChange change, CancellationToken token = default)

@@ -18,6 +18,11 @@ public sealed class AiSession
 {
     #region Fields
 
+    private static readonly JsonSerializerOptions ContextJson = new()
+    {
+        Encoder = System.Text.Encodings.Web.JavaScriptEncoder.Create(System.Text.Unicode.UnicodeRanges.All)
+    };
+
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web)
     {
         RespectNullableAnnotations = true,
@@ -98,7 +103,11 @@ public sealed class AiSession
             Number = i + 1,
             source.Reference.Title,
             source.Text
-        }));
+        }), ContextJson);
+        int required = checked(instruction.Length + context.Length + question.Length);
+        if (required > _limits.MaxInputCharacters)
+            throw new AiContextTooLargeException(required, _limits.MaxInputCharacters);
+
         ChatResponse result = await SendAsync([new(ChatRole.System, instruction), new(ChatRole.User, context),
             new(ChatRole.User, question)], new(), "ai.ground", token);
         return new(Text(result), sources.Select(source => source.Reference).ToArray());

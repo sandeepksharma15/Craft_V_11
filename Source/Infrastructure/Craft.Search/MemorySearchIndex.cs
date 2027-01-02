@@ -5,6 +5,8 @@ namespace Craft.Search;
 /// <summary>For bounded, process-local catalogs. Matches all terms and weights title words above body words.</summary>
 public sealed class MemorySearchIndex : SearchIndex
 {
+    public override SearchSyntax Syntax => SearchSyntax.AllWords;
+
     private readonly ConcurrentDictionary<SearchKey, Entry> _entries = new();
 
     protected override Task WriteAsync(SearchChange change, CancellationToken token)

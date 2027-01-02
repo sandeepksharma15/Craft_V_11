@@ -15,6 +15,13 @@ public interface IAiLedger
     ValueTask CompleteAsync(AiAccount account, long reportedTokens, bool failed);
 }
 
+public sealed class AiContextTooLargeException(int required, int limit)
+    : ArgumentOutOfRangeException("sources", "Select a shorter excerpt or ask about fewer sources.")
+{
+    public int RequiredCharacters { get; } = required;
+    public int MaximumCharacters { get; } = limit;
+}
+
 public sealed class AiBudgetExceededException() : InvalidOperationException("Daily AI request budget exhausted.");
 
 public sealed class MemoryAiLedger : IAiLedger

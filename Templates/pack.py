@@ -17,7 +17,7 @@ from accounts import scaffold, stage_accounts
 ROOT = Path(__file__).resolve().parents[1]
 SHOWCASE = ROOT / "Samples/Craft.CSS.Showcase"
 PACKAGES = ("Craft.Blazor.Application", "Craft.Blazor.CSS", "Craft.Blazor.Components", "Craft.CSS", "Craft.Core", "Craft.Utilities",
-            "Craft.Configuration", "Craft.FeatureManagement", "Craft.Reporting", "Craft.Workflow", "Craft.AspNetCore", "Craft.Domain", "Craft.Extensions")
+            "Craft.Configuration", "Craft.FeatureManagement", "Craft.Reporting", "Craft.Workflow", "Craft.Documents.Management", "Craft.AspNetCore", "Craft.Domain", "Craft.Extensions")
 LAYOUTS = {
     "Dashboard": ("Sidebar, team metrics and sortable requests", "#185554", "#113938", 5241),
     "Portal": ("Top navigation and searchable service cards", "#394888", "#222f58", 5242),

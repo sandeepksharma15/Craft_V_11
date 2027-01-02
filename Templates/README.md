@@ -273,3 +273,11 @@ Restart to try rejection. The example uses simulated people and keeps history on
 Existing apps can copy ApprovalDemo.razor and its FeatureSettings.razor entry and add the matching
 Craft.Workflow package. No schema change is needed for this demo. For real requests, supply authenticated
 actors and trusted routing. See the Infrastructure recipe in /docs and the optional Craft.Workflow.Jobs package.
+
+## Document review
+
+Open Application settings as an administrator. In Document review, submit a revised policy, approve it
+or request a correction, and compare versions. The example uses in-memory sample text and simulated actors.
+No file or database configuration is needed. To upgrade an existing starter, reference the matching
+Craft.Documents.Management package and copy DocumentDemo.razor and its entry in FeatureSettings.razor.
+For durable storage see the Infrastructure recipe in /docs and the Craft.Documents.Storage setup guide.

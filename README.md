@@ -36,6 +36,10 @@
 
 [Craft.Reporting.Jobs for scheduled report delivery](Source/Infrastructure/Craft.Reporting.Jobs/README.md)
 
+[Craft.Documents.Management for versioned document reviews](Source/Infrastructure/Craft.Documents.Management/README.md)
+
+[Craft.Documents.Storage for private files, holds and retention](Source/Infrastructure/Craft.Documents.Storage/README.md)
+
 [Craft.Workflow for scoped approvals](Source/Infrastructure/Craft.Workflow/README.md)
 
 [Craft.Workflow.Jobs for durable history, escalation and notifications](Source/Infrastructure/Craft.Workflow.Jobs/README.md)

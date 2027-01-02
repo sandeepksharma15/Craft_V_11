@@ -12,7 +12,7 @@
         <button type="submit" class="craft-button">Search</button>
     </form>
     <span role="status">@_message</span>
-    <SearchResults Items="_hits" Label="@(_suggesting ? "Suggestions" : "Search results")" Selected="ChooseAsync" />
+    <SearchResults HighlightTerms="@(_suggesting ? Array.Empty<string>() : HighlightTerms)" Items="_hits" Label="@(_suggesting ? "Suggestions" : "Search results")" Selected="ChooseAsync" />
     @if (_recent.Count > 0)
     {
         <div>
@@ -27,6 +27,15 @@
 </CraftStack>
 
 @code {
+    [Parameter] public IReadOnlyList<string> HighlightTerms { get; set; } = [];
+    [Parameter] public EventCallback InputChanged { get; set; }
+
+    public async Task SearchTermAsync(string text)
+    {
+        await RunAsync(text, false);
+        StateHasChanged();
+    }
+
     [Parameter, EditorRequired] public Func<SearchQuery, CancellationToken, Task<IReadOnlyList<SearchHit>>> Search { get; set; } = default!;
     [Parameter, EditorRequired] public EventCallback<SearchHit> Selected { get; set; }
     [Parameter, EditorRequired] public string SessionKey { get; set; } = "";
@@ -54,7 +63,11 @@
         _hits = [];
     }
 
-    private Task SuggestAsync(ChangeEventArgs args) => RunAsync(args.Value?.ToString() ?? "", true);
+    private async Task SuggestAsync(ChangeEventArgs args)
+    {
+        await InputChanged.InvokeAsync();
+        await RunAsync(args.Value?.ToString() ?? "", true);
+    }
     private Task SubmitAsync() => RunAsync(_text, false);
 
     private async Task RunAsync(string text, bool suggest)

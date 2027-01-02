@@ -49,6 +49,7 @@
     <Project Path="Source/Infrastructure/Craft.Workflow/Craft.Workflow.csproj" />
     <Project Path="Source/Infrastructure/Craft.Reporting/Craft.Reporting.csproj" />
     <Project Path="Source/Infrastructure/Craft.Workflow.Jobs/Craft.Workflow.Jobs.csproj" />
+    <Project Path="Source/Infrastructure/Craft.Search.Advanced/Craft.Search.Advanced.csproj" />
     <Project Path="Source/Infrastructure/Craft.Search/Craft.Search.csproj" />
     <Project Path="Source/Infrastructure/Craft.Search.PostgreSQL/Craft.Search.PostgreSQL.csproj" />
     <Project Path="Source/Infrastructure/Craft.Search.Jobs/Craft.Search.Jobs.csproj" />

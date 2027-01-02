@@ -8,6 +8,7 @@
   <ItemGroup>
     <PackageReference Include="Microsoft.AspNetCore.Components.Web" Version="11.0.1" />
     <ProjectReference Include="../Craft.Blazor.CSS/Craft.Blazor.CSS.csproj" />
+    <ProjectReference Include="../../Infrastructure/Craft.Search.Advanced/Craft.Search.Advanced.csproj" />
     <ProjectReference Include="../../Infrastructure/Craft.Search/Craft.Search.csproj" />
   </ItemGroup>
 </Project>

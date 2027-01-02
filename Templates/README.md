@@ -294,3 +294,14 @@ For larger datasets, install Craft.Search.PostgreSQL in the server, provision th
 and replace the in-memory FindAsync implementation with a shared index and live permission checks.
 Use Craft.Search.Jobs for synchronization and Craft.Search.Documents for approved text versions.
 The Infrastructure section of /docs includes a PostgreSQL recipe.
+
+### Advanced workspace search
+
+Try “trip” in English or “voyage” with the French dictionary. Choose Hybrid and try “hotel”.
+The demo uses a small offline concept vocabulary and no remote model. Use the facet buttons to narrow
+a submitted search. Save “travel” with alerts, add a sample guide and check twice to see change detection.
+Saved searches and analytics reset when leaving this page. In an existing app update WorkspaceSearch.razor,
+copy ExampleEmbeddings.cs and upgrade Craft.Blazor.Search with its matching Craft.Search.Advanced dependency.
+
+For a shared deployment configure PostgreSqlSavedSearchStore, an approved ISearchEmbedder and the
+optional pgvector schema. The /docs Infrastructure guide includes an advanced search recipe.

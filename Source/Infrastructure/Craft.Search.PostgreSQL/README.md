@@ -45,3 +45,19 @@ projection rules, populate a fresh schema and catch up changes before switching 
 and set appropriate statement timeouts, especially for broad or negative queries.
 Set CRAFT_SEARCH_POSTGRESQL to a disposable database and run
 `dotnet test --project Tests/Infrastructure/Craft.Search.Tests -c Release`.
+
+## Phase I upgrade
+
+Apply the refreshed SchemaSql before deploying updated readers and writers. It adds indexed JSONB fields,
+model identifiers and real array coordinates. Backfill old content with increasing revisions to populate these
+values. For semantic mode install the pgvector server package, then provision VectorSchemaSql after SchemaSql
+or call InitializeVectorsAsync in setup. Lexical-only deployments do not require the vector extension.
+
+The optional stored generated vector column mirrors coordinates atomically, including on deletion.
+Budget disk and migration time for both representations. Search computes exact cosine distances for matching
+models and dimensions. Benchmark on your data before enabling large-catalog queries. No approximate index
+is created. pgvector 0.8 on PostgreSQL 17 was used for local verification.
+
+Provision PostgreSqlSavedSearchStore.SchemaSql separately for saved queries and alerts. Grant the trusted
+service role SELECT, INSERT, UPDATE and DELETE on craft_saved_search_v1. Scope and subject must be
+resolved by the server. Protect saved terms, keys and revisions as private data.

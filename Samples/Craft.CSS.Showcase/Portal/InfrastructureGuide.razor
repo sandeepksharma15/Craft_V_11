@@ -172,6 +172,15 @@
             var access = new SearchAccess(scopeId, currentPermissions, CanReadRevisionAsync);
             IReadOnlyList<SearchHit> hits = await index.SearchAsync(access, new("scaner"), token);
             """,
-            "Check current visibility and revision in CanReadRevisionAsync. Stage ScheduleSearchSync in the job outbox with domain writes. Use strictly increasing revisions for updates and removals.")
+            "Check current visibility and revision in CanReadRevisionAsync. Stage ScheduleSearchSync in the job outbox with domain writes. Use strictly increasing revisions for updates and removals."),
+        new("Combine lexical and semantic search", "Infrastructure", "Craft.Search.Advanced",
+            "Use the same model for documents and queries. Provision pgvector with InitializeVectorsAsync before indexing. Workspace search demonstrates the interaction with a small offline vocabulary.",
+            """
+            var dictionary = new SearchDictionary().Add("en", "trip", "travel");
+            var engine = new AdvancedSearch(index, dictionary, embedder);
+            var plan = new SearchPlan(new SearchQuery("trip"), "en", SearchMode.Hybrid);
+            SearchPage page = await engine.RunAsync(access, plan, token);
+            """,
+            "Bind page.Facets to filter controls and page.Terms to SearchResults.HighlightTerms. Use an EmbeddingIndex when applying changes. Recheck authorization when opening hits and delivering alerts.")
     ];
 }

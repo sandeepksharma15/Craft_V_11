@@ -8,6 +8,7 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="../Craft.Search/Craft.Search.csproj" />
+    <ProjectReference Include="../Craft.Search.Advanced/Craft.Search.Advanced.csproj" />
     <ProjectReference Include="../Craft.Jobs/Craft.Jobs.csproj" />
   </ItemGroup>
 </Project>

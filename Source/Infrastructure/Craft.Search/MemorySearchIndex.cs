@@ -24,8 +24,17 @@ public sealed class MemorySearchIndex : SearchIndex
             token.ThrowIfCancellationRequested();
             SearchChange change = entry.Change;
             if (change.Content is not SearchContent content || change.Key.Scope != scope ||
-                (query.Kind is not null && change.Key.Kind != query.Kind) || !permissions.Contains(content.Permission))
+                (query.Kind is not null && change.Key.Kind != query.Kind) || !permissions.Contains(content.Permission) ||
+                !query.Filters.All(pair => content.Fields.TryGetValue(pair.Key, out string? value) && value == pair.Value))
                 continue;
+
+            if (query.Vector is SearchVector vector)
+            {
+                double similarity = vector.Similarity(content.Vector);
+                if (similarity > 0)
+                    matches.Add(new(new(change.Key, change.Revision, content.Title, similarity) { Fields = content.Fields }, content.Permission));
+                continue;
+            }
 
             int score = 0;
             foreach (string term in terms)
@@ -43,7 +52,7 @@ public sealed class MemorySearchIndex : SearchIndex
             }
 
             if (score > 0)
-                matches.Add(new(new(change.Key, change.Revision, content.Title, score), content.Permission));
+                matches.Add(new(new(change.Key, change.Revision, content.Title, score) { Fields = content.Fields }, content.Permission));
         }
 
         Candidate[] ranked = matches.OrderByDescending(c => c.Hit.Score)

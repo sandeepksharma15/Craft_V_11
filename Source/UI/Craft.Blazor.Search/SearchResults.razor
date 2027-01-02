@@ -1,5 +1,6 @@
 @using Craft.Blazor.CSS
 @using Craft.Search
+@using Craft.Search.Advanced
 
 @if (Items.Count > 0)
 {
@@ -7,7 +8,19 @@
         @foreach (SearchHit hit in Items)
         {
             <li>
-                <CraftButton Secondary OnClick="() => Selected.InvokeAsync(hit)">@hit.Title</CraftButton>
+                <CraftButton Secondary OnClick="() => Selected.InvokeAsync(hit)">
+                    @foreach (SearchFragment fragment in SearchHighlight.Split(hit.Title, HighlightTerms))
+                    {
+                        if (fragment.Matched)
+                        {
+                            <mark>@fragment.Text</mark>
+                        }
+                        else
+                        {
+                            @fragment.Text
+                        }
+                    }
+                </CraftButton>
                 <small>@hit.Key.Kind</small>
             </li>
         }
@@ -15,6 +28,7 @@
 }
 
 @code {
+    [Parameter] public IReadOnlyList<string> HighlightTerms { get; set; } = [];
     [Parameter, EditorRequired] public IReadOnlyList<SearchHit> Items { get; set; } = [];
     [Parameter, EditorRequired] public EventCallback<SearchHit> Selected { get; set; }
     [Parameter] public string Label { get; set; } = "Search results";

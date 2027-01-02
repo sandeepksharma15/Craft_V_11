@@ -16,3 +16,7 @@ Use SearchResults separately for custom search experiences.
 
 Suggestions are debounced for 250 ms. Enter submits a content search. The last five queries are held in
 component memory and clear on session change or Clear history. See WorkspaceSearch.razor in the showcase.
+
+For advanced search bind SearchPage.Terms to HighlightTerms. Matched title words are rendered with mark
+and all content uses escaped Razor output. SearchTermAsync replays a saved term through the same callback.
+InputChanged lets the host reset facets on new input. See WorkspaceSearch.razor for a complete example.

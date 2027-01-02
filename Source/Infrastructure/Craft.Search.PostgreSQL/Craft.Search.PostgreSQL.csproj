@@ -7,6 +7,7 @@
     <Authors>Sandeep SHARMA</Authors>
   </PropertyGroup>
   <ItemGroup>
+    <ProjectReference Include="../Craft.Search.Advanced/Craft.Search.Advanced.csproj" />
     <ProjectReference Include="../Craft.Search/Craft.Search.csproj" />
     <PackageReference Include="Npgsql" Version="11.0.0" />
   </ItemGroup>

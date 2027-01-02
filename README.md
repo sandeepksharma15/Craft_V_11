@@ -10,7 +10,7 @@
 
 [Application foundation and hosting decisions](docs/Application-Foundation.md) · [Build your own layout](Samples/Craft.CSS.Showcase/LayoutGuide.razor)
 
-[Library review and deployment gaps](docs/Library-Review.md)
+[Production readiness review after Phase J](docs/Readiness-Review.md) · [Package inventory](docs/Package-Inventory.md)
 
 [Deferred Data, Web and Security integrations](TODO.md)
 

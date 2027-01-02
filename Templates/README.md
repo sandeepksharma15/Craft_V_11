@@ -281,3 +281,16 @@ or request a correction, and compare versions. The example uses in-memory sample
 No file or database configuration is needed. To upgrade an existing starter, reference the matching
 Craft.Documents.Management package and copy DocumentDemo.razor and its entry in FeatureSettings.razor.
 For durable storage see the Infrastructure recipe in /docs and the Craft.Documents.Storage setup guide.
+
+## Workspace search
+
+Open Work → Workspace search from the menu or command palette. Type “trav” to try suggestions or
+search for “receipts” to find a guide by its contents. Select a hit to read its details.
+This example uses two guides and the latest 100 authorized work orders, indexed on demand.
+Session history stays in memory. Existing starters can copy WorkspaceSearch.razor and the WorkModule
+page registration from Shell/WorkOrders.cs and reference the matching Craft.Blazor.Search package.
+
+For larger datasets, install Craft.Search.PostgreSQL in the server, provision the GIN indexes and pg_trgm
+and replace the in-memory FindAsync implementation with a shared index and live permission checks.
+Use Craft.Search.Jobs for synchronization and Craft.Search.Documents for approved text versions.
+The Infrastructure section of /docs includes a PostgreSQL recipe.

@@ -123,11 +123,12 @@ if refs != {"Craft.Outbox", "Craft.MultiTenant"} or tree.findall(".//PackageRefe
 email_bridge = source / "Infrastructure/Craft.Emails.Jobs/Craft.Emails.Jobs.csproj"
 reporting_jobs = source / "Infrastructure/Craft.Reporting.Jobs/Craft.Reporting.Jobs.csproj"
 workflow_jobs = source / "Infrastructure/Craft.Workflow.Jobs/Craft.Workflow.Jobs.csproj"
+search_jobs = source / "Infrastructure/Craft.Search.Jobs/Craft.Search.Jobs.csproj"
 notification_jobs = source / "Infrastructure/Craft.Notifications.Jobs/Craft.Notifications.Jobs.csproj"
 notification_emails = source / "Infrastructure/Craft.Notifications.Emails/Craft.Notifications.Emails.csproj"
 notifications = source / "Infrastructure/Craft.Notifications/Craft.Notifications.csproj"
 for project in source.rglob("*.csproj"):
-    if project not in {jobs, email_bridge, notification_jobs, reporting_jobs, workflow_jobs} and any(
+    if project not in {jobs, email_bridge, notification_jobs, reporting_jobs, workflow_jobs, search_jobs} and any(
         (project.parent / ref.attrib["Include"].replace("\\", "/")).resolve() == jobs
         for ref in ET.parse(project).findall(".//ProjectReference")
     ):
@@ -236,6 +237,11 @@ for project, expected_refs, expected_packages in (
      set(), {"DocumentFormat.OpenXml", "PdfPig"}),
     (reporting_jobs, {"Craft.Reporting", "Craft.Emails", "Craft.Jobs"}, set()),
     (workflow_jobs, {"Craft.Workflow", "Craft.Notifications.Jobs", "Craft.Jobs"}, set()),
+    (search_jobs, {"Craft.Search", "Craft.Jobs"}, set()),
+    (source / "Infrastructure/Craft.Search/Craft.Search.csproj", set(), set()),
+    (source / "Infrastructure/Craft.Search.Documents/Craft.Search.Documents.csproj", {"Craft.Search", "Craft.Documents.Storage"}, set()),
+    (source / "Infrastructure/Craft.Search.PostgreSQL/Craft.Search.PostgreSQL.csproj", {"Craft.Search"}, {"Npgsql"}),
+    (source / "UI/Craft.Blazor.Search/Craft.Blazor.Search.csproj", {"Craft.Search", "Craft.Blazor.CSS"}, {"Microsoft.AspNetCore.Components.Web"}),
     (source / "Infrastructure/Craft.Documents.Management/Craft.Documents.Management.csproj", {"Craft.Workflow"}, set()),
     (source / "Infrastructure/Craft.Documents.Storage/Craft.Documents.Storage.csproj",
      {"Craft.Documents.Management", "Craft.Files"}, {"Microsoft.EntityFrameworkCore"}),

@@ -162,6 +162,16 @@
             DocumentPreview preview = await store.PreviewAsync(reviewer, submitted.Id,
                 submitted.Version.Number, token);
             """,
-            "Render preview.Text as escaped text. Use DecideAsync with the exact version and revision displayed. Verify that readers can still open an earlier approved version while the replacement is pending.")
+            "Render preview.Text as escaped text. Use DecideAsync with the exact version and revision displayed. Verify that readers can still open an earlier approved version while the replacement is pending."),
+        new("Rank workspace search results", "Infrastructure", "Craft.Search.PostgreSQL",
+            "Open Workspace search for an in-memory example. For PostgreSQL, provision PostgreSqlSearchIndex.SchemaSql once with pg_trgm and share the data source across requests.",
+            """
+            ISearchIndex index = new PostgreSqlSearchIndex(dataSource);
+            var key = new SearchKey(scopeId, "order", "104");
+            await index.ApplyAsync(new(key, revision, new("Reception scanner", "Technology", "orders.read")), token);
+            var access = new SearchAccess(scopeId, currentPermissions, CanReadRevisionAsync);
+            IReadOnlyList<SearchHit> hits = await index.SearchAsync(access, new("scaner"), token);
+            """,
+            "Check current visibility and revision in CanReadRevisionAsync. Stage ScheduleSearchSync in the job outbox with domain writes. Use strictly increasing revisions for updates and removals.")
     ];
 }

@@ -1,5 +1,10 @@
 # Craft integration TODOs
 
+## Phase H status
+
+- [x] Ranked search, PostgreSQL full text and trigram matching, authorized suggestions, document projection, background sync and starter examples.
+- [ ] Each host must provision search storage, implement live record authorization, feed versioned changes and reconcile missing updates.
+
 ## Phase G status
 
 - [x] Version-specific metadata and review, scoped access, bounded previews, private files, retention, holds and recoverable deletion.

@@ -714,6 +714,10 @@ jobs:
             sleep 2
           done
           echo "CRAFT_POSTGRESQL_TEST_PASSWORD=$password" >> "$GITHUB_ENV"
+      - name: Test PostgreSQL full-text search and trigram ranking
+        run: |
+          export CRAFT_SEARCH_POSTGRESQL="Host=127.0.0.1;Database=postgres;Username=craft;Password=$CRAFT_POSTGRESQL_TEST_PASSWORD;SSL Mode=Disable"
+          dotnet test --project Tests/Infrastructure/Craft.Search.Tests -c Release
       - name: Test PostgreSQL persistence
         env:
           CRAFT_REQUIRE_POSTGRESQL: '1'

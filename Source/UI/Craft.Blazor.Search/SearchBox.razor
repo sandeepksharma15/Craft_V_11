@@ -1,0 +1,122 @@
+@using Craft.Blazor.CSS
+@using Craft.Search
+@implements IDisposable
+
+<CraftStack>
+    <form role="search" aria-label="@Label" @onsubmit="SubmitAsync" @onsubmit:preventDefault>
+        <label>
+            @Label
+            <input type="search" class="craft-input" autocomplete="off" maxlength="200"
+                   value="@_text" @oninput="SuggestAsync" />
+        </label>
+        <button type="submit" class="craft-button">Search</button>
+    </form>
+    <span role="status">@_message</span>
+    <SearchResults Items="_hits" Label="@(_suggesting ? "Suggestions" : "Search results")" Selected="ChooseAsync" />
+    @if (_recent.Count > 0)
+    {
+        <div>
+            <span>Recent searches</span>
+            @foreach (string term in _recent)
+            {
+                <CraftButton Secondary OnClick="() => RunAsync(term, false)">@term</CraftButton>
+            }
+            <CraftButton Secondary OnClick="ClearHistory">Clear history</CraftButton>
+        </div>
+    }
+</CraftStack>
+
+@code {
+    [Parameter, EditorRequired] public Func<SearchQuery, CancellationToken, Task<IReadOnlyList<SearchHit>>> Search { get; set; } = default!;
+    [Parameter, EditorRequired] public EventCallback<SearchHit> Selected { get; set; }
+    [Parameter, EditorRequired] public string SessionKey { get; set; } = "";
+    [Parameter] public string Label { get; set; } = "Search workspace";
+
+    private readonly List<string> _recent = [];
+    private IReadOnlyList<SearchHit> _hits = [];
+    private CancellationTokenSource? _active;
+    private string? _session;
+    private string _text = "";
+    private string _message = "";
+    private bool _suggesting;
+
+    protected override void OnParametersSet()
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(SessionKey);
+        if (_session == SessionKey)
+            return;
+
+        _active?.Cancel();
+        _session = SessionKey;
+        _recent.Clear();
+        _text = "";
+        _message = "";
+        _hits = [];
+    }
+
+    private Task SuggestAsync(ChangeEventArgs args) => RunAsync(args.Value?.ToString() ?? "", true);
+    private Task SubmitAsync() => RunAsync(_text, false);
+
+    private async Task RunAsync(string text, bool suggest)
+    {
+        _active?.Cancel();
+        _text = text;
+        _suggesting = suggest;
+        _hits = [];
+        string term = text.Trim();
+        if (term.Length < 2 || text.Length > 200)
+        {
+            _message = text.Length == 0 ? "" : "Enter 2 to 200 characters.";
+            return;
+        }
+
+        using var request = new CancellationTokenSource();
+        _active = request;
+        _message = "Searching…";
+        try
+        {
+            if (suggest)
+                await Task.Delay(250, request.Token);
+
+            IReadOnlyList<SearchHit> hits = await Search(new(term, Limit: suggest ? 5 : 10, Suggest: suggest), request.Token);
+            if (request.IsCancellationRequested)
+                return;
+
+            _hits = hits;
+            _message = hits.Count == 0 ? (suggest ? "Press Enter to search content." : "No matches.")
+                : suggest ? $"Suggestions available ({hits.Count})." : $"Showing {hits.Count} results.";
+            if (!suggest)
+                Remember(term);
+        }
+        catch (OperationCanceledException) when (request.IsCancellationRequested)
+        {
+        }
+        catch (Exception)
+        {
+            if (!request.IsCancellationRequested)
+                _message = "Search unavailable. Please retry.";
+        }
+        finally
+        {
+            if (_active == request)
+                _active = null;
+        }
+    }
+
+    private Task ChooseAsync(SearchHit hit)
+    {
+        Remember(_text.Trim());
+        return Selected.InvokeAsync(hit);
+    }
+
+    private void Remember(string term)
+    {
+        _recent.RemoveAll(value => string.Equals(value, term, StringComparison.OrdinalIgnoreCase));
+        _recent.Insert(0, term);
+        if (_recent.Count > 5)
+            _recent.RemoveAt(5);
+    }
+
+    private void ClearHistory() => _recent.Clear();
+    public void Dispose() => _active?.Cancel();
+}

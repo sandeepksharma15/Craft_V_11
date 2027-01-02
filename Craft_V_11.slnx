@@ -49,6 +49,10 @@
     <Project Path="Source/Infrastructure/Craft.Workflow/Craft.Workflow.csproj" />
     <Project Path="Source/Infrastructure/Craft.Reporting/Craft.Reporting.csproj" />
     <Project Path="Source/Infrastructure/Craft.Workflow.Jobs/Craft.Workflow.Jobs.csproj" />
+    <Project Path="Source/Infrastructure/Craft.Search/Craft.Search.csproj" />
+    <Project Path="Source/Infrastructure/Craft.Search.PostgreSQL/Craft.Search.PostgreSQL.csproj" />
+    <Project Path="Source/Infrastructure/Craft.Search.Jobs/Craft.Search.Jobs.csproj" />
+    <Project Path="Source/Infrastructure/Craft.Search.Documents/Craft.Search.Documents.csproj" />
     <Project Path="Source/Infrastructure/Craft.Reporting.Jobs/Craft.Reporting.Jobs.csproj" />
     <Project Path="Source/Infrastructure/Craft.Documents/Craft.Documents.csproj" />
     <Project Path="Source/Infrastructure/Craft.Documents.Management/Craft.Documents.Management.csproj" />
@@ -73,6 +77,7 @@
   </Folder>
   <Folder Name="/Source/UI/">
     <Project Path="Source/UI/Craft.Blazor.Application/Craft.Blazor.Application.csproj" />
+    <Project Path="Source/UI/Craft.Blazor.Search/Craft.Blazor.Search.csproj" />
     <Project Path="Source/UI/Craft.Blazor.CSS.Export/Craft.Blazor.CSS.Export.csproj" />
     <Project Path="Source/UI/Craft.Blazor.CSS.Http/Craft.Blazor.CSS.Http.csproj" />
     <Project Path="Source/UI/Craft.Blazor.CSS/Craft.Blazor.CSS.csproj" />
@@ -110,6 +115,7 @@
     <Project Path="Tests/Infrastructure/Craft.Configuration.Tests/Craft.Configuration.Tests.csproj" />
     <Project Path="Tests/Infrastructure/Craft.FeatureManagement.Tests/Craft.FeatureManagement.Tests.csproj" />
     <Project Path="Tests/Infrastructure/Craft.Workflow.Tests/Craft.Workflow.Tests.csproj" />
+    <Project Path="Tests/Infrastructure/Craft.Search.Tests/Craft.Search.Tests.csproj" />
     <Project Path="Tests/Infrastructure/Craft.Reporting.Tests/Craft.Reporting.Tests.csproj" />
     <Project Path="Tests/Infrastructure/Craft.Files.Tests/Craft.Files.Tests.csproj" />
     <Project Path="Tests/Infrastructure/Craft.Documents.Tests/Craft.Documents.Tests.csproj" />

@@ -1,4 +1,8 @@
-# Craft readiness after Phase F
+# Craft readiness after Phase G
+
+## Document management
+
+Follow the [storage setup](../Source/Infrastructure/Craft.Documents.Storage/README.md). Test retention expiry, revoked access, interrupted deletion and competing approvals on the production provider. Bind the file partition to the same trusted scope as the actor. Keep document content private and serve previews as escaped text.
 
 ## Approval workflows
 

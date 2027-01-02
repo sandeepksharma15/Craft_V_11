@@ -51,6 +51,8 @@
     <Project Path="Source/Infrastructure/Craft.Workflow.Jobs/Craft.Workflow.Jobs.csproj" />
     <Project Path="Source/Infrastructure/Craft.Reporting.Jobs/Craft.Reporting.Jobs.csproj" />
     <Project Path="Source/Infrastructure/Craft.Documents/Craft.Documents.csproj" />
+    <Project Path="Source/Infrastructure/Craft.Documents.Management/Craft.Documents.Management.csproj" />
+    <Project Path="Source/Infrastructure/Craft.Documents.Storage/Craft.Documents.Storage.csproj" />
     <Project Path="Source/Infrastructure/Craft.Files/Craft.Files.csproj" />
     <Project Path="Source/Infrastructure/Craft.Emails/Craft.Emails.csproj" />
     <Project Path="Source/Infrastructure/Craft.Emails.Jobs/Craft.Emails.Jobs.csproj" />
@@ -110,6 +112,7 @@
     <Project Path="Tests/Infrastructure/Craft.Workflow.Tests/Craft.Workflow.Tests.csproj" />
     <Project Path="Tests/Infrastructure/Craft.Reporting.Tests/Craft.Reporting.Tests.csproj" />
     <Project Path="Tests/Infrastructure/Craft.Files.Tests/Craft.Files.Tests.csproj" />
+    <Project Path="Tests/Infrastructure/Craft.Documents.Tests/Craft.Documents.Tests.csproj" />
     <Project Path="Tests/Infrastructure/Craft.Emails.Tests/Craft.Emails.Tests.csproj" />
     <Project Path="Tests/Infrastructure/Craft.Emails.Jobs.Tests/Craft.Emails.Jobs.Tests.csproj" />
     <Project Path="Tests/Infrastructure/Craft.Jobs.Tests/Craft.Jobs.Tests.csproj" />

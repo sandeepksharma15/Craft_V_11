@@ -153,6 +153,15 @@
             await store.StageAsync(request, token);
             await db.SaveChangesAsync(token);
             """,
-            "For durable storage add Craft.Workflow.Jobs, configure the workflow model, jobs and notifications, and migrate before use. Reload the expected revision for every decision.")
+            "For durable storage add Craft.Workflow.Jobs, configure the workflow model, jobs and notifications, and migrate before use. Reload the expected revision for every decision."),
+        new("Review document versions", "Infrastructure", "Craft.Documents.Storage",
+            "Try Document review in Application settings. Add Craft.Documents.Storage for persistent content. Configure the documents upload type, database factory, retention and trusted actors on the server.",
+            """
+            DocumentInfo submitted = await store.SubmitAsync(owner, reviewer, "Travel policy",
+                "Expenses", content, "travel.txt", token: token);
+            DocumentPreview preview = await store.PreviewAsync(reviewer, submitted.Id,
+                submitted.Version.Number, token);
+            """,
+            "Render preview.Text as escaped text. Use DecideAsync with the exact version and revision displayed. Verify that readers can still open an earlier approved version while the replacement is pending.")
     ];
 }

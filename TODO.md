@@ -1,5 +1,10 @@
 # Craft integration TODOs
 
+## Phase G status
+
+- [x] Version-specific metadata and review, scoped access, bounded previews, private files, retention, holds and recoverable deletion.
+- [ ] Hosts own database migrations, tenant mapping, upload scanning, purge scheduling, orphan reconciliation and audit retention.
+
 ## Phase F status
 
 - [x] Versioned approvals, delegation, history, queued notifications and escalation with a shared purchase example.

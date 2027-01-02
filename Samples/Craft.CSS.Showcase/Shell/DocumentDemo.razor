@@ -1,0 +1,88 @@
+@namespace CraftWorkspace
+@using Craft.Blazor.CSS
+@using Craft.Documents.Management
+@using Craft.Workflow
+@using System.Text
+
+<CraftPanel>
+    <section aria-labelledby="document-heading">
+        <CraftStack>
+            <h2 id="document-heading">Document review</h2>
+            <p>Try a travel policy update with simulated users. Sample text and decisions stay on this page.</p>
+            <label>
+                Preview version
+                <select class="craft-input" @bind="_selected">
+                    @foreach (DocumentVersion version in _versions)
+                    {
+                        <option value="@version.Number">Version @version.Number · @version.Current.State</option>
+                    }
+                </select>
+            </label>
+            <div role="status">
+                <strong>@Selected.Title · @Selected.Current.State</strong>
+                <p>@Selected.Category · Retain until @Selected.RetainUntil.ToString("yyyy-MM-dd")</p>
+                <blockquote>@_previews[_selected - 1]</blockquote>
+                <p>@(Selected.CanRead(Reader) ? "Visible to readers" : "Hidden from readers")</p>
+                @if (Selected.Current.Reason is string reason)
+                {
+                    <p>@reason</p>
+                }
+            </div>
+            <div>
+                @if (_selected == 1 && _versions.Count == 1)
+                {
+                    <CraftButton OnClick="SubmitAsync">Submit revised policy</CraftButton>
+                }
+                @if (Selected.Current.Assignee is not null)
+                {
+                    <CraftButton OnClick="() => Decide(true)">Approve revision</CraftButton>
+                    <CraftButton Secondary OnClick="() => Decide(false)">Request correction</CraftButton>
+                }
+                <CraftButton Secondary OnClick="Reset">Reset document</CraftButton>
+            </div>
+        </CraftStack>
+    </section>
+</CraftPanel>
+
+@code {
+    private static readonly WorkflowActor Author = new("demo", "Sam", p => p == "documents.write");
+    private static readonly WorkflowActor Reviewer = new("demo", "Jo", p => p == "documents.review");
+    private static readonly WorkflowActor Reader = new("demo", "Pat", p => p == "documents.read");
+    private static readonly DateTimeOffset Start = new(2027, 1, 1, 0, 0, 0, TimeSpan.Zero);
+    private readonly List<DocumentVersion> _versions = [];
+    private readonly List<string> _previews = [];
+    private int _selected = 1;
+    private DocumentVersion Selected => _versions[_selected - 1];
+
+    protected override async Task OnInitializedAsync()
+    {
+        await AddAsync("Submit receipts within 30 days.", Start);
+        Decide(true);
+    }
+
+    private Task SubmitAsync() => AddAsync("Submit receipts within 14 days.", Start.AddDays(7));
+
+    private async Task AddAsync(string text, DateTimeOffset now)
+    {
+        using MemoryStream stream = new(Encoding.UTF8.GetBytes(text));
+        DocumentPreview preview = await DocumentPreview.ReadAsync(stream, "travel.txt");
+        _versions.Add(DocumentVersion.Submit(Author, Reviewer, "Travel policy", "Expenses",
+            now, TimeSpan.FromDays(365), _versions.LastOrDefault()));
+        _previews.Add(preview.Text);
+        _selected = _versions.Count;
+    }
+
+    private void Decide(bool approve)
+        => _versions[_selected - 1] = Selected.Decide(Reviewer, approve, Selected.Current.At.AddHours(1),
+            approve ? null : "Explain the shorter deadline.");
+
+    private void Reset()
+    {
+        _selected = 1;
+        if (_versions.Count > 1)
+        {
+            _versions.RemoveAt(1);
+            _previews.RemoveAt(1);
+        }
+    }
+}

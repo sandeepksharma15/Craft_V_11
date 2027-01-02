@@ -707,14 +707,14 @@ jobs:
         run: |
           password="$(openssl rand -hex 24)"
           echo "::add-mask::$password"
-          docker run -d --name craft-postgresql -e POSTGRES_USER=craft -e POSTGRES_PASSWORD="$password" -p 127.0.0.1:5432:5432 postgres:17
+          docker run -d --name craft-postgresql -e POSTGRES_USER=craft -e POSTGRES_PASSWORD="$password" -p 127.0.0.1:5432:5432 pgvector/pgvector:pg17
           for i in $(seq 1 60); do
             if docker exec craft-postgresql pg_isready -h 127.0.0.1 -U craft -d postgres; then break; fi
             if [ "$i" = 60 ]; then exit 1; fi
             sleep 2
           done
           echo "CRAFT_POSTGRESQL_TEST_PASSWORD=$password" >> "$GITHUB_ENV"
-      - name: Test PostgreSQL full-text search and trigram ranking
+      - name: Test PostgreSQL full-text search, pgvector and saved alerts
         run: |
           export CRAFT_SEARCH_POSTGRESQL="Host=127.0.0.1;Database=postgres;Username=craft;Password=$CRAFT_POSTGRESQL_TEST_PASSWORD;SSL Mode=Disable"
           dotnet test --project Tests/Infrastructure/Craft.Search.Tests -c Release

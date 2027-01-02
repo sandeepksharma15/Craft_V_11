@@ -1,5 +1,10 @@
 # Craft integration TODOs
 
+## Phase I status
+
+- [x] Dynamic facets, escaped highlights, dictionary expansion, saved searches and alerts, aggregate analytics, pgvector and hybrid ranking.
+- [ ] Hosts provision PostgreSQL schema upgrades, choose a model, reindex records, define alert cadence and configure idempotent notification delivery.
+
 ## Phase H status
 
 - [x] Ranked search, PostgreSQL full text and trigram matching, authorized suggestions, document projection, background sync and starter examples.

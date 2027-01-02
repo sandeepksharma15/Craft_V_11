@@ -4,18 +4,79 @@
 @inject IWorkspaceStore Store
 @using Craft.Blazor.Search
 @using Craft.Search
+@using Craft.Search.Advanced
+@using System.Collections.Immutable
+@using System.Diagnostics
 @using System.Globalization
 
 <CraftPanel>
     <section aria-labelledby="search-heading">
         <CraftStack>
             <h2 id="search-heading">Find orders and guides</h2>
-            <p>Search the latest 100 work orders and sample guides. Try “travel” for suggestions or “receipts” for content.</p>
-            <SearchBox SessionKey="@Session" Search="FindAsync" Selected="SelectAsync" />
+            <p>Search the latest 100 work orders and sample guides. Try “trip” in English or “voyage” in French.
+                Semantic mode uses a small offline vocabulary. Try “hotel” to find the travel policy.</p>
+            <CraftCluster>
+                <label>Search mode
+                    <select class="craft-input" @bind="_mode" @bind:after="RefreshAsync">
+                        @foreach (SearchMode mode in Enum.GetValues<SearchMode>())
+                        {
+                            <option value="@mode">@mode</option>
+                        }
+                    </select>
+                </label>
+                <label>Dictionary
+                    <select class="craft-input" @bind="_language" @bind:after="RefreshAsync">
+                        <option value="en">English</option>
+                        <option value="fr">French</option>
+                    </select>
+                </label>
+            </CraftCluster>
+            <SearchBox @ref="_box" SessionKey="@Session" Search="FindAsync" Selected="SelectAsync"
+                       InputChanged="ResetResults" HighlightTerms="@(_page?.Terms ?? [])" />
+            @if (_page is not null)
+            {
+                <CraftCluster>
+                    @foreach (SearchFacet facet in _page.Facets)
+                    {
+                        bool applied = _filters.ContainsKey(facet.Field);
+                        <CraftButton Secondary aria-pressed="@(applied ? "true" : "false")" OnClick="() => ToggleAsync(facet)">
+                            @facet.Field · @facet.Value (@facet.Count)
+                        </CraftButton>
+                    }
+                    @if (_filters.Count > 0)
+                    {
+                        <CraftButton Secondary OnClick="ClearFiltersAsync">Clear filters</CraftButton>
+                    }
+                </CraftCluster>
+                <CraftCluster>
+                    <CraftButton OnClick="() => SaveAsync(false)">Save search</CraftButton>
+                    <CraftButton Secondary OnClick="() => SaveAsync(true)">Save with alerts</CraftButton>
+                </CraftCluster>
+            }
             @if (_detail is not null)
             {
                 <p role="status">@_detail</p>
             }
+            @if (_saved.Count > 0)
+            {
+                <h3>Saved searches</h3>
+                <p>Saved on this page. Check alerts for new or revised matches. To try it, save “travel” with alerts and add a sample guide.</p>
+                @foreach (SavedSearch saved in _saved)
+                {
+                    <CraftCluster>
+                        <CraftButton Secondary OnClick="() => RestoreAsync(saved.Plan)">Run @saved.Name</CraftButton>
+                        @if (saved.Alerts)
+                        {
+                            <CraftButton Secondary OnClick="() => CheckAsync(saved)">Check alerts for @saved.Name</CraftButton>
+                        }
+                        <CraftButton Secondary OnClick="() => DeleteAsync(saved)">Remove @saved.Name</CraftButton>
+                    </CraftCluster>
+                }
+                <CraftButton Secondary Disabled="@(_guides.ContainsKey("extra"))" OnClick="AddGuide">Add sample guide</CraftButton>
+                <p role="status">@_notice</p>
+            }
+            <small>Searches @_analytics.Queries · No results @_analytics.Empty · Selections @_analytics.Selections ·
+                Average @(_analytics.AverageMilliseconds.ToString("0.0")) ms</small>
         </CraftStack>
     </section>
 </CraftPanel>
@@ -24,33 +85,133 @@
     [CascadingParameter] public WorkspaceContext Context { get; set; } = default!;
     private IOrderStore Orders => (IOrderStore)Store;
     private string Session => Context.Data.PreferenceScope ?? "workspace";
+    private SearchOwner Owner => new(Session, "local");
 
-    private static readonly Dictionary<string, SearchContent> Guides = new()
+    private static readonly SearchDictionary Dictionary = new SearchDictionary()
+        .Add("en", "travel", "trip").Add("en", "fix", "repair")
+        .Add("fr", "voyage", "trajet", "travel").Add("fr", "reçu", "receipts");
+
+    private readonly Dictionary<string, SearchContent> _guides = new()
     {
         ["travel"] = new("Travel policy", "Submit receipts within 30 days.", "workspace.use"),
         ["orders"] = new("Work order guide", "Open Work orders to assign tasks and track completion.", "workspace.use")
     };
 
+    private readonly SearchAnalytics _analytics = new();
+    private readonly MemorySavedSearchStore _store = new();
+    private readonly ExampleEmbeddings _model = new();
+    private IReadOnlyList<SavedSearch> _saved = [];
+    private ImmutableDictionary<string, string> _filters = ImmutableDictionary<string, string>.Empty;
+    private SearchBox _box = default!;
+    private SearchMode _mode;
+    private SearchPage? _page;
+    private SearchPlan? _plan;
+    private string _language = "en";
+    private string? _notice;
     private string? _detail;
+
+    private void ResetResults()
+    {
+        _page = null;
+        _plan = null;
+        _detail = null;
+        _filters = _filters.Clear();
+    }
+
+    private Task RefreshAsync() => _plan is null ? Task.CompletedTask : _box.SearchTermAsync(_plan.Query.Text);
+
+    private Task ToggleAsync(SearchFacet facet)
+    {
+        _filters = _filters.ContainsKey(facet.Field) ? _filters.Remove(facet.Field) : _filters.Add(facet.Field, facet.Value);
+        return RefreshAsync();
+    }
+
+    private Task ClearFiltersAsync()
+    {
+        _filters = _filters.Clear();
+        return RefreshAsync();
+    }
 
     private async Task<IReadOnlyList<SearchHit>> FindAsync(SearchQuery query, CancellationToken token)
     {
         _detail = null;
-        WorkOrder[] orders = await Orders.ReportAsync(null, 100, token);
-        var index = new MemorySearchIndex();
-        foreach ((string key, SearchContent guide) in Guides)
-            await index.ApplyAsync(new(new(Session, "Guide", key), 1, guide), token);
+        long start = Stopwatch.GetTimestamp();
+        SearchPlan plan = new(query with { Filters = _filters }, _language, _mode);
+        SearchPage page = await ExecuteAsync(plan, token);
+        token.ThrowIfCancellationRequested();
+        if (!query.Suggest)
+        {
+            _page = page;
+            _plan = plan;
+            _analytics.Record(page.Hits.Count, Stopwatch.GetElapsedTime(start));
+            StateHasChanged();
+        }
+        return page.Hits;
+    }
 
+    private async Task<SearchPage> ExecuteAsync(SearchPlan plan, CancellationToken token)
+    {
+        WorkOrder[] orders = await Orders.ReportAsync(null, 100, token);
+        var index = new EmbeddingIndex(new MemorySearchIndex(), _model);
+        foreach ((string key, SearchContent guide) in _guides)
+        {
+            SearchContent content = guide with { Fields = guide.Fields.Add("Type", "Guide") };
+            await index.ApplyAsync(new(new(Session, "Guide", key), 1, content), token);
+        }
         foreach (WorkOrder item in orders)
         {
             SearchKey key = new(Session, "Work order", item.Number.ToString(CultureInfo.InvariantCulture));
-            SearchContent content = new($"#{item.Number} · {item.Subject}", item.Team, "workspace.use");
+            SearchContent content = new($"#{item.Number} · {item.Subject}", item.Team, "workspace.use")
+            {
+                Fields = ImmutableDictionary<string, string>.Empty.Add("Type", "Order").Add("Team", item.Team)
+                    .Add("Status", item.Completed ? "Done" : "Open")
+            };
             await index.ApplyAsync(new(key, Math.Max(item.Revision, 1), content), token);
         }
 
-        // This per-query index contains only the freshly authorized snapshot and public examples.
+        // Only the freshly authorized snapshot and public examples are in this local index.
         SearchAccess access = new(Session, ["workspace.use"], (_, _, _) => ValueTask.FromResult(true));
-        return await index.SearchAsync(access, query, token);
+        if (plan.Query.Suggest)
+            return new(await index.SearchAsync(access, plan.Query, token), [], []);
+        return await new AdvancedSearch(index, Dictionary, _model).RunAsync(access, plan, token);
+    }
+
+    private async Task SaveAsync(bool alerts)
+    {
+        if (_plan is null || _page is null)
+            return;
+
+        await new SavedSearches(_store).SaveAsync(Owner, _plan.Query.Text, _plan, alerts, _page.Hits);
+        _saved = await _store.ListAsync(Owner);
+        _notice = "Search saved.";
+    }
+
+    private async Task DeleteAsync(SavedSearch saved)
+    {
+        await _store.DeleteAsync(Owner, saved.Id);
+        _saved = await _store.ListAsync(Owner);
+        _notice = "Search removed.";
+    }
+
+    private Task RestoreAsync(SearchPlan plan)
+    {
+        _mode = plan.Mode;
+        _language = plan.Language;
+        _filters = plan.Query.Filters;
+        return _box.SearchTermAsync(plan.Query.Text);
+    }
+
+    private void AddGuide()
+    {
+        _guides["extra"] = new("Travel checklist", "Book accommodation before departure.", "workspace.use");
+        _notice = "Travel checklist added.";
+    }
+
+    private async Task CheckAsync(SavedSearch saved)
+    {
+        IReadOnlyList<SearchHit> changes = await new SavedSearches(_store).CheckAsync(Owner, saved.Id,
+            async (plan, token) => (await ExecuteAsync(plan, token)).Hits);
+        _notice = changes.Count == 0 ? "No new matches." : $"New or updated matches — {string.Join(", ", changes.Select(hit => hit.Title))}";
     }
 
     private async Task SelectAsync(SearchHit hit)
@@ -58,9 +219,10 @@
         _detail = null;
         if (hit.Key.Scope != Session)
             return;
+        _analytics.Selected();
         if (hit.Key.Kind == "Guide")
         {
-            _detail = Guides[hit.Key.Id].Body;
+            _detail = _guides[hit.Key.Id].Body;
             return;
         }
 

@@ -1,4 +1,8 @@
-# Craft readiness after Phase H
+# Craft readiness after Phase I
+
+## Advanced search
+
+Apply the updated PostgreSQL schema before using Phase I. Provision pgvector and saved-search storage separately as needed. Protect saved terms, verify tenant boundaries on replays, benchmark exact cosine ranking and test idempotent alert delivery. See [advanced search](../Source/Infrastructure/Craft.Search.Advanced/README.md).
 
 ## Search
 

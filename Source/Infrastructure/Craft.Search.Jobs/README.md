@@ -16,3 +16,12 @@ Load the authoritative current scope, title, body, required permission and revis
 Resolve scope through trusted routing. Return a strictly newer null-content change for deleted or hidden records.
 Persist the deletion revision in your domain. Throw for transient failures. Never convert an outage to a deletion.
 Keep a shared durable provider across workers and readers. Check dead letters and periodically reconcile the index.
+
+## Search alerts
+
+Add AddSearchAlerts() to the jobs registration. Register ISavedSearchStore, AdvancedSearch and an
+ISearchAlertHost in the worker. Stage scheduler.ScheduleSearchAlert(owner, searchId, notBefore) and commit.
+Each job performs one check. Your scheduler controls the cadence and should stop scheduling deleted searches.
+ResolveAsync must reload current access for the named owner. Return null for inactive users. NotifyAsync
+must durably accept a generic notification and deduplicate by owner, search ID and version before returning.
+Throw on transient failure so the worker retries. Resolve the details with fresh access when opened.

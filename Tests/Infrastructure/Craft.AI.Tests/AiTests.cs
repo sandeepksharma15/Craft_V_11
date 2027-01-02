@@ -42,8 +42,37 @@ public sealed class AiTests
         AiProvider cloud = OpenAiProvider.Create(new("https://example.test/v1"), "chat", apiKey: "test", httpClient: http);
         var restricted = new AiSession(Actor with { Can = p => p != "ai.cloud" }, cloud, ledger);
         await Assert.ThrowsAsync<UnauthorizedAccessException>(() => restricted.ChatAsync("Secret", token: Token));
+        AiProvider proxy = OpenAiProvider.CreateHosted(new("http://localhost/v1"), "chat", httpClient: http);
+        var forwarded = new AiSession(Actor with { Can = p => p != "ai.cloud" }, proxy, ledger);
+        await Assert.ThrowsAsync<UnauthorizedAccessException>(() => forwarded.ChatAsync("Secret", token: Token));
         Assert.Equal(2, transport.Paths.Count);
         Assert.Equal("Answer", (await new AiSession(Actor, cloud, ledger).ChatAsync("Hi", token: Token)).Text);
+    }
+
+    [Theory]
+    [InlineData("界")]
+    [InlineData("a")]
+    [InlineData("ع")]
+    [InlineData("🌎")]
+    public async Task GroundingAccountsForEncodedMessagesWithoutLosingText(string glyph)
+    {
+        using var chat = new Chat();
+        var ledger = new MemoryAiLedger();
+        string text = string.Concat(Enumerable.Repeat(glyph, glyph.Length == 1 ? 4096 : 500));
+        AiSource[] sources = [new("west", new("1", new string('T', 200)), text), new("west", new("2", "B"), "Second")];
+        var session = new AiSession(Actor, new(chat), ledger);
+        AiAnswer answer = await session.GroundAsync("Read", sources, Token);
+        Assert.Equal(2, answer.Sources.Count);
+        using JsonDocument json = JsonDocument.Parse(chat.Messages[1].Text);
+        Assert.Equal(text, json.RootElement[0].GetProperty("Text").GetString());
+        int size = chat.Messages.Sum(message => message.Text.Length);
+        var exact = new AiSession(Actor, new(chat), ledger, new(MaxInputCharacters: size));
+        await exact.GroundAsync("Read", sources, Token);
+        AiContextTooLargeException error = await Assert.ThrowsAsync<AiContextTooLargeException>(() =>
+            exact.GroundAsync("Read!", sources, Token));
+        Assert.Equal(size + 1, error.RequiredCharacters);
+        Assert.Equal(2, ledger.Read(session.Account).Calls);
+        Assert.Equal(2, chat.Calls);
     }
 
     [Fact]

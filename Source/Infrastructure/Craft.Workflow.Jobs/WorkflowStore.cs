@@ -19,18 +19,35 @@ public sealed class WorkflowStore<TContext>(TContext db, IWorkflowDirectory dire
     public async Task<WorkflowInstance?> LoadAsync(string scope, Guid id, CancellationToken token = default)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(scope);
-        WorkflowInstance? instance = await FindAsync(id, token);
-        return instance?.Current.Scope == scope ? instance : null;
+        return await FindAsync(id, token, scope);
     }
 
-    internal async Task<WorkflowInstance?> FindAsync(Guid id, CancellationToken token)
+    internal async Task<WorkflowInstance?> FindAsync(Guid id, CancellationToken token, string? scope = null)
     {
-        WorkflowEntry[] rows = await db.Set<WorkflowEntry>().AsNoTracking().Where(e => e.Id == id)
-            .OrderBy(e => e.Revision).ToArrayAsync(token);
-        if (rows.Length == 0)
+        IQueryable<WorkflowEntry> query = db.Set<WorkflowEntry>().AsNoTracking().Where(e => e.Id == id);
+        if (scope is not null)
+            query = query.Where(e => e.Scope == scope);
+
+        WorkflowEntry[] rows = await query.OrderBy(e => e.Revision).ToArrayAsync(token);
+        if (rows.Length == 0 || (scope is not null && rows.Any(row => row.Scope != scope)))
             return null;
 
         return WorkflowInstance.Restore(directory.Resolve(rows[0].Definition, rows[0].Version), rows);
+    }
+
+    private WorkflowEntry Persisted(WorkflowEntry entry)
+    {
+        if (db.Database.ProviderName != "Npgsql.EntityFrameworkCore.PostgreSQL")
+            return entry;
+
+        // PostgreSQL stores timestamps in whole microseconds relative to its epoch.
+        static DateTimeOffset Normalize(DateTimeOffset value)
+        {
+            long ticks = value.UtcTicks - new DateTime(2000, 1, 1).Ticks;
+            return value.AddTicks(-(ticks % TimeSpan.TicksPerMicrosecond));
+        }
+
+        return entry with { At = Normalize(entry.At), Due = entry.Due is { } due ? Normalize(due) : null };
     }
 
     /// <summary>Stage exactly one new revision. Commit once with domain changes, discarding the scope on failure.</summary>
@@ -40,7 +57,7 @@ public sealed class WorkflowStore<TContext>(TContext db, IWorkflowDirectory dire
         if (entry.Revision > 1)
         {
             WorkflowInstance? saved = await LoadAsync(entry.Scope, entry.Id, token);
-            if (saved?.Current != instance.History[^2])
+            if (saved is null || !saved.History.SequenceEqual(instance.History.Take(entry.Revision - 1).Select(Persisted)))
                 throw new DbUpdateConcurrencyException("Reload the latest workflow before deciding.");
         }
 

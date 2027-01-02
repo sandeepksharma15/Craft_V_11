@@ -1,5 +1,7 @@
 # Craft V11 production readiness after Phase J
 
+This historical baseline predates [Phase K implementation and release checks](Readiness.md#phase-k-release-checks).
+
 **Continue previews and controlled pilots. Hold the general stable release.** The most useful next milestone is reliability work on existing features. Start with workflow isolation and persistence, then resolve the PDF dependency before shipping stable packages. Neither issue requires redesigning Craft.CSS or delaying teams that only consume the UI.
 
 [Package inventory](Package-Inventory.md) · [Deployment checklist](Readiness.md) · [Historical review](Library-Review.md)

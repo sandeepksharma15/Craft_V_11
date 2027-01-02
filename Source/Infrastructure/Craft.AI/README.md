@@ -55,3 +55,19 @@ Token counts depend on provider reporting. The call budget does not enforce a cu
 Apply host timeouts, provider spend controls, audit rules and tenant rate limits separately.
 
 Optional adapters include Craft.AI.OpenAI, Craft.AI.Search, Craft.AI.Documents and Craft.Blazor.AI.
+
+## Production budgets
+
+Grounding measures the encoded source JSON, instruction and question before reservation.
+Unicode text can pass through without ASCII expansion where the JSON encoder allows it.
+Handle AiContextTooLargeException by requesting a smaller authorized excerpt. The
+RequiredCharacters and MaximumCharacters values describe message text, not provider tokens.
+Use OpenAiProvider.CreateHosted for a loopback proxy that forwards to an external service.
+
+For multiple servers copy the starter kit's Operations/PostgreSqlAiLedger.cs into the server,
+reference Npgsql 11 and apply SchemaSql in a migration. Register a shared NpgsqlDataSource
+and IAiLedger with PostgreSqlAiLedger. Use a writer connection outside business transactions
+with Enlist=false so rollback cannot refund calls. Set the same limits on every replica.
+Schedule PruneAsync with a UTC cutoff beyond your request timeout and audit retention.
+Keep the memory implementation scoped to bounded demos. Reservations survive provider
+failure and interrupted requests. Monitor incomplete accounting separately from cost.

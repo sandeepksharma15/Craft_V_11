@@ -1,5 +1,16 @@
 # Start a Craft Blazor app
 
+See [release and recovery exercises](Operations/README.md) for paired SQLite restores, latency budgets and a shared PostgreSQL AI ledger.
+
+## Minimal starter
+
+Run `dotnet new craft-minimal -n FirstApp` after installation or select Craft Blazor Minimal
+in Visual Studio. [Preview the checklist](Previews/Minimal.png). This single-page app
+has one direct Craft reference and five Craft packages including dependencies.
+Dashboard, Portal and Focus have 11 direct references and 20 Craft packages each.
+Choose Minimal for a custom layout with no workspace or developer portal.
+The remaining starters include the portal.
+
 ## Local developer portal
 
 Run the UI in Development and open `/docs` at the UI address. The portal includes live Razor examples,
@@ -28,7 +39,7 @@ Install the .NET 11 SDK (tested with 11.0.101) and allow NuGet to restore Micros
 1. Install a Visual Studio version supporting .NET 11 with the **ASP.NET and web development** workload.
 2. Copy the desired **Craft.Blazor.*.zip** files, still compressed, to the **User project templates location** configured in Visual Studio. Search Options for that setting. The default is usually under Documents, Visual Studio, Templates, ProjectTemplates. Use the project templates directory, not ItemTemplates.
 3. Restart Visual Studio. Choose **Create a new project**, clear filters and search for **Craft Blazor**. Choose a layout and a project name such as TrailDesk.
-4. Wait for restore, then press F5. Use the navigation to create a request and check History. Reload to reset the sample.
+4. Wait for restore, then press F5. Try the checklist in Minimal or create a request and check History in a full layout. Reload to reset the sample.
 
 To update, replace the ZIPs and restart Visual Studio. Remove them to uninstall. If the wizard is unavailable, generate a project with the CLI below and open its .csproj in Visual Studio.
 
@@ -50,6 +61,7 @@ Choose one command to create a new project:
 
 ```sh
 dotnet new craft-dashboard -n TrailDesk
+dotnet new craft-minimal -n FirstApp
 dotnet new craft-portal -n TrailPortal
 dotnet new craft-focus -n TrailIntake
 dotnet new craft-identity -n TrailAccounts

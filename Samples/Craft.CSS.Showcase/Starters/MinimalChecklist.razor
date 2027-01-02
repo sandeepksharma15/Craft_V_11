@@ -1,0 +1,36 @@
+@namespace StarterUI
+@using Craft.Blazor.CSS
+@using Microsoft.AspNetCore.Components.Web
+
+<CraftScope Theme="CraftTheme.Light" data-ready="@(RendererInfo.IsInteractive ? "true" : "false")">
+    <CraftPanel>
+        <CraftStack>
+            <h2>Make it yours</h2>
+            <CraftProgress Label="Setup progress" Value="@Completed" Max="@Steps.Length" />
+            @foreach (string step in Steps)
+            {
+                <label>
+                    <input type="checkbox" checked="@_done[step]" @onchange="args => _done[step] = args.Value is true" /> @step
+                </label>
+            }
+            <CraftCluster>
+                <CraftButton Secondary OnClick="Reset">Reset checklist</CraftButton>
+                <span role="status">@Completed of @Steps.Length complete</span>
+            </CraftCluster>
+            <small>Progress resets when you reload the page.</small>
+        </CraftStack>
+    </CraftPanel>
+</CraftScope>
+
+@code {
+    private static readonly string[] Steps = ["Edit the heading in App.razor", "Choose a color in wwwroot/brand.css",
+        "Replace MinimalChecklist.razor with your first component"];
+    private readonly Dictionary<string, bool> _done = Steps.ToDictionary(step => step, _ => false);
+    private int Completed => _done.Values.Count(value => value);
+
+    private void Reset()
+    {
+        foreach (string step in Steps)
+            _done[step] = false;
+    }
+}

@@ -8,6 +8,8 @@ public interface ISearchEmbedder
 /// <summary>Apply the same embedding model to indexed content and submitted queries.</summary>
 public sealed class EmbeddingIndex(ISearchIndex index, ISearchEmbedder embedder) : ISearchIndex
 {
+    public SearchSyntax Syntax => index.Syntax;
+
     public async Task ApplyAsync(SearchChange change, CancellationToken token = default)
     {
         if (change.Content is SearchContent content)
@@ -29,6 +31,9 @@ public sealed class AdvancedSearch(ISearchIndex index, SearchDictionary dictiona
 {
     public async Task<SearchPage> RunAsync(SearchAccess access, SearchPlan plan, CancellationToken token = default)
     {
+        if (plan.Syntax != SearchSyntax.Unspecified && plan.Syntax != index.Syntax)
+            throw new InvalidOperationException("Review this saved query before changing search syntax.");
+
         SearchQuery query = plan.Query;
         if (query.Vector is not null || query.Suggest || !Enum.IsDefined(plan.Mode) ||
             query.Text.Length > 200 || query.Limit is < 1 or > 50)

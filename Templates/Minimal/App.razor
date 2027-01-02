@@ -1,0 +1,22 @@
+@page "/"
+@namespace StarterUI
+@using static Microsoft.AspNetCore.Components.Web.RenderMode
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <base href="/" />
+    <title>My first Craft app</title>
+    <link rel="stylesheet" href="_content/Craft.CSS/craft.css" />
+    <link rel="stylesheet" href="brand.css" />
+</head>
+<body>
+    <main>
+        <h1>My first Craft app</h1>
+        <MinimalChecklist @rendermode="InteractiveServer" />
+    </main>
+    <script src="_framework/blazor.web.js"></script>
+</body>
+</html>

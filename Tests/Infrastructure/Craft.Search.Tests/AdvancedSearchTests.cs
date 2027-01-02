@@ -121,6 +121,16 @@ public sealed class AdvancedSearchTests
     }
 
     [Fact]
+    public async Task SavedOperatorQueriesRequireCompatibleSyntax()
+    {
+        var engine = new AdvancedSearch(new MemorySearchIndex(), new SearchDictionary());
+        var access = new SearchAccess("west", ["read"], (_, _, _) => ValueTask.FromResult(true));
+        SearchPlan web = new(new("travel OR accounting")) { Syntax = SearchSyntax.WebSearch };
+        await Assert.ThrowsAsync<InvalidOperationException>(() => engine.RunAsync(access, web, Token));
+        Assert.Empty((await engine.RunAsync(access, web with { Syntax = SearchSyntax.AllWords }, Token)).Hits);
+    }
+
+    [Fact]
     public async Task AlertJobRechecksAccessAndRetriesFailedDelivery()
     {
         var store = new MemorySavedSearchStore();
@@ -139,21 +149,36 @@ public sealed class AdvancedSearchTests
         await job.ExecuteAsync(request, context, Token);
         await job.ExecuteAsync(request, context, Token);
         Assert.Equal(2, host.Attempts);
+        Assert.Equal(request.Delivery(2), Assert.Single(host.Delivered));
+
+        await index.ApplyAsync(new(new("west", "policy", "1"), 2, new("Travel", "updated", "read")), Token);
+        host.LoseReceipt = true;
+        await Assert.ThrowsAsync<IOException>(() => job.ExecuteAsync(request, context, Token));
+        host.Allowed = false;
+        await job.ExecuteAsync(request, context, Token);
+        Assert.Equal(3, host.Attempts);
+        Assert.Equal(2, host.Delivered.Count);
     }
 
     private sealed class AlertHost : ISearchAlertHost
     {
         public bool Allowed { get; set; }
         public int Attempts { get; private set; }
+        public bool LoseReceipt { get; set; } = true;
+        public HashSet<SearchAlertDelivery> Delivered { get; } = [];
 
         public Task<SearchAccess?> ResolveAsync(SearchOwner owner, CancellationToken token)
             => Task.FromResult<SearchAccess?>(new(owner.Scope, ["read"], (_, _, _) => ValueTask.FromResult(Allowed)));
 
         public Task NotifyAsync(SearchAlertRequest request, int version, CancellationToken token)
         {
-            Assert.Equal(2, version);
-            if (++Attempts == 1)
+            Attempts++;
+            Delivered.Add(request.Delivery(version));
+            if (LoseReceipt)
+            {
+                LoseReceipt = false;
                 throw new IOException();
+            }
             return Task.CompletedTask;
         }
     }

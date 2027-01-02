@@ -3,6 +3,7 @@
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import closing
 import json
+import os
 import sqlite3
 from statistics import median
 from time import perf_counter
@@ -64,3 +65,11 @@ def benchmark(browser, origin, root, owner, count):
     with ThreadPoolExecutor(max_workers=4) as pool:
         durations = sorted(pool.map(browse, range(100)))
     print(f"Inventory {count} rows, 4 readers, 100 requests: p95 {durations[94]:.1f} ms, p99 {durations[98]:.1f} ms", flush=True)
+
+    metrics = {"rows": count, "readers": 4, "requests": len(durations),
+               "p95_ms": durations[94], "p99_ms": durations[98]}
+    print(json.dumps(metrics), flush=True)
+    for percentile in ("p95", "p99"):
+        limit = os.getenv(f"CRAFT_INVENTORY_{percentile.upper()}_MS")
+        if limit and metrics[percentile + "_ms"] > float(limit):
+            raise RuntimeError(f"{percentile} exceeded the configured {limit} ms inventory budget")

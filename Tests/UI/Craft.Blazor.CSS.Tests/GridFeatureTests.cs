@@ -115,7 +115,7 @@ public sealed class GridFeatureTests : BunitContext
         GridExport data = new(["Name"], [.. Enumerable.Range(1, 80).Select(i => new[] { $"Record{i}" })]);
         using PdfDocument pdf = PdfDocument.Open(new GridDocumentWriter().Write(data, ExportFormat.Pdf));
         Assert.True(pdf.NumberOfPages > 1);
-        Assert.All(pdf.GetPages(Xunit.TestContext.Current.CancellationToken), page => Assert.Contains("Name", page.Text));
-        Assert.Contains("Record80", pdf.GetPage(pdf.NumberOfPages, Xunit.TestContext.Current.CancellationToken).Text);
+        Assert.All(pdf.GetPages(), page => Assert.Contains("Name", page.Text));
+        Assert.Contains("Record80", pdf.GetPage(pdf.NumberOfPages).Text);
     }
 }

@@ -52,3 +52,11 @@ File writes and EF commits are separate. The store attempts cleanup on failed da
 Reconcile orphaned files after crashes, cancellation or cleanup failures using a grace period and an authoritative
 database read. Never delete an object referenced by a committed version. Test your provider's consistency,
 scope isolation and recovery behavior before production. See Tests/Infrastructure/Craft.Documents.Tests.
+
+Use FindUnlinkedUploadsAsync on the writer with a trusted provider inventory page
+(up to 100 IDs from one document partition), its scope and a retention manager.
+Choose a grace period longer than the maximum upload and metadata transaction.
+Record the reported IDs in a restricted review queue. Repeat after recovery,
+verify partition ownership, outstanding transactions, backups and legal holds
+before acting. No files are deleted or moved by this check. Resume interrupted
+purges separately with ListPendingPurgesAsync and the original revision.

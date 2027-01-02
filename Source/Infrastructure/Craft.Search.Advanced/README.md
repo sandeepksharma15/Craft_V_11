@@ -57,3 +57,9 @@ version when workers overlap or retry. See Craft.Search.Jobs for scheduling.
 Create SearchAnalytics per session. Record completed searches and selections to see counts, empty searches
 and mean elapsed time. No raw query or result content enters these counters. The sample vocabulary and
 saved-search state are local to the Workspace search page.
+
+Pin saved queries with `new SearchPlan(query, language) { Syntax = index.Syntax }`.
+EmbeddingIndex forwards the underlying syntax. AllWords matches all terms in memory.
+WebSearch supports PostgreSQL operators including OR and exclusion. AdvancedSearch
+rejects mismatched pinned plans before running them. Older plans use Unspecified
+and should be reviewed and resaved before switching providers.

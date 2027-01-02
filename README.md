@@ -2,7 +2,7 @@
 
 [Developer portal](docs/Developer-Portal.md) · Run the showcase and open `/docs` to explore controls, customize tokens and search the API.
 
-[Production readiness and release guide](docs/Readiness.md)
+[Phase K release checks](docs/Readiness.md#phase-k-release-checks) · [Start small with Craft Minimal](Templates/README.md#minimal-starter) · [Recovery exercises](Templates/Operations/README.md)
 
 [Start a Blazor app with Visual Studio or the .NET CLI](Templates/README.md) · [Preview the layouts](Samples/Craft.CSS.Showcase/StarterGallery.razor) · [Enterprise workspace](docs/Application-Foundation.md#milestone-18--enterprise-shell)
 

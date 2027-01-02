@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <IsPackable>false</IsPackable>
+    <RestoreAdditionalProjectSources>$(MSBuildThisFileDirectory)CraftPackages;$(RestoreAdditionalProjectSources)</RestoreAdditionalProjectSources>
+    <DefaultItemExcludes>$(DefaultItemExcludes);CraftPackages/**</DefaultItemExcludes>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Craft.Blazor.CSS" Version="[@@VERSION@@]" />
+  </ItemGroup>
+</Project>
